@@ -1,0 +1,133 @@
+import {
+  Controller,
+  Post,
+  Get,
+  Put,
+  Param,
+  Body,
+  UseGuards,
+  Req,
+  Query,
+  BadRequestException,
+  Delete,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
+import { OwnerFolderService } from './owner-folder.service';
+import { CreateOwnerFolderDto } from './dto/create-owner-folder.dto';
+import { CreateFolderDto } from './dto/create-folder.dto';
+import { CreateDocumentDto } from './dto/create-document.dto';
+import { VerifyDto } from './dto/verify.dto';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Permissions } from '../auth/permissions.decorator';
+import { FileInterceptor } from '@nestjs/platform-express';
+
+@ApiTags('OwnerFolder')
+@ApiBearerAuth('JWT')
+@UseGuards(JwtAuthGuard) // add PermissionsGuard as needed
+@Controller('owner-folders')
+export class OwnerFolderController {
+  constructor(private readonly service: OwnerFolderService) {}
+
+  @Post()
+  @Permissions('create_ownerfolder')
+  @ApiOperation({ summary: 'Create owner folder' })
+  @Permissions('view-owner-folder')
+  create(@Body() dto: CreateOwnerFolderDto, @Req() req: any) {
+    return this.service.createOwnerFolder(dto, req.user.id);
+  }
+
+  @Post(':id/folders')
+  @Permissions('update-owner-folder')
+  @ApiOperation({ summary: 'Add a subfolder (only when OwnerFolder is CREATED)' })
+  addFolder(@Param('id') id: string, @Body() dto: CreateFolderDto, @Req() req: any) {
+    return this.service.addFolder(id, dto, req.user.id);
+  }
+
+  @Post(':id/folders')
+  @Permissions('update-owner-folder')
+  @ApiOperation({ summary: 'Update a subfolder (only when OwnerFolder is CREATED)' })
+  updateFolder(@Param('id') id: string, @Body() dto: CreateFolderDto, @Req() req: any) {
+    return this.service.updateFolder(id, dto, req.user.id);
+  }
+
+  @Delete(':id/deleteFolder')
+  @Permissions('delete-owner-folder')
+  @ApiOperation({ summary: 'Delete a subfolder (only when OwnerFolder is CREATED)' })
+  deleteFolder(@Param('id') id: string,  @Req() req: any) {
+    return this.service.deleteFolder(id, req.user.id);
+  }
+
+  @Post(':id/documents')
+  @Permissions('add_document')
+  @ApiOperation({ summary: 'Upload and add a document (only when CREATED)' })
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', example: 'Land Title Scan' },
+        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+        folderId: { type: 'string', example: 'folder-uuid', nullable: true },
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  addDocument(
+    @Param('id') id: string,
+    @Body() dto: CreateDocumentDto,
+    @Req() req: any,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (dto.ownerFolderId !== id) {
+      throw new BadRequestException('Owner folder Id mismatch');
+    }
+    if (!file) {
+      throw new BadRequestException('File required');
+    }
+
+    return this.service.addDocument(dto, req.user.id, file);
+  }
+
+
+  @Post(':id/submit')
+  @Permissions('create-owner-folder')
+  @ApiOperation({ summary: 'Submit owner folder for verification (creator only). Provide optional admins.' })
+  submit(@Param('id') id: string, @Req() req: any) {
+    return this.service.submitOwnerFolder(id, req.user.id);
+  }
+
+  @Post(':id/verify-subcity')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Subcity admin verifies files' })
+  verifySubcity(@Param('id') id: string, @Body() dto: VerifyDto, @Req() req: any) {
+    return this.service.verifyBySubcity(id, dto, req.user.id);
+  }
+
+  @Post(':id/approve-central')
+  @Permissions('approve-owner-folder')
+  @ApiOperation({ summary: 'Central admin final approval' })
+  approveCentral(@Param('id') id: string, @Body() dto: VerifyDto, @Req() req: any) {
+    return this.service.approveByCentral(id, dto, req.user.id);
+  }
+
+  @Get()
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'List visible owner folders (pagination via query)' })
+  async list(@Req() req: any, @Query('page') page = '1', @Query('limit') limit = '20') {
+    const q = { page: Number(page), limit: Number(limit) };
+    return this.service.findVisible({ id: req.user.id, permissions: req.user.permissions }, q);
+  }
+
+  @Get(':id')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  getOne(@Param('id') id: string, @Req() req: any) {
+    return this.service.findOneVisible(id, { id: req.user.id, permissions: req.user.permissions });
+  }
+}

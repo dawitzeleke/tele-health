@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
+import { ConfigModule } from '@nestjs/config';
+import { UserModule } from './users/users.module';
+import { RolePermissionModule } from './role-permission/role-permission.module';
+import { SubcityModule } from './subcity/subcity.module';
+import { WoredaModule } from './woreda/woreda.module';
+import { DocumentCategoryModule } from './document-category/document-category.module';
+import { OwnerModule } from './owner/owner.module';
+import { OwnerFolderModule } from './owner-folder/owner-folder.module';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { PrismaUserInterceptor } from './prisma/prisma-user.interceptor';
+import { PrismaService } from './prisma/prisma.service';
+@Module({
+  imports: [ConfigModule.forRoot({
+      isGlobal: true, // makes process.env accessible anywhere
+    }),
+    AuthModule,
+    UserModule,
+    RolePermissionModule,
+    SubcityModule,
+    WoredaModule,
+    DocumentCategoryModule,
+    OwnerModule,
+    OwnerFolderModule
+  ],
+  controllers: [AppController],
+  providers: [AppService,
+    PrismaService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: PrismaUserInterceptor,
+    },
+  ],
+})
+export class AppModule {}

@@ -1,0 +1,437 @@
+
+generator client {
+  provider = "prisma-client-js"
+  //output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ChangingOwnerFolderType {
+    TRANSFER
+    MODIFICATION
+}
+
+
+enum RequestStatus {
+  CREATED
+  SUBMITTED
+  APPROVED_SUBCITY
+  APPROVED_CENTRAL
+  REJECTED
+}
+
+enum DocumentStatus {
+  CREATED
+  VERIFIED
+  APPROVED
+  DELETED
+}
+
+enum CategoryType {
+  LEGALIZED
+  UNLEGALIZED
+}
+
+enum OwnerType {
+  INDIVIDUAL
+  ORGANIZATION
+}
+
+enum RequestType {
+  ADD
+  UPDATE
+  DELETE
+}
+
+enum OwnerFolderStatus {
+  CREATED
+  SUBMITTED
+  VERIFIED
+  APPROVED
+  DISABLED
+}
+
+
+enum TransferType {
+  SALE 
+  INHERIT 
+  GIFT
+}
+
+model User {
+  id                         String   @id @default(uuid())
+  name                       String
+  email                      String   @unique
+  phone                      String?
+  username                   String   @unique
+  password                   String
+  firstPassword              String?
+  roleId                     String?
+  role                       Role?    @relation(fields: [roleId], references: [id])
+  subcityId                  String?
+  subcity                    Subcity?    @relation("managingSubcity",fields: [subcityId], references: [id])
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+  isDeleted                  Boolean  @default(false)
+  isActive                   Boolean  @default(true)
+
+  createdById                String?
+  createdBy                  User?     @relation("userCreatedBy",fields: [createdById], references: [id])
+  
+  // Relations
+  createdOwnerFolders        OwnerFolder[]
+  createdDocumentVersions    DocumentVersion[]
+  performedOwnershipChanges  OwnershipChange[]
+  audits                     Audit[]
+
+  @@index([roleId])
+  @@index([subcityId])
+  @@index([isDeleted])
+  @@index([createdAt])
+  ownershipChanges OwnershipChange[] @relation("performedBy")
+  ownershipChangeRequests OwnershipChange[] @relation("createdBy")
+  subcities Subcity[] @relation("createdBy")
+  subcitiesCreatedBy Subcity[] @relation("updatedBy")
+  woredas Woreda[] @relation("createdBy")
+  woredaUpdates Woreda[] @relation("updatedBy")
+  documentCategories DocumentCategory[] @relation("createdBy")
+  documentCategorieUpdates DocumentCategory[] @relation("updatedBy")
+  owners Owner[] @relation("createdBy")
+  ownerUpdates Owner[] @relation("updatedBy")
+  folders Folder[]
+  documents Document[]
+  ownerFolderCetralAdmins OwnerFolder[] @relation("OwnerFolderCetralAdmin")
+  ownerFolderSubcityAdmins OwnerFolder[] @relation("OwnerFolderSubcityAdmin")
+  roles Role[] @relation("createdBy")
+  users User[] @relation("userCreatedBy")
+  roleHasPermissions RoleHasPermission[] @relation("createdBy")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  permissions RoleHasPermission[]
+  users       User[]
+  createdById     String?
+  createdBy       User?     @relation("createdBy",fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([createdAt])
+
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  roles       RoleHasPermission[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([createdAt])
+}
+
+model RoleHasPermission {
+  id            String      @id @default(uuid())
+  roleId        String
+  permissionId  String
+  role          Role        @relation(fields: [roleId], references: [id])
+  permission    Permission  @relation(fields: [permissionId], references: [id])
+   createdById     String?
+  createdBy       User?     @relation("createdBy",fields: [createdById], references: [id])
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+}
+
+
+
+model Subcity {
+  id              String   @id @default(uuid())
+  name            String
+  woredas         Woreda[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdById     String
+  createdBy       User     @relation("createdBy",fields: [createdById], references: [id])
+  updateById      String?
+  updateBy        User?     @relation("updatedBy",fields: [updateById], references: [id])
+
+  @@index([createdById])
+  @@index([updateById])
+  @@index([createdAt])
+  users User[] @relation("managingSubcity")
+}
+
+model Woreda {
+  id          String   @id @default(uuid())
+  subcityId   String
+  name        String
+  subcity     Subcity   @relation(fields: [subcityId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  OwnerFolder OwnerFolder[]
+  createdById     String
+  createdBy       User     @relation("createdBy",fields: [createdById], references: [id])
+  updateById      String?
+  updateBy        User?     @relation("updatedBy",fields: [updateById], references: [id])
+
+  @@index([subcityId])
+  @@index([createdById])
+  @@index([updateById])
+  @@index([createdAt])
+}
+
+
+
+
+model DocumentCategory {
+  id            String         @id @default(uuid())
+  name          String
+  categoryType  CategoryType   // 👈 reference the enum here
+  ownerFolders  OwnerFolder[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  createdById     String
+  createdBy       User     @relation("createdBy",fields: [createdById], references: [id])
+  updateById      String?
+  updateBy        User?     @relation("updatedBy",fields: [updateById], references: [id])
+
+  @@index([categoryType])
+  @@index([createdById])
+  @@index([updateById])
+  @@index([createdAt])
+}
+
+
+model Owner {
+  id                       String   @id @default(uuid())
+  name                     String
+  faydaId                  String?  @unique
+  ownerType                OwnerType @default(INDIVIDUAL)
+  phone                    String?
+  email                    String?
+  address                  String?
+  registrationNumber       String?
+  description              String?
+  ownerFolders             OwnerFolder[]
+  previousOwnershipChanges OwnershipChange[] @relation("PreviousOwner")
+  newOwnershipChanges      OwnershipChange[] @relation("NewOwner")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+  createdById              String
+  createdBy                User     @relation("createdBy",fields: [createdById], references: [id])
+  updateById               String?
+  updateBy                 User?     @relation("updatedBy",fields: [updateById], references: [id])
+
+  @@index([ownerType])
+  @@index([createdById])
+  @@index([updateById])
+  @@index([createdAt])
+}
+
+model OwnerFolder {
+  id                 String   @id @default(uuid())
+  title              String
+  ownerId            String
+  owner              Owner    @relation(fields: [ownerId], references: [id])
+  documentCategoryId String
+  documentCategory   DocumentCategory @relation(fields: [documentCategoryId], references: [id])
+  woredaId           String
+  woreda             Woreda    @relation(fields: [woredaId], references: [id])
+  rootFolders        Folder[]
+  createdById        String
+  createdBy          User     @relation(fields: [createdById], references: [id])
+  subcityAdminId     String?
+  centralAdminId     String?
+  subcityAdmin       User?     @relation("OwnerFolderSubcityAdmin",fields: [subcityAdminId], references: [id])
+  centralAdmin       User?     @relation("OwnerFolderCetralAdmin",fields: [centralAdminId], references: [id])
+  status             OwnerFolderStatus @default(CREATED)
+  isDeleted          Boolean   @default(false)
+  deletedAt          DateTime?
+  deletedBy          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  changeRequests     ChangeRequest[]
+  Document           Document[]
+
+  @@index([ownerId])
+  @@index([documentCategoryId])
+  @@index([woredaId])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([createdById])
+  @@index([deletedBy])
+  @@index([createdAt])
+  @@index([subcityAdminId])
+  @@index([centralAdminId])
+}
+
+model Folder {
+  id                       String        @id @default(uuid())
+  name                     String
+  ownerFolderId            String
+  parentId                 String?
+  parent                   Folder?       @relation("FolderHierarchy", fields: [parentId], references: [id])
+  children                 Folder[]      @relation("FolderHierarchy")
+  documents                Document[]
+  previousVersionId        String?
+  previousVersion          Folder?       @relation("FolderVersion", fields: [previousVersionId], references: [id])
+  nextVersions             Folder[]      @relation("FolderVersion")
+  ownerFolder              OwnerFolder   @relation(fields: [ownerFolderId], references: [id])
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+  createdById              String
+  createdBy                User     @relation(fields: [createdById], references: [id])
+
+  @@index([ownerFolderId])
+  @@index([parentId])
+  @@index([previousVersionId])
+  @@index([createdById])
+  @@index([createdAt])
+
+}
+
+model Document {
+  id                   String            @id @default(uuid())
+  name                 String
+  ownerFolderId        String
+  ownerFolder          OwnerFolder       @relation(fields: [ownerFolderId], references: [id])
+  folderId             String?
+  folder               Folder?           @relation(fields: [folderId], references: [id])
+  versions             DocumentVersion[]
+  status               DocumentStatus    @default(CREATED)
+  storageKey           String  
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  createdById          String
+  createdBy            User              @relation(fields: [createdById], references: [id])
+  changeRequests       ChangeRequest[]
+
+  targetInRequests     RequestDetail[]   @relation("TargetDocument")
+  changedToInRequests  RequestDetail[]   @relation("ChangeToDocument")
+
+  @@index([ownerFolderId])
+  @@index([folderId])
+  @@index([status])
+  @@index([createdById])
+  @@index([createdAt])
+}
+
+model DocumentVersion {
+  id              String            @id @default(uuid())
+  documentId      String
+  document        Document          @relation(fields: [documentId], references: [id])
+  fileUrl         String
+  mimeType        String?
+  fileSize        Int?
+  version         Int
+  sourceVersionId String?
+  storageKey      String  
+  sourceVersion   DocumentVersion?  @relation("VersionLineage", fields: [sourceVersionId], references: [id])
+  derivedVersions DocumentVersion[] @relation("VersionLineage")
+  createdById     String
+  createdBy       User              @relation(fields: [createdById], references: [id])
+  status          DocumentStatus    @default(CREATED)
+  createdAt       DateTime          @default(now())
+
+  @@index([documentId])
+  @@index([sourceVersionId])
+  @@index([status])
+  @@index([createdById])
+  @@index([createdAt])
+  @@unique([documentId, version])
+}
+
+model OwnershipChange {
+  id              String   @id @default(uuid())
+  previousOwnerId String
+  newOwnerId      String
+  performedById   String?
+  description     String?
+  createdAt       DateTime @default(now())
+  previousOwner   Owner    @relation("PreviousOwner", fields: [previousOwnerId], references: [id])
+  newOwner        Owner    @relation("NewOwner", fields: [newOwnerId], references: [id])
+  performedBy     User?    @relation("performedBy",fields: [performedById], references: [id])
+  createdById     String
+  createdBy       User              @relation("createdBy",fields: [createdById], references: [id])
+
+  @@index([previousOwnerId])
+  @@index([newOwnerId])
+  @@index([performedById])
+  @@index([createdById])
+  @@index([createdAt])
+  users User[]
+}
+
+model ChangeRequest {
+  id             String         @id @default(uuid())
+  requestedById  String
+  requestType    ChangingOwnerFolderType 
+  ownerFolderId  String
+  transferTo     String?
+  tranferType    TransferType?
+  subcityAdminId String?
+  centralAdminId String?
+  description    String?
+  status         RequestStatus  @default(CREATED)
+  ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
+  attachmentUrl  String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  documentId     String?
+  document       Document?      @relation(fields: [documentId], references: [id])
+  reviewComment  String?
+  approveComment String?
+  RequestDetail  RequestDetail[]
+  @@index([requestedById])
+  @@index([ownerFolderId])
+  @@index([subcityAdminId])
+  @@index([centralAdminId])
+  @@index([documentId])
+  @@index([status])
+  @@index([tranferType])
+  @@index([createdAt])
+
+}
+
+
+
+model RequestDetail {
+    id                  String        @id @default(uuid())
+    requestId           String
+    request             ChangeRequest @relation(fields: [requestId], references: [id])
+    requestType         RequestType 
+    targetDocumentId    String
+    targetDocument      Document      @relation("TargetDocument", fields: [targetDocumentId], references: [id])
+    changeToDocumentId  String?
+    changeToDocument    Document?     @relation("ChangeToDocument", fields: [changeToDocumentId], references: [id])
+    reviewComment       String?
+    approveComment      String?
+    status              RequestStatus @default(CREATED)
+
+    @@index([requestId])
+    @@index([targetDocumentId])
+    @@index([changeToDocumentId])
+    @@index([status])
+
+}
+
+model Audit {
+  id         String   @id @default(uuid())
+  modelName  String   // e.g., "User", "Folder", "Document"
+  recordId   String   // ID of the record affected
+  action     String   // "CREATE", "UPDATE", "DELETE"
+  changes    Json?    // Store before/after snapshot
+  createdBy  String?  // user ID who performed the action
+  createdAt  DateTime @default(now())
+
+  @@index([createdBy])
+  @@index([modelName])
+  @@index([recordId])
+  @@index([action])
+  @@index([createdAt])
+
+  users User[]
+}
