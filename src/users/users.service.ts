@@ -200,4 +200,5 @@ export class UsersService {
   async assignRole(userId: string, roleId: string) {
     return this.prisma.user.update({ where: { id: userId }, data: { roleId } });
   }
+  
 }

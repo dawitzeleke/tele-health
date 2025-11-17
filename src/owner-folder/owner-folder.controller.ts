@@ -124,6 +124,43 @@ export class OwnerFolderController {
     return this.service.findVisible({ id: req.user.id, permissions: req.user.permissions }, q);
   }
 
+  @Get(':woreda_id/:category_id')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  getWoredaCategoryOwners(
+    @Param('woreda_id') woredaId: string,
+    @Param('category_id') categoryId: string,
+  ) {
+    return this.service.getWoredaCategoryOwners(
+      { woredaId, categoryId }
+    );
+  }
+
+  @Get(':ownerFolderId/getOwnerFoldersAndDocuments')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  getOwnerFoldersAndDocuments(
+    @Param('ownerFolderId') ownerFolderId: string,
+  ) {
+    return this.service.getOwnerFoldersAndDocuments({
+      ownerFolderId,
+    });
+  }
+
+  @Get(':folderId/getOwnerFoldersAndDocuments')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  getFolderFoldersAndDocuments(
+    @Param('folderId') folderId: string,
+  ) {
+    return this.service.getFolderFoldersAndDocuments(
+      folderId
+    );
+  }
+
+
+
+
   @Get(':id')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })

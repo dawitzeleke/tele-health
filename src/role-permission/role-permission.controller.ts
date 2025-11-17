@@ -51,6 +51,13 @@ export class RolePermissionController {
     return this.service.getRolesWithPermissions();
   }
 
+  @Get('permissions')
+  @Permissions('view-role-permission')
+  @ApiOperation({ summary: 'Get all permissions' })
+  async getAllPermissions() {
+    return this.service.getAllPermissions();
+  }
+
   @Get('getOneRole/:id')
   @Permissions('view-role-permission')
   @ApiOperation({ summary: 'Get one role with ID' })

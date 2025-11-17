@@ -125,5 +125,10 @@ export class RolePermissionService {
   }
 
 
+  async getAllPermissions()
+  {
+    return this.prisma.permission.findMany();
+  }
+
   
 }

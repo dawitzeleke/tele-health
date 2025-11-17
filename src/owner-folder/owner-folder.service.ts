@@ -237,9 +237,6 @@ export class OwnerFolderService {
   }
 
 
-
-
-
   // submit the owner folder (must have at least one document version)
   async submitOwnerFolder(ownerFolderId: string, userId: string) {
     const of = await this.prisma.ownerFolder.findUnique({
@@ -442,5 +439,55 @@ export class OwnerFolderService {
 
     return this.prisma.document.delete({ where: { id: documentId }});
   }
+
+  async getWoredaCategoryOwners(
+    params: { woredaId: string; categoryId: string }
+  ) {
+    const { woredaId, categoryId } = params;
+    return await this.prisma.ownerFolder.findMany({
+      where:{
+        woredaId:woredaId,
+        documentCategoryId:categoryId
+      }
+    });
+  }
+
+
+  async getOwnerFoldersAndDocuments(params: { ownerFolderId: string; parentId?: string }) {
+    const { ownerFolderId, parentId } = params;
+
+    return {
+      folders: await this.prisma.folder.findMany({
+        where: {
+          ownerFolderId,
+          parentId:null
+        },
+      }),
+      files: await this.prisma.document.findMany({
+        where: {
+          ownerFolderId,
+          folderId:null
+        },
+      }),
+    };
+  }
+
+
+  async getFolderFoldersAndDocuments(folderId: string ) {
+
+    return {
+      folders: await this.prisma.folder.findMany({
+        where: {
+          parentId:folderId
+        },
+      }),
+      files: await this.prisma.document.findMany({
+        where: {
+          folderId:folderId,
+        },
+      }),
+    };
+  }
+
 
 }
