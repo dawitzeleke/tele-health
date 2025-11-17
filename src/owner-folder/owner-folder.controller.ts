@@ -45,7 +45,7 @@ export class OwnerFolderController {
     return this.service.addFolder(id, dto, req.user.id);
   }
 
-  @Post(':id/folders')
+  @Post(':id/updatefolder')
   @Permissions('update-owner-folder')
   @ApiOperation({ summary: 'Update a subfolder (only when OwnerFolder is CREATED)' })
   updateFolder(@Param('id') id: string, @Body() dto: CreateFolderDto, @Req() req: any) {
@@ -126,7 +126,7 @@ export class OwnerFolderController {
 
   @Get(':woreda_id/:category_id')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  @ApiOperation({ summary: 'Get owner folder' })
   getWoredaCategoryOwners(
     @Param('woreda_id') woredaId: string,
     @Param('category_id') categoryId: string,
@@ -138,7 +138,7 @@ export class OwnerFolderController {
 
   @Get(':ownerFolderId/getOwnerFoldersAndDocuments')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  @ApiOperation({ summary: 'Get owner folder' })
   getOwnerFoldersAndDocuments(
     @Param('ownerFolderId') ownerFolderId: string,
   ) {
@@ -149,7 +149,7 @@ export class OwnerFolderController {
 
   @Get(':folderId/getOwnerFoldersAndDocuments')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  @ApiOperation({ summary: 'Get owner folder' })
   getFolderFoldersAndDocuments(
     @Param('folderId') folderId: string,
   ) {
@@ -163,7 +163,7 @@ export class OwnerFolderController {
 
   @Get(':id')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder (visibility enforced)' })
+  @ApiOperation({ summary: 'Get owner folder' })
   getOne(@Param('id') id: string, @Req() req: any) {
     return this.service.findOneVisible(id, { id: req.user.id, permissions: req.user.permissions });
   }
