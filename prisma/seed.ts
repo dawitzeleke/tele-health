@@ -8,56 +8,63 @@ async function main() {
   
 
   const permissions = [
-    'view-user', 
-    'create-user', 
-    'update-user', 
-    'enable-disable-user',
-    'delete-user',
-    'assign-user-role',
+    {name:'view-user',group:'User Management'}, 
+    {name:'create-user',group:'User Management'}, 
+    {name:'update-user',group:'User Management'}, 
+    {name:'enable-disable-user',group:'User Management'}, 
+    {name:'delete-user',group:'User Management'}, 
+    {name:'assign-user-role',group:'User Management'}, 
 
-    'view-role-permission',
-    'create-role',
-    'update-role',
-    'delete-role',
-    'assign-role-permission',
+    {name:'view-role-permission',group:'Role Management'}, 
+    {name:'create-role',group:'Role Management'}, 
+    {name:'update-role',group:'Role Management'}, 
+    {name:'delete-role',group:'Role Management'}, 
+    {name:'assign-role-permission',group:'Role Management'}, 
     
 
-    'view-subcity',
-    'create-subcity',
-    'update-subcity',
-    'delete-subcity',
+    {name:'view-subcity',group:'Subcity Management'}, 
+    {name:'create-subcity',group:'Subcity Management'}, 
+    {name:'update-subcity',group:'Subcity Management'}, 
+    {name:'delete-subcity',group:'Subcity Management'}, 
     
-    'view-woreda',
-    'create-woreda',
-    'update-woreda',
-    'delete-woreda',
+    {name:'view-woreda',group:'Woreda Management'}, 
+    {name:'create-woreda',group:'Woreda Management'}, 
+    {name:'update-woreda',group:'Woreda Management'}, 
+    {name:'delete-woreda',group:'Woreda Management'}, 
     
-    'view-document-category',
-    'create-document-category',
-    'update-document-category',
-    'delete-document-category',
+    {name:'view-document-category',group:'Documnet Category Management'}, 
+    {name:'create-document-category',group:'Documnet Category Management'}, 
+    {name:'update-document-category',group:'Documnet Category Management'}, 
+    {name:'delete-document-category',group:'Documnet Category Management'}, 
     
-    'view-owner',
-    'create-owner',
-    'update-owner',
-    'delete-owner',
+    {name:'view-owner',group:'Owner Management'}, 
+    {name:'create-owner',group:'Owner Management'}, 
+    {name:'update-owner',group:'Owner Management'}, 
+    {name:'delete-owner',group:'Owner Management'}, 
    
-    'view-owner-folder',
-    'create-owner-folder',
-    'update-owner-folder',
-    'delete-owner-folder',
-    'verify-owner-folder',
-    'approve-owner-folder'
+    {name:'view-owner-folder',group:'Owner Folder Management'}, 
+    {name:'create-owner-folder',group:'Owner Folder Management'}, 
+    {name:'update-owner-folder',group:'Owner Folder Management'}, 
+    {name:'delete-owner-folder',group:'Owner Folder Management'}, 
+    {name:'verify-owner-folder',group:'Owner Folder Management'}, 
+    {name:'approve-owner-folder',group:'Owner Folder Management'}, 
 
 
   ];
   
   for (const p of permissions) {
-    await prisma.permission.upsert({
-      where: { name: p },
-      update: {},
-      create: { name: p },
+    const permission = await prisma.permission.findFirst({
+      where: { name: p.name },
     });
+
+    if (!permission) {
+      await prisma.permission.create({
+        data: {
+          name: p.name,
+          category: p.group,
+        },
+      });
+    }
   }
 
   const adminRole = await prisma.role.upsert({
@@ -67,7 +74,7 @@ async function main() {
   });
 
   for (const p of permissions) {
-    const permission = await prisma.permission.findUnique({ where: { name: p } });
+    const permission = await prisma.permission.findUnique({ where: { name: p.name } });
 
     if (!permission) {
       throw new Error(`Permission "${p}" not found`);

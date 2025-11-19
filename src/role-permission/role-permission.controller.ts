@@ -64,5 +64,7 @@ export class RolePermissionController {
   async getOne(@Param('id') id: string) {
     return this.service.getOneRole(id);
   }
+
+  
  
 }

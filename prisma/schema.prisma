@@ -72,7 +72,7 @@ model User {
   roleId                     String?
   role                       Role?    @relation(fields: [roleId], references: [id])
   subcityId                  String?
-  subcity                    Subcity?    @relation("managingSubcity",fields: [subcityId], references: [id])
+  subcity                    Subcity? @relation("managingSubcity",fields: [subcityId], references: [id])
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt
   isDeleted                  Boolean  @default(false)
@@ -126,6 +126,7 @@ model Role {
 model Permission {
   id          String   @id @default(uuid())
   name        String   @unique
+  category    String
   roles       RoleHasPermission[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -193,10 +194,10 @@ model DocumentCategory {
   ownerFolders  OwnerFolder[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
-  createdById     String
-  createdBy       User     @relation("createdBy",fields: [createdById], references: [id])
-  updateById      String?
-  updateBy        User?     @relation("updatedBy",fields: [updateById], references: [id])
+  createdById   String
+  createdBy     User     @relation("createdBy",fields: [createdById], references: [id])
+  updateById    String?
+  updateBy      User?     @relation("updatedBy",fields: [updateById], references: [id])
 
   @@index([categoryType])
   @@index([createdById])
