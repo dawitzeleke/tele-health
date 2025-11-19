@@ -24,7 +24,7 @@ export class UsersService {
 
     if(data.subcityId !== null && data.subcityId !== undefined && data.subcityId !== '')
     {
-      const subcity=await this.prisma.role.findFirst({where:{
+      const subcity=await this.prisma.subcity.findFirst({where:{
         id:data.subcityId
       }});
 
@@ -95,7 +95,7 @@ export class UsersService {
 
     if(data.subcityId !== null && data.subcityId !== undefined && data.subcityId !== '')
     {
-      const subcity=await this.prisma.role.findFirst({where:{
+      const subcity=await this.prisma.subcity.findFirst({where:{
         id:data.subcityId
       }});
 
