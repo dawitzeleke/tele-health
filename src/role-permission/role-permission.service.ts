@@ -9,47 +9,108 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 export class RolePermissionService {
   constructor(private prisma: PrismaService) {}
 
-  async createRole(dto: CreateRoleDto,userId:string) {
+  async createRole(dto: CreateRoleDto, userId: string) {
+    return await this.prisma.$transaction(async (tx) => {
+      // 1. Check duplicate role
+      const duplicatedRole = await tx.role.findFirst({
+        where: { name: dto.name },
+      });
 
-    const duplicatedRole=await this.prisma.role.findFirst({
-      where:{
-        name:dto.name
+      if (duplicatedRole) {
+        throw new BadRequestException(`This role name is already taken!`);
       }
-    });
 
-    if(duplicatedRole)
-    {
-      throw new BadRequestException(`This role name is already taken!`);
-    }
+      // 2. Create role
+      const role = await tx.role.create({
+        data: {
+          name: dto.name,
+          createdById: userId,
+        },
+      });
 
-    return this.prisma.role.create({
-      data: { name: dto.name,createdById:userId },
+      // 3. Assign permissions
+      for (const permName of dto.permissions) {
+        const permission = await tx.permission.findUnique({
+          where: { name: permName },
+        });
+
+        if (!permission) {
+          throw new NotFoundException(`Permission "${permName}" not found`);
+        }
+
+        await tx.roleHasPermission.upsert({
+          where: {
+            roleId_permissionId: {
+              roleId: role.id,
+              permissionId: permission.id,
+            },
+          },
+          update: {},
+          create: {
+            roleId: role.id,
+            permissionId: permission.id,
+          },
+        });
+      }
+
+      return role;
     });
   }
 
+
   async updateRole(dto: UpdateRoleDto) {
-    const role = await this.prisma.role.findUnique({ where: { id: dto.id } });
+  return await this.prisma.$transaction(async (tx) => {
+    // 1. Check if role exists
+    const role = await tx.role.findUnique({
+      where: { id: dto.id },
+    });
     if (!role) throw new NotFoundException('Role not found');
 
-    const duplicatedRole=await this.prisma.role.findFirst({
-      where:{
-        name:dto.name,
-        NOT:{
-          id:dto.id
-        }
-      }
+    // 2. Check duplicate name
+    const duplicatedRole = await tx.role.findFirst({
+      where: {
+        name: dto.name,
+        NOT: { id: dto.id },
+      },
     });
 
-    if(duplicatedRole)
-    {
+    if (duplicatedRole) {
       throw new BadRequestException(`This role name is already taken!`);
     }
 
-    return this.prisma.role.update({
+    // 3. Update role name
+    const updatedRole = await tx.role.update({
       where: { id: dto.id },
       data: { name: dto.name },
     });
-  }
+
+    // 4. Clear old permissions
+    await tx.roleHasPermission.deleteMany({
+      where: { roleId: dto.id },
+    });
+
+    // 5. Assign new permissions
+    for (const permName of dto.permissions) {
+      const permission = await tx.permission.findUnique({
+        where: { name: permName },
+      });
+
+      if (!permission) {
+        throw new NotFoundException(`Permission "${permName}" not found`);
+      }
+
+      await tx.roleHasPermission.create({
+        data: {
+          roleId: dto.id,
+          permissionId: permission.id,
+        },
+      });
+    }
+
+    return updatedRole;
+  });
+}
+
 
   
 
@@ -129,6 +190,28 @@ export class RolePermissionService {
   {
     return this.prisma.permission.findMany();
   }
+
+  async getAllPermissionsByCategory() {
+  // 1. Get all permissions
+  const permissions = await this.prisma.permission.findMany({
+    orderBy: { category: 'asc' }
+  });
+
+  // 2. Group by category
+  const grouped = permissions.reduce((acc, perm) => {
+    if (!acc[perm.category]) {
+      acc[perm.category] = [];
+    }
+    acc[perm.category].push(perm.name);
+    return acc;
+  }, {} as Record<string, string[]>);
+
+  // 3. Convert to array format
+  return Object.entries(grouped).map(([category, perms]) => ({
+    category,
+    permissions: perms,
+  }));
+}
 
   
 }
