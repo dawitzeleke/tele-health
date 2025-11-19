@@ -27,7 +27,6 @@ export class UsersController {
 
   @ApiOperation({ summary: 'Get all users' })
   @ApiResponse({ status: 200, description: 'Return list of users' })
-  @Permissions('view-user')
   @Get()
   findAll() {
     return this.usersService.getUsers();

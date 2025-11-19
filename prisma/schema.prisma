@@ -80,6 +80,8 @@ model User {
 
   createdById                String?
   createdBy                  User?     @relation("userCreatedBy",fields: [createdById], references: [id])
+
+  hashedRefreshToken         String?  // <- add this
   
   // Relations
   createdOwnerFolders        OwnerFolder[]

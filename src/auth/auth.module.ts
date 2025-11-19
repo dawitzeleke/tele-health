@@ -1,21 +1,43 @@
 import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { JwtModule } from '@nestjs/jwt';
-import { PrismaModule } from '../prisma/prisma.module';
-import { JwtStrategy } from './jwt.strategy';
 import { AuthController } from './auth.controller';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtStrategy } from './jwt.strategy';
+import { JwtRefreshStrategy } from './jwt-refresh.strategy';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
   imports: [
-    PrismaModule, // ← must import this
-    JwtModule.register({
-      secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: '1h' },
-    }),
-    
+    PassportModule,
+    ConfigModule,
+JwtModule.registerAsync({
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: async (config: ConfigService) => {
+    const secret = config.get<string>('JWT_ACCESS_SECRET');
+    const expiresIn = config.get<string>('JWT_ACCESS_EXPIRES_IN') || '15m';
+
+    if (!secret) throw new Error('JWT_ACCESS_SECRET is not defined');
+
+    return {
+      secret,
+      signOptions: {
+        expiresIn: expiresIn as '15m' | '7d' | number, // ✅ cast to allowed type
+      },
+    };
+  },
+}),
+
   ],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService],
   controllers: [AuthController],
+  providers: [
+    AuthService,
+    PrismaService,
+    JwtStrategy,
+    JwtRefreshStrategy,
+  ],
+  exports: [AuthService],
 })
 export class AuthModule {}

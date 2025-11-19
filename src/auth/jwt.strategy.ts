@@ -5,9 +5,9 @@ import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private config: ConfigService) {
-    const jwtSecret = config.get<string>('JWT_SECRET');
+    const jwtSecret = config.get<string>('JWT_ACCESS_SECRET');
     if (!jwtSecret) {
-      throw new Error('JWT_SECRET not set in environment variables');
+      throw new Error('JWT_ACCESS_SECRET not set in environment variables');
     }
 
     super({

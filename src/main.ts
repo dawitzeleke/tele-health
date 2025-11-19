@@ -7,20 +7,15 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const config = new DocumentBuilder()
-    .setTitle('Land Dams API')
-    .setDescription('API Documentation')
-    .setVersion('1.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'Authorization',
-        in: 'header',
-      },
-      'JWT', // This is the name of the security scheme
-    )
-    .build();
+  .setTitle('Land Dams API')
+  .setDescription('API Documentation')
+  .setVersion('1.0')
+  .addBearerAuth(
+    { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+    'JWT', // unified name
+  )
+  .build();
+
     
 
 
