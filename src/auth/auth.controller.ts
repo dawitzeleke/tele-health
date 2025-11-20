@@ -15,7 +15,7 @@ export class AuthController {
     return this.authService.login(loginDto.username, loginDto.password);
   }
 
-   @ApiOperation({ summary: 'Refresh access token using refresh token' })
+  @ApiOperation({ summary: 'Refresh access token using refresh token' })
   @ApiBody({ schema: { type: 'object', properties: { refreshToken: { type: 'string' } }, required: ['refreshToken'] } })
   @UseGuards(JwtRefreshGuard)
   @Post('refresh')

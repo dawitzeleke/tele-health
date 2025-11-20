@@ -440,15 +440,35 @@ export class OwnerFolderService {
     return this.prisma.document.delete({ where: { id: documentId }});
   }
 
-  async getWoredaCategoryOwners(
-    params: { woredaId: string; categoryId: string }
-  ) {
+  async getWoredaCategoryOwners(params: { woredaId: string; categoryId: string }) {
     const { woredaId, categoryId } = params;
+
+    return await this.prisma.owner.findMany({
+      where: {
+        ownerFolders: {
+          some: {
+            woredaId,
+            documentCategoryId: categoryId,
+          },
+        },
+      },
+      orderBy: {
+        name: 'asc',
+      },
+    });
+  }
+
+
+  async getWoredaCategoryOwnerships(
+    params: { woredaId: string; categoryId: string; ownerId: string }
+  ) {
+    const { woredaId, categoryId ,ownerId} = params;
     return await this.prisma.ownerFolder.findMany({
       where:{
         woredaId:woredaId,
-        documentCategoryId:categoryId
-      }
+        documentCategoryId:categoryId,
+         ownerId:ownerId
+      },
     });
   }
 
