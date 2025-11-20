@@ -147,7 +147,10 @@ export class OwnerFolderService {
     const duplicatedFolder=await this.prisma.folder.findFirst({where:{
       ownerFolderId:folder.ownerFolderId,
       name: dto.name,
-      parentId: folder.parentId 
+      parentId: folder.parentId ,
+      NOT:{
+        id:folderId
+      }
     }});
 
     if(duplicatedFolder)
@@ -244,14 +247,14 @@ export class OwnerFolderService {
       include: { Document: { include: { versions: true } } },
     });
     if (!of) throw new NotFoundException('OwnerFolder not found');
-    if (of.status !== 'CREATED') throw new BadRequestException('OwnerFolder not in CREATED state');
-    if (of.createdById !== userId) throw new ForbiddenException('Only creator can submit');
+    if (of.status !== 'CREATED') throw new BadRequestException('This owner folder is not in CREATED state');
+    if (of.createdById !== userId) throw new ForbiddenException('Only creator of this owner folder can submit');
 
     // check at least one document version exists
-    const versionCount = await this.prisma.documentVersion.count({
-      where: { document: { ownerFolderId } },
+    const documentCount = await this.prisma.document.count({
+      where: { ownerFolderId:ownerFolderId },
     });
-    if (versionCount === 0) throw new BadRequestException('Add at least one file before submitting');
+    if (documentCount === 0) throw new BadRequestException('Add at least one file before submitting');
 
     // update status and optionally set admins
     return this.prisma.ownerFolder.update({
@@ -482,12 +485,15 @@ export class OwnerFolderService {
           ownerFolderId,
           parentId:null
         },
+        include:{
+          children:true
+        }
       }),
       files: await this.prisma.document.findMany({
         where: {
           ownerFolderId,
           folderId:null
-        },
+        }
       }),
     };
   }
@@ -500,6 +506,9 @@ export class OwnerFolderService {
         where: {
           parentId:folderId
         },
+        include:{
+          children:true
+        }
       }),
       files: await this.prisma.document.findMany({
         where: {

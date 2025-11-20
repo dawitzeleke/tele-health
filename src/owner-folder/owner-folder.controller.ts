@@ -22,6 +22,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nes
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { UpdateFolderDto } from './dto/update-folder.dto';
 
 @ApiTags('OwnerFolder')
 @ApiBearerAuth('JWT')
@@ -45,10 +46,10 @@ export class OwnerFolderController {
     return this.service.addFolder(id, dto, req.user.id);
   }
 
-  @Post(':id/updatefolder')
+  @Put(':id/updatefolder')
   @Permissions('update-owner-folder')
   @ApiOperation({ summary: 'Update a subfolder (only when OwnerFolder is CREATED)' })
-  updateFolder(@Param('id') id: string, @Body() dto: CreateFolderDto, @Req() req: any) {
+  updateFolder(@Param('id') id: string, @Body() dto: UpdateFolderDto, @Req() req: any) {
     return this.service.updateFolder(id, dto, req.user.id);
   }
 
@@ -124,19 +125,37 @@ export class OwnerFolderController {
     return this.service.findVisible({ id: req.user.id, permissions: req.user.permissions }, q);
   }
 
-  @Get(':woreda_id/:category_id')
+  
+
+ 
+
+
+  
+  @Get('folder/:folderId/getFolderFoldersAndDocuments')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder' })
-  getWoredaCategoryOwners(
-    @Param('woreda_id') woredaId: string,
-    @Param('category_id') categoryId: string,
+  @ApiOperation({ summary: 'Get folder folders and documents' })
+  getFolderFoldersAndDocuments(
+    @Param('folderId') folderId: string,
   ) {
-    return this.service.getWoredaCategoryOwners(
-      { woredaId, categoryId }
+    return this.service.getFolderFoldersAndDocuments(
+      folderId
     );
   }
 
-  @Get(':woreda_id/:category_id/:owner_id')
+
+
+  @Get('owner-folder/:ownerFolderId/getOwnerFoldersAndDocuments')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get owner folder' })
+  getOwnerFoldersAndDocuments(
+    @Param('ownerFolderId') ownerFolderId: string,
+  ) {
+    return this.service.getOwnerFoldersAndDocuments({
+      ownerFolderId,
+    });
+  }
+
+   @Get(':woreda_id/:category_id/:owner_id')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get Woreda category ownerships' })
   getWoredaCategoryOwnerships(
@@ -149,29 +168,18 @@ export class OwnerFolderController {
     );
   }
 
-  @Get(':ownerFolderId/getOwnerFoldersAndDocuments')
-  @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder' })
-  getOwnerFoldersAndDocuments(
-    @Param('ownerFolderId') ownerFolderId: string,
-  ) {
-    return this.service.getOwnerFoldersAndDocuments({
-      ownerFolderId,
-    });
-  }
 
-  @Get(':folderId/getOwnerFoldersAndDocuments')
+  @Get(':woreda_id/:category_id')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get owner folder' })
-  getFolderFoldersAndDocuments(
-    @Param('folderId') folderId: string,
+  getWoredaCategoryOwners(
+    @Param('woreda_id') woredaId: string,
+    @Param('category_id') categoryId: string,
   ) {
-    return this.service.getFolderFoldersAndDocuments(
-      folderId
+    return this.service.getWoredaCategoryOwners(
+      { woredaId, categoryId }
     );
   }
-
-
 
 
   @Get(':id')
