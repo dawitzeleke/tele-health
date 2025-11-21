@@ -132,4 +132,13 @@ export class WoredaService {
       where: { id },
     });
   }
+
+  async GetSubcityWoredas(id:string)
+  {
+    return this.prisma.woreda.findMany({
+      where: {
+        subcityId: id,
+      },
+    });
+  }
 }

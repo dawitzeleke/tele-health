@@ -60,4 +60,11 @@ export class WoredaController {
   delete(@Param('id') id: string) {
     return this.service.delete(id);
   }
+
+  @Get('GetSubcityWoredas/:id')
+  @ApiOperation({ summary: 'Get subcity woredas' })
+  @Permissions('delete-woreda')
+  GetSubcityWoredas(@Param('id') id: string) {
+    return this.service.GetSubcityWoredas(id);
+  }
 }

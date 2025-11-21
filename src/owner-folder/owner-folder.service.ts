@@ -6,6 +6,7 @@ import { CreateDocumentDto } from './dto/create-document.dto';
 import { VerifyDto } from './dto/verify.dto';
 import { UpdateFolderDto } from './dto/update-folder.dto';
 import { ObsService } from 'src/obs/obs.service';
+import { DocumentStatus, RequestStatus } from '@prisma/client';
 
 @Injectable()
 export class OwnerFolderService {
@@ -135,12 +136,20 @@ export class OwnerFolderService {
     const folder=await this.prisma.folder.findFirst({
       where:{
         id:folderId
+      },
+      include:{
+        ownerFolder:true
       }
     });
 
     if(!folder)
     {
       throw new NotFoundException('Invalid folder ID!');
+    }
+
+    if(folder.status != RequestStatus.CREATED)
+    {
+      throw new NotFoundException('You can not update submitted folder name!');
     }
 
 
@@ -158,26 +167,9 @@ export class OwnerFolderService {
       throw new NotFoundException('Duplicated folder name not allowed!');
     }
 
-
-    const ownerFolder=await this.prisma.ownerFolder.findFirst({
-      where:{
-        id:folder.ownerFolderId
-      }
-    });
-
-    if(!ownerFolder)
+    if( folder.createdById != userId)
     {
-      throw new NotFoundException('Invalid owner folder!');
-    }
-
-    if( ownerFolder.status != 'CREATED')
-    {
-      throw new NotFoundException('You can not add folder for submitted owner folder!');
-    }
-
-    if( ownerFolder.createdById != userId)
-    {
-      throw new NotFoundException('This owner folder is not created by you!');
+      throw new NotFoundException('This folder is not created by you!');
     }
 
 
@@ -242,27 +234,61 @@ export class OwnerFolderService {
 
   // submit the owner folder (must have at least one document version)
   async submitOwnerFolder(ownerFolderId: string, userId: string) {
+
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
       include: { Document: { include: { versions: true } } },
     });
-    if (!of) throw new NotFoundException('OwnerFolder not found');
-    if (of.status !== 'CREATED') throw new BadRequestException('This owner folder is not in CREATED state');
+
+    if (!of) throw new NotFoundException('Owner folder not found');
+    if (of.status !== 'CREATED') throw new BadRequestException('This owner folder is not in MODIFICATION state');
     if (of.createdById !== userId) throw new ForbiddenException('Only creator of this owner folder can submit');
 
     // check at least one document version exists
     const documentCount = await this.prisma.document.count({
       where: { ownerFolderId:ownerFolderId },
     });
+
     if (documentCount === 0) throw new BadRequestException('Add at least one file before submitting');
 
-    // update status and optionally set admins
-    return this.prisma.ownerFolder.update({
-      where: { id: ownerFolderId },
-      data: {
-        status: 'SUBMITTED',
-      },
+    
+    const folders=await this.prisma.folder.findMany({
+      where:{ownerFolderId},
+      include:{documents:true}
+
+      
     });
+
+    for(const folder of folders)
+    {
+      if(folder.documents.length==0)
+      {
+        throw new NotFoundException('First remove empty folders or add file to inside it!'); 
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Update all documents
+      await tx.document.updateMany({
+        where: { ownerFolderId },
+        data: { status: DocumentStatus.SUBMITTED },
+      });
+
+      // Update all folders
+      await tx.folder.updateMany({
+        where: { ownerFolderId },
+        data: { status: DocumentStatus.SUBMITTED },
+      });
+
+      // Update ownerFolder
+      return tx.ownerFolder.update({
+        where: { id: ownerFolderId },
+        data: {
+          status: DocumentStatus.SUBMITTED,
+        },
+      });
+    });
+
   }
 
   // subcity verification: verify each file (set documentVersion.status = VERIFIED)

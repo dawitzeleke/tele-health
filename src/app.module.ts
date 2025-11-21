@@ -13,6 +13,7 @@ import { OwnerFolderModule } from './owner-folder/owner-folder.module';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaUserInterceptor } from './prisma/prisma-user.interceptor';
 import { PrismaService } from './prisma/prisma.service';
+import { OwnerFolderModificationModule } from './change-request/owner-folder-modification.module';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
@@ -24,7 +25,8 @@ import { PrismaService } from './prisma/prisma.service';
     WoredaModule,
     DocumentCategoryModule,
     OwnerModule,
-    OwnerFolderModule
+    OwnerFolderModule,
+    OwnerFolderModificationModule
   ],
   controllers: [AppController],
   providers: [AppService,
