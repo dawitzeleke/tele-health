@@ -251,6 +251,8 @@ model OwnerFolder {
   centralAdminId     String?
   subcityAdmin       User?     @relation("OwnerFolderSubcityAdmin",fields: [subcityAdminId], references: [id])
   centralAdmin       User?     @relation("OwnerFolderCetralAdmin",fields: [centralAdminId], references: [id])
+  VerificationComment     String?
+  ApprovalComment         String?
   status             OwnerFolderStatus @default(CREATED)
   isDeleted          Boolean   @default(false)
   deletedAt          DateTime?
@@ -311,6 +313,8 @@ model Document {
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   createdById          String
+  VerificationComment     String?
+  ApprovalComment         String?
   createdBy            User              @relation(fields: [createdById], references: [id])
   changeRequests       ChangeRequest[]
 
@@ -400,8 +404,6 @@ model ChangeRequest {
   @@index([createdAt])
 
 }
-
-
 
 model RequestDetail {
     id                  String        @id @default(uuid())

@@ -17,12 +17,13 @@ import { OwnerFolderService } from './owner-folder.service';
 import { CreateOwnerFolderDto } from './dto/create-owner-folder.dto';
 import { CreateFolderDto } from './dto/create-folder.dto';
 import { CreateDocumentDto } from './dto/create-document.dto';
-import { VerifyDto } from './dto/verify.dto';
+import { RejectDto } from './dto/reject.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UpdateFolderDto } from './dto/update-folder.dto';
+import { CommentDocumentDto } from './dto/comment-document.dto';
 
 @ApiTags('OwnerFolder')
 @ApiBearerAuth('JWT')
@@ -104,18 +105,63 @@ export class OwnerFolderController {
     return this.service.submitOwnerFolder(id, req.user.id);
   }
 
+  @Post(':id/recieve-ownership-verification')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Recieve owner folder verification task!' })
+  RevieveVerifySubcity(@Param('id') id: string,  @Req() req: any) {
+    return this.service.revieveVerifySubcity(id, req.user.id);
+  }
+
+
   @Post(':id/verify-subcity')
   @Permissions('verify-owner-folder')
-  @ApiOperation({ summary: 'Subcity admin verifies files' })
-  verifySubcity(@Param('id') id: string, @Body() dto: VerifyDto, @Req() req: any) {
-    return this.service.verifyBySubcity(id, dto, req.user.id);
+  @ApiOperation({ summary: 'Subcity admin verify owner folder!' })
+  verifySubcity(@Param('id') id: string, @Body() dto: RejectDto, @Req() req: any) {
+    return this.service.verifyBySubcity(id, req.user.id);
+  }
+
+
+  @Post(':id/verify-document')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Subcity admin verify document!' })
+  verifyDocument(@Param('id') id, @Req() req: any) {
+    return this.service.verifyDocument(id, req.user.id);
+  }
+
+
+  @Post(':id/verification-commenting-document')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Subcity admin comment document!' })
+  VerificationCommentDocument(@Param('id') id, @Body() dto:CommentDocumentDto,@Req() req: any) {
+    return this.service.VerificationCommentDocument(id, dto , req.user.id);
+  }
+
+  @Post(':id/recieve-ownership-approval')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Recieve owner ship  folder approval task!' })
+  RevieveOwneshipApproval(@Param('id') id: string,  @Req() req: any) {
+    return this.service.revieveOwneshipApproval(id, req.user.id);
   }
 
   @Post(':id/approve-central')
   @Permissions('approve-owner-folder')
-  @ApiOperation({ summary: 'Central admin final approval' })
-  approveCentral(@Param('id') id: string, @Body() dto: VerifyDto, @Req() req: any) {
-    return this.service.approveByCentral(id, dto, req.user.id);
+  @ApiOperation({ summary: 'Central admin ownership folder final approval' })
+  approveCentral(@Param('id') id: string, @Req() req: any) {
+    return this.service.approveByCentral(id, req.user.id);
+  }
+
+  @Post(':id/approve-document')
+  @Permissions('approve-owner-folder')
+  @ApiOperation({ summary: 'Cetral admin approve document!' })
+  approveDocument(@Param('id') id, @Req() req: any) {
+    return this.service.approveDocument(id, req.user.id);
+  }
+
+  @Post(':id/approval-commenting-document')
+  @Permissions('approve-owner-folder')
+  @ApiOperation({ summary: 'Central admin comment document!' })
+  ApprovalCommentDocument(@Param('id') id, @Body() dto:CommentDocumentDto,@Req() req: any) {
+    return this.service.ApprovalCommentDocument(id, dto, req.user.id);
   }
 
   @Get()
@@ -125,11 +171,6 @@ export class OwnerFolderController {
     const q = { page: Number(page), limit: Number(limit) };
     return this.service.findVisible({ id: req.user.id, permissions: req.user.permissions }, q);
   }
-
-  
-
- 
-
 
   
   @Get('folder/:folderId/getFolderFoldersAndDocuments')
@@ -156,7 +197,7 @@ export class OwnerFolderController {
     });
   }
 
-   @Get(':woreda_id/:category_id/:owner_id')
+  @Get(':woreda_id/:category_id/:owner_id')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get Woreda category ownerships' })
   getWoredaCategoryOwnerships(
