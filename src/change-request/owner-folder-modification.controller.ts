@@ -1,11 +1,12 @@
-import { Controller, Post, Body, Param, Req, UseGuards, Get } from '@nestjs/common';
+import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { OwnerFolderModificationService } from './owner-folder-modification.service';
 import { CreateChangeRequestDto } from './dto/create-change-request.dto';
 import { CreateRequestDetailDto } from './dto/create-request-detail.dto';
 import { VerifyRequestDto } from './dto/verify-request.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('OwnerFolderModification')
 @ApiBearerAuth()
@@ -17,8 +18,25 @@ export class OwnerFolderModificationController {
   @Post()
   @Permissions('create_change_request')
   @ApiOperation({ summary: 'Create OwnerFolder change request' })
-  create(@Body() dto: CreateChangeRequestDto, @Req() req: any) {
-    return this.service.createChangeRequest(dto, req.user.id);
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+  schema: {
+      type: 'object',
+      required: ['name', 'ownerFolderId', 'file'],   // <-- FILE REQUIRED HERE
+      properties: {
+        name: { type: 'string', example: 'Land Title Scan' },
+        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+        folderId: { type: 'string', example: 'folder-uuid', nullable: true },
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  create(@Body() dto: CreateChangeRequestDto, @Req() req: any,@UploadedFile() file: Express.Multer.File,) {
+    return this.service.createChangeRequest(dto, req.user.id,file);
   }
 
   @Post(':requestId/details')

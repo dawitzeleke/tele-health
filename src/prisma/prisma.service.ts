@@ -8,7 +8,8 @@ export class PrismaService extends PrismaClient {
 
   constructor() {
     super();
-    this.wrapModelsWithAudit(['user', 'role', 'document']); // list all models you want audited
+    this.wrapModelsWithAudit(['user', 'role','rolehaspermission','subcity','woreda','documentcategory',
+      'owner','ownerfolder','folder', 'document','documentversion','ownershipchange','changerequest','requestdetail','']); // list all models you want audited
   }
 
   private wrapModelsWithAudit(modelsToAudit: string[]) {

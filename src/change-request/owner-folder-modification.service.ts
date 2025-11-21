@@ -4,18 +4,41 @@ import { CreateChangeRequestDto } from './dto/create-change-request.dto';
 import { CreateRequestDetailDto } from './dto/create-request-detail.dto';
 import { VerifyRequestDto } from './dto/verify-request.dto';
 import { RequestStatus, OwnerFolderStatus } from '@prisma/client';
+import { ObsService } from 'src/obs/obs.service';
 
 @Injectable()
 export class OwnerFolderModificationService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService,private obs: ObsService) {}
 
   // Create a change request (transfer or modification)
-  async createChangeRequest(dto: CreateChangeRequestDto, userId: string) {
+  async createChangeRequest(dto: CreateChangeRequestDto, userId: string, file: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
-    if (!ownerFolder) throw new NotFoundException('OwnerFolder not found');
-    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved OwnerFolders can have change requests');
+    if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
+    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests');
 
-    const request = await this.prisma.changeRequest.create({
+    const otherRequest= await this.prisma.changeRequest.findFirst(
+      {
+        where:{
+          ownerFolderId:dto.ownerFolderId,
+          NOT:{status:RequestStatus.APPROVED_CENTRAL}
+        }
+      }
+    );
+
+    if(otherRequest)
+    {
+      throw new BadRequestException('There is another change request for this owner folder!');
+    }
+
+    let key='';
+
+    if(file)
+    {
+      key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
+      await this.obs.uploadObject(file.buffer, key, file.mimetype);
+    }    
+
+    return await this.prisma.changeRequest.create({
       data: {
         requestedById: userId,
         requestType: dto.requestType,
@@ -23,11 +46,10 @@ export class OwnerFolderModificationService {
         transferTo: dto.transferTo,
         tranferType: dto.tranferType,
         description: dto.description,
-        attachmentUrl: dto.attachmentUrl,
+        attachmentUrl:key==''? key:null,
       },
     });
 
-    return request;
   }
 
   // Add request details for a modification (file add/update/delete)
@@ -36,6 +58,8 @@ export class OwnerFolderModificationService {
     if (!request) throw new NotFoundException('Change request not found');
     if (request.requestedById !== userId) throw new ForbiddenException('Only creator can modify request details');
     if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Request already submitted');
+
+   
 
     const detail = await this.prisma.requestDetail.create({
       data: {

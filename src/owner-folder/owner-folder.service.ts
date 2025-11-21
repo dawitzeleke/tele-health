@@ -13,6 +13,8 @@ import { CommentDocumentDto } from './dto/comment-document.dto';
 export class OwnerFolderService {
   constructor(private prisma: PrismaService,private obs: ObsService) {}
 
+
+
   // create owner folder (status = CREATED)
   async createOwnerFolder(dto: CreateOwnerFolderDto, userId: string) {
 
@@ -77,6 +79,8 @@ export class OwnerFolderService {
     return folder;
   }
 
+
+
   // create subfolder inside an ownerFolder (only while ownerFolder.status === CREATED)
   async addFolder(ownerFolderId: string, dto: CreateFolderDto, userId: string) {
     
@@ -132,6 +136,8 @@ export class OwnerFolderService {
     });
   }
 
+
+
   async updateFolder(folderId: string, dto: UpdateFolderDto, userId: string)
   {
     const folder=await this.prisma.folder.findFirst({
@@ -182,6 +188,9 @@ export class OwnerFolderService {
     });
 
   }
+
+
+
 
   async deleteFolder(folderId: string, userId: string)
   {
@@ -491,6 +500,8 @@ export class OwnerFolderService {
     });
 
   }
+
+  
   async approveDocument(docId: string,userId: string)
   {
      const  approvingDoc=await this.prisma.document.findFirst({

@@ -18,7 +18,7 @@ import { CreateOwnerFolderDto } from './dto/create-owner-folder.dto';
 import { CreateFolderDto } from './dto/create-folder.dto';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { RejectDto } from './dto/reject.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -126,6 +126,21 @@ export class OwnerFolderController {
   @ApiOperation({ summary: 'Subcity admin verify document!' })
   verifyDocument(@Param('id') id, @Req() req: any) {
     return this.service.verifyDocument(id, req.user.id);
+  }
+
+
+
+  @Get(':id/get-document-url')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Get real document file URL!' })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    required: true,
+    description: 'Document ID',
+  })
+  GetDocumentUrl(@Param('id') id: string) {
+    return this.service.getDocumentUrl(id);
   }
 
 

@@ -21,15 +21,12 @@ export class CreateChangeRequestDto {
   @ApiPropertyOptional({ enum: TransferType })
   @IsOptional()
   @IsEnum(TransferType)
-  tranferType?: TransferType;
+  tranferType?: TransferType; 
 
   @ApiPropertyOptional({ description: 'Optional description of request' })
   @IsOptional()
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ example: 'url to attachment' })
-  @IsOptional()
-  @IsString()
-  attachmentUrl?: string;
+  
 }
