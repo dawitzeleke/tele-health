@@ -66,19 +66,20 @@ export class OwnerFolderController {
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        name: { type: 'string', example: 'Land Title Scan' },
-        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        folderId: { type: 'string', example: 'folder-uuid', nullable: true },
-        file: {
-          type: 'string',
-          format: 'binary',
-        },
+  schema: {
+    type: 'object',
+    required: ['name', 'ownerFolderId', 'file'],   // <-- FILE REQUIRED HERE
+    properties: {
+      name: { type: 'string', example: 'Land Title Scan' },
+      ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+      folderId: { type: 'string', example: 'folder-uuid', nullable: true },
+      file: {
+        type: 'string',
+        format: 'binary',
       },
     },
-  })
+  },
+})
   addDocument(
     @Param('id') id: string,
     @Body() dto: CreateDocumentDto,

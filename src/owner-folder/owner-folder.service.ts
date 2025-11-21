@@ -408,12 +408,30 @@ export class OwnerFolderService {
     {
       throw new BadRequestException('This owner folder is not created by you!');
     }
-    // Generate storage key
+
+    if (!file) {
+      throw new BadRequestException('File required!');
+    }
+
+    const duplicatedFile=await this.prisma.document.findFirst({
+      where:{
+         name: dto.name,
+         ownerFolderId:dto.ownerFolderId,
+         folderId: dto.folderId || null,
+      }
+    });
+
+    if(duplicatedFile)
+    {
+       throw new BadRequestException('Duplicated file name!');
+    }
+        // Generate storage key
     const key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
 
     // Upload to OBS
     await this.obs.uploadObject(file.buffer, key, file.mimetype);
 
+    
     return this.prisma.document.create({
       data: {
         name: dto.name,
