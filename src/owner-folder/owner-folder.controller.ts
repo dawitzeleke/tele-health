@@ -131,7 +131,7 @@ export class OwnerFolderController {
 
 
   @Get(':id/get-document-url')
-  @Permissions('verify-owner-folder')
+  @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get real document file URL!' })
   @ApiParam({
     name: 'id',

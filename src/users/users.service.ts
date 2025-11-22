@@ -55,7 +55,7 @@ export class UsersService {
 
 
 
-    const firstPassword = Array.from({ length: 4 }, () =>
+    const firstPassword = Array.from({ length: 6 }, () =>
       String.fromCharCode(
         Math.random() < 0.5
           ? 65 + Math.floor(Math.random() * 26) // A–Z

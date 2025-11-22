@@ -675,7 +675,7 @@ export class OwnerFolderService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: { Document: { include: { versions: true } }, woreda: true, documentCategory: true },
+        include: { Document: { include: { versions: true } }, woreda: {include:{subcity:true}}, documentCategory: true },
       }),
       this.prisma.ownerFolder.count({ where }),
     ]);
