@@ -32,6 +32,27 @@ import { CommentDocumentDto } from './dto/comment-document.dto';
 export class OwnerFolderController {
   constructor(private readonly service: OwnerFolderService) {}
 
+  
+
+  @Get('owner-folder/task')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get next owner folder task (verify/approve)' })
+  getOwnerFolderTask(@Req() req: any) {
+    return this.service.getOwnerVerificationApprovalTask(req.user.id);
+  }
+
+  @Get('owner-folder/task-count')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get count of pending owner folder tasks' })
+  getOwnerFolderTaskCount(@Req() req: any) {
+    return this.service.getOwnerVerificationApprovalTaskCount(req.user.id);
+  }
+
+  
+
+
+
+
   @Post()
   @Permissions('create_ownerfolder')
   @ApiOperation({ summary: 'Create owner folder' })
@@ -39,6 +60,8 @@ export class OwnerFolderController {
   create(@Body() dto: CreateOwnerFolderDto, @Req() req: any) {
     return this.service.createOwnerFolder(dto, req.user.id);
   }
+
+
 
   @Post(':id/folders')
   @Permissions('update-owner-folder')
@@ -245,4 +268,7 @@ export class OwnerFolderController {
   getOne(@Param('id') id: string, @Req() req: any) {
     return this.service.findOneVisible(id, { id: req.user.id, permissions: req.user.permissions });
   }
+
+
+
 }

@@ -876,4 +876,157 @@ export class OwnerFolderService {
   }
 
 
+  async getOwnerVerificationApprovalTask(userId:string)
+  {
+     const user = await this.prisma.user.findFirst({
+        where: { id: userId },
+        include: {
+          role: { include: { permissions: {include:{permission:true}} } }
+        }
+      });
+
+      if (!user) {
+        throw new BadRequestException('You are invalid user!');
+      }
+
+      if (!user.role) {
+        throw new BadRequestException('You do not have any role!');
+      }
+
+
+
+      const permissionNames = user.role.permissions.map(p => p.permission.name);
+
+      // ----------------------------------------------
+      // STEP 1 — CHECK IF USER ALREADY HAS ASSIGNED TASK
+      // ----------------------------------------------
+      const assignedOrConditions: any[] = [];
+
+      if (permissionNames.includes("verify-owner-folder")) {
+        assignedOrConditions.push({
+          subcityAdminId: userId,
+          status: "SUBMITTED",
+        });
+      }
+
+      if (permissionNames.includes("approve-owner-folder")) {
+        assignedOrConditions.push({
+          centralAdminId: userId,
+          status: "VERIFIED",
+        });
+      }
+
+      if (assignedOrConditions.length > 0) {
+        const existingAssigned = await this.prisma.ownerFolder.findFirst({
+          where: { OR: assignedOrConditions },
+        });
+
+        if (existingAssigned) {
+          throw new BadRequestException("First complete your task");
+        }
+      }
+
+      
+      const conditions: any[] = [];
+
+      // Permission: verify-owner-folder
+      if (permissionNames.includes("verify-owner-folder")&& user.subcityId) {
+        conditions.push({
+          status: "SUBMITTED",
+          subcityAdminId: null,
+          woreda: {
+            is: {
+              subcityId: user.subcityId
+            }
+          },
+        });
+      }
+
+      // Permission: approve-owner-folder
+      if (permissionNames.includes("approve-owner-folder")) {
+        conditions.push({
+          status: "VERIFIED",
+          centralAdminId: null,
+        });
+      }
+
+      // If user has no valid permissions
+      if (conditions.length === 0) {
+        throw new BadRequestException("You don't have permission to perform any action.");
+      }
+
+      // Fetch the oldest task from either group
+      const task = await this.prisma.ownerFolder.findFirst({
+        where: {
+          OR: conditions,
+        },
+        orderBy: { createdAt: "asc" },  // oldest first
+        include: {
+          owner: true,
+          documentCategory: true,
+          woreda: { include: { subcity: true }},
+        },
+      });
+
+      if (!task) {
+        throw new BadRequestException("There is no new available task");
+      }
+
+      return task;
+
+  }
+
+  async getOwnerVerificationApprovalTaskCount(userId:string)
+  {
+      const user = await this.prisma.user.findFirst({
+        where: { id: userId },
+        include: {
+          role: { include: { permissions: {include:{permission:true}} } }
+        }
+      });
+
+      if (!user) {
+        return 0;
+      }
+
+      if (!user.role) {
+        return 0;
+      }
+
+      const permissionNames = user.role.permissions.map(p => p.permission.name);
+      
+      const conditions: any[] = [];
+
+      if (permissionNames.includes("verify-owner-folder") && user.subcityId) {
+        conditions.push({
+          status: "SUBMITTED",
+          subcityAdminId: null,
+            is: {
+              subcityId: user.subcityId
+            }
+        });
+      }
+
+      if (permissionNames.includes("approve-owner-folder")) {
+        conditions.push({
+          status: "VERIFIED",
+          centralAdminId: null,
+        });
+      }
+
+      if (conditions.length === 0) {
+        return 0;
+      }
+
+      const count = await this.prisma.ownerFolder.count({
+        where: {
+          OR: conditions,
+        },
+      });
+
+      return count;
+  }
+
+
+
 }
