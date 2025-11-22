@@ -44,10 +44,19 @@ async function main() {
    
     {name:'view-owner-folder',group:'Owner Folder Management'}, 
     {name:'create-owner-folder',group:'Owner Folder Management'}, 
-    {name:'update-owner-folder',group:'Owner Folder Management'}, 
-    {name:'delete-owner-folder',group:'Owner Folder Management'}, 
     {name:'verify-owner-folder',group:'Owner Folder Management'}, 
     {name:'approve-owner-folder',group:'Owner Folder Management'}, 
+
+    {name:'view-change-request',group:'Change File Management'}, 
+    {name:'create-change-request',group:'Change File Management'}, 
+    {name:'verify-change-request',group:'Change File Management'}, 
+    {name:'approve-change-request',group:'Change File Management'}, 
+
+
+    {name:'view-transfer-request',group:'Transfer Management'}, 
+    {name:'create-transfer-request',group:'Transfer Management'}, 
+    {name:'verify-transfer-request',group:'Transfer Management'}, 
+    {name:'approve-transfer-request',group:'Transfer Management'}, 
 
 
   ];
