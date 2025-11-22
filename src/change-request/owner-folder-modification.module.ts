@@ -3,9 +3,10 @@ import { OwnerFolderModificationService } from './owner-folder-modification.serv
 import { OwnerFolderModificationController } from './owner-folder-modification.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { ObsModule } from 'src/obs/obs.module';
+import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
 
 @Module({
-  imports:[ObsModule],
+  imports:[ObsModule,OwnerFolderService],
   controllers: [OwnerFolderModificationController],
   providers: [OwnerFolderModificationService, PrismaService],
 })

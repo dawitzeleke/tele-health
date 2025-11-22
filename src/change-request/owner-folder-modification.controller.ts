@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete } from '@nestjs/common';
 import { OwnerFolderModificationService } from './owner-folder-modification.service';
 import { CreateChangeRequestDto } from './dto/create-change-request.dto';
 import { CreateRequestDetailDto } from './dto/create-request-detail.dto';
@@ -7,6 +7,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nes
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
 
 @ApiTags('OwnerFolderModification')
 @ApiBearerAuth()
@@ -16,34 +17,102 @@ export class OwnerFolderModificationController {
   constructor(private readonly service: OwnerFolderModificationService) {}
 
   @Post()
-  @Permissions('create_change_request')
+  @Permissions('create-change-request')
   @ApiOperation({ summary: 'Create OwnerFolder change request' })
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-  schema: {
+    schema: {
       type: 'object',
-      required: ['name', 'ownerFolderId', 'file'],   // <-- FILE REQUIRED HERE
+      required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
       properties: {
-        name: { type: 'string', example: 'Land Title Scan' },
+        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        folderId: { type: 'string', example: 'folder-uuid', nullable: true },
+        transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
+        tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
+        description: { type: 'string', example: 'Optional description', nullable: true },
         file: {
           type: 'string',
           format: 'binary',
+          nullable: true,        // <---- VERY IMPORTANT
         },
       },
     },
   })
-  create(@Body() dto: CreateChangeRequestDto, @Req() req: any,@UploadedFile() file: Express.Multer.File,) {
-    return this.service.createChangeRequest(dto, req.user.id,file);
+  create(
+    @Body() dto: CreateChangeRequestDto,
+    @Req() req: any,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.service.createChangeRequest(dto, req.user.id, file);
   }
+
+  @Post(':id/UpdateChangeRequest')
+  @Permissions('create-change-request')
+  @ApiOperation({ summary: 'Update owner folder change request' })
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
+      properties: {
+        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
+        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+        transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
+        tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
+        description: { type: 'string', example: 'Optional description', nullable: true },
+        file: {
+          type: 'string',
+          format: 'binary',
+          nullable: true,        // <---- VERY IMPORTANT
+        },
+      },
+    },
+  })
+  update(
+    @Param('id') id: string, 
+    @Body() dto: CreateChangeRequestDto,
+    @Req() req: any,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.service.updateChangeRequest(id,dto, req.user.id, file);
+  }
+
+  @Delete(':id/deleteChangeRequest')
+  @Permissions('create-change-request')
+  @ApiOperation({ summary: 'Delete a change request for owner folder!' })
+  deleteChangeRequest(@Param('id') id: string,  @Req() req: any) {
+    return this.service.deleteChangeRequest(id, req.user.id);
+  }
+
+
 
   @Post(':requestId/details')
   @Permissions('add_request_detail')
   @ApiOperation({ summary: 'Add request detail (documents to add/update/delete)' })
-  addDetail(@Param('requestId') requestId: string, @Body() dto: CreateRequestDetailDto, @Req() req: any) {
-    return this.service.addRequestDetail(requestId, dto, req.user.id);
+
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
+      properties: {
+        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
+        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          nullable: true,        // <---- VERY IMPORTANT
+        },
+      },
+    },
+  })
+
+  addDetail(@Param('requestId') requestId: string, @Body() dto: CreateRequestDetailDto, @Req() req: any,
+    @UploadedFile() file?: Express.Multer.File) {
+    return this.service.addRequestDetail(requestId, dto, req.user.id,file);
   }
 
   @Post(':requestId/submit')

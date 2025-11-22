@@ -339,6 +339,8 @@ export class OwnerFolderService {
 
   }
 
+
+
   // subcity verification: verify each file (set documentVersion.status = VERIFIED)
   async verifyBySubcity(ownerFolderId: string,userId: string) {
     const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId }});
@@ -404,6 +406,8 @@ export class OwnerFolderService {
     });
   }
 
+
+  
   async verifyDocument(docId: string,userId: string)
   {
      const verifyingDoc=await this.prisma.document.findFirst({

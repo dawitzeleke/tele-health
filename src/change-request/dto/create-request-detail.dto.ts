@@ -7,18 +7,29 @@ export class CreateRequestDetailDto {
   @IsEnum(RequestType)
   requestType: RequestType; // ADD, UPDATE, DELETE
 
+
   @ApiProperty({ example: 'document-uuid' })
   @IsString()
   @IsNotEmpty()
   targetDocumentId: string;
 
-  @ApiProperty({ example: 'new document version id', required: false })
-  @IsOptional()
-  @IsString()
-  changeToDocumentId?: string;
 
-  @ApiPropertyOptional({ description: 'Comment for reviewers' })
+  @ApiProperty({ example: 'Land Title Scan' })
+  @IsString()
+  @IsNotEmpty()
+  @IsOptional()
+  document_name: string;
+
+  @ApiProperty({ example: 'folder-uuid', required: false })
   @IsOptional()
   @IsString()
-  reviewComment?: string;
+  @IsOptional()
+  folderId?: string;
+
+  @ApiPropertyOptional({
+    type: 'string',
+    format: 'binary',
+    description: 'Optional attachment file',
+  })
+  file?: any;   // <--- IMPORTANT
 }

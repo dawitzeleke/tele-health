@@ -3,15 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateChangeRequestDto } from './dto/create-change-request.dto';
 import { CreateRequestDetailDto } from './dto/create-request-detail.dto';
 import { VerifyRequestDto } from './dto/verify-request.dto';
-import { RequestStatus, OwnerFolderStatus } from '@prisma/client';
+import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus } from '@prisma/client';
 import { ObsService } from 'src/obs/obs.service';
+import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
+import { CreateDocumentDto } from 'src/owner-folder/dto/create-document.dto';
 
 @Injectable()
 export class OwnerFolderModificationService {
-  constructor(private prisma: PrismaService,private obs: ObsService) {}
+  constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
   // Create a change request (transfer or modification)
-  async createChangeRequest(dto: CreateChangeRequestDto, userId: string, file: Express.Multer.File) {
+  async createChangeRequest(dto: CreateChangeRequestDto, userId: string, file?: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
     if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
     if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests');
@@ -38,13 +40,40 @@ export class OwnerFolderModificationService {
       await this.obs.uploadObject(file.buffer, key, file.mimetype);
     }    
 
+    if(dto.requestType == ChangingOwnerFolderType.TRANSFER)
+    {
+       if(!dto.transferTo)
+       {
+          throw new BadRequestException('Select owner to whom you want to transfer this property!');
+       }
+       const owner=await this.prisma.owner.findFirst({
+        where:{
+          id:dto.transferTo
+        }
+       });
+       
+       if(!owner)
+       {
+          throw new NotFoundException('Select valid owner to whom you want to transfer this property!');
+
+       }
+
+       if(!dto.tranferType)
+       {
+          throw new BadRequestException("Select type of transfe want to transfer this property!");
+       }
+
+
+    }
+
+    const isTransfering=dto.requestType == ChangingOwnerFolderType.TRANSFER;
     return await this.prisma.changeRequest.create({
       data: {
         requestedById: userId,
         requestType: dto.requestType,
         ownerFolderId: dto.ownerFolderId,
-        transferTo: dto.transferTo,
-        tranferType: dto.tranferType,
+        transferTo: isTransfering?dto.transferTo:null,
+        tranferType: isTransfering?dto.tranferType:null,
         description: dto.description,
         attachmentUrl:key==''? key:null,
       },
@@ -52,27 +81,237 @@ export class OwnerFolderModificationService {
 
   }
 
+
+  async updateChangeRequest(id:string,dto: CreateChangeRequestDto, userId: string, file?: Express.Multer.File) {
+ 
+    const request= await this.prisma.changeRequest.findFirst(
+      {
+        where:{
+          id:id
+        },
+        include:{
+          RequestDetail:true
+        }
+      }
+    );
+
+    if(!request)
+    {
+      throw new BadRequestException('Invalid change request to update!');
+    }
+
+    if(request.status != RequestStatus.CREATED)
+    {
+      throw new BadRequestException('This request is already submitted for verification and approval!');
+    }
+
+    if(request.requestedById != userId)
+    {
+      throw new BadRequestException('This request is not created by you!');
+    }
+
+    
+
+    let key='';
+
+    if(file)
+    {
+      key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
+      await this.obs.uploadObject(file.buffer, key, file.mimetype);
+    }    
+
+    if(dto.requestType == ChangingOwnerFolderType.TRANSFER)
+    {
+
+        if(request.RequestDetail.length > 0 )
+        {
+          throw new BadRequestException('You can not change this request type to transfer because you have added different file with this request. So first remove them!');
+        }
+
+        if(!dto.transferTo)
+        {
+            throw new BadRequestException('Select owner to whom you want to transfer this property!');
+        }
+
+        const owner=await this.prisma.owner.findFirst({
+          where:{
+            id:dto.transferTo
+          }
+        });
+        
+        if(!owner)
+        {
+            throw new NotFoundException('Select valid owner to whom you want to transfer this property!');
+        }
+
+        if(!dto.tranferType)
+        {
+            throw new BadRequestException("Select type of transfe want to transfer this property!");
+        }
+
+
+    }
+
+    if(request.attachmentUrl)
+    {
+      await this.obs.deleteObject(request.attachmentUrl);
+    }
+
+
+    const isTransfering=dto.requestType == ChangingOwnerFolderType.TRANSFER;
+
+    return await this.prisma.changeRequest.update({
+      where:{
+        id:id
+      },
+      data: {
+        requestType: dto.requestType,
+        transferTo: isTransfering?dto.transferTo:null,
+        tranferType: isTransfering?dto.tranferType:null,
+        description: dto.description,
+        attachmentUrl:key==''? key:null,
+      },
+    });
+
+  }
+
+
+  async deleteChangeRequest(id:string, userId: string)
+  {  
+    const request= await this.prisma.changeRequest.findFirst(
+      {
+        where:{
+          id:id
+        },
+        include:{
+          RequestDetail:true
+        }
+      }
+    );
+
+    if(!request)
+    {
+      throw new BadRequestException('Invalid change request to update!');
+    }
+
+    if(request.status != RequestStatus.CREATED)
+    {
+      throw new BadRequestException('This request is already submitted for verification and approval!');
+    }
+
+
+    if(request.requestedById != userId)
+    {
+      throw new BadRequestException('This request is not created by you!');
+    }
+
+    if(request.RequestDetail.length > 0 )
+    {
+      throw new BadRequestException('You can not delete this request type to transfer because you have added different file with this request. So first remove them!');
+    }
+
+    if(request.attachmentUrl)
+    {
+      await this.obs.deleteObject(request.attachmentUrl);
+    }
+
+    return await this.prisma.changeRequest.delete({
+      where:{
+        id:id
+      }
+    });
+
+
+
+  }
+
   // Add request details for a modification (file add/update/delete)
-  async addRequestDetail(requestId: string, dto: CreateRequestDetailDto, userId: string) {
+  async addRequestDetail(requestId: string, dto: CreateRequestDetailDto, userId: string, file?: Express.Multer.File) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true } });
     if (!request) throw new NotFoundException('Change request not found');
     if (request.requestedById !== userId) throw new ForbiddenException('Only creator can modify request details');
     if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Request already submitted');
 
-   
+    if(request.requestType != ChangingOwnerFolderType.MODIFICATION)
+    {
+      throw new BadRequestException('You can add detail only for modification request!');
+    }
+
+    if(dto.requestType == RequestType.DELETE || dto.requestType == RequestType.UPDATE)
+    {
+      if(!dto.targetDocumentId)
+      {
+        throw new BadRequestException(`Select document you want to ${dto.requestType} !`);
+      }
+
+      const targetDocument=await this.prisma.document.findFirst({
+        where:{
+          id:dto.targetDocumentId
+        }
+      });
+
+      if(!targetDocument)
+      {
+        throw new BadRequestException(`Select valid document you want to ${dto.requestType} !`);
+      }
+
+      if(targetDocument.status!=DocumentStatus.APPROVED)
+      {
+        throw new BadRequestException(`Select valid approved document you want to ${dto.requestType} !`);
+      }
+
+      if(targetDocument.ownerFolderId != request.ownerFolderId)
+      {
+        throw new BadRequestException(`Select valid approved document from the same owner folder!`);
+      }
+
+    }
+
+    let targetDocumentId='';
+
+    if(dto.requestType == RequestType.ADD ||  dto.requestType == RequestType.UPDATE)
+    {
+      if(!file)
+      {
+        throw new BadRequestException(`Select valid file document you want to ${dto.requestType} !`);
+      }
+
+    
+      const key = `owner-folders/${request.ownerFolderId}/${Date.now()}-${file.originalname}`;
+      await this.obs.uploadObject(file.buffer, key, file.mimetype);
+
+      const myDto: CreateDocumentDto = {
+        name: dto.document_name,
+        ownerFolderId: request.ownerFolderId,
+        folderId: dto.folderId
+      };
+
+      const document = await this.ownerFolderService.addDocument(myDto, userId, file);
+
+
+      targetDocumentId=document.id;
+        
+    }
 
     const detail = await this.prisma.requestDetail.create({
       data: {
         requestId,
         requestType: dto.requestType,
-        targetDocumentId: dto.targetDocumentId,
-        changeToDocumentId: dto.changeToDocumentId,
-        reviewComment: dto.reviewComment,
-        status: RequestStatus.CREATED,
+        targetDocumentId: dto.requestType != RequestType.ADD?dto.targetDocumentId:targetDocumentId,
+        changeToDocumentId:  dto.requestType == RequestType.UPDATE?targetDocumentId:null,
       },
     });
 
     return detail;
+  }
+
+
+
+
+
+  async deleteRequestDetail(id:string)
+  {
+
   }
 
   // Submit request: change request becomes visible to subcity admin

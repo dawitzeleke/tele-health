@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsEnum, IsString } from 'class-validator';
-import { ChangingOwnerFolderType } from '@prisma/client';
-import { TransferType } from '@prisma/client';
+import { IsNotEmpty, IsOptional, IsEnum, IsString, IsUUID } from 'class-validator';
+import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
 
 export class CreateChangeRequestDto {
+
   @ApiProperty({ enum: ChangingOwnerFolderType })
   @IsEnum(ChangingOwnerFolderType)
   requestType: ChangingOwnerFolderType;
@@ -13,20 +13,25 @@ export class CreateChangeRequestDto {
   @IsNotEmpty()
   ownerFolderId: string;
 
-  @ApiPropertyOptional({ example: 'new-owner-id', description: 'For transfer type only' })
+  @ApiPropertyOptional({ example: 'new-owner-id' })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   transferTo?: string;
 
   @ApiPropertyOptional({ enum: TransferType })
   @IsOptional()
   @IsEnum(TransferType)
-  tranferType?: TransferType; 
+  tranferType?: TransferType;
 
-  @ApiPropertyOptional({ description: 'Optional description of request' })
+  @ApiPropertyOptional({ example: 'Optional description' })
   @IsOptional()
   @IsString()
   description?: string;
 
-  
+  @ApiPropertyOptional({
+    type: 'string',
+    format: 'binary',
+    description: 'Optional attachment file',
+  })
+  file?: any;   // <--- IMPORTANT
 }
