@@ -309,8 +309,27 @@ export class OwnerFolderModificationService {
 
 
 
-  async deleteRequestDetail(id:string)
+  async deleteRequestDetail(requestId:string, userId: string)
   {
+      
+      const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true,RequestDetail:true } });
+      
+      if (!request) throw new NotFoundException('Change request not found');
+      
+      if (request.requestedById !== userId) throw new ForbiddenException('Only creator can modify request details');
+      
+      if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Request already submitted');
+
+      if(request.RequestDetail.length >0)
+      {
+        throw new BadRequestException('First remove all files under this request');
+      }
+
+      return await this.prisma.changeRequest.delete({
+        where:{
+          id:requestId
+        }
+      });
 
   }
 

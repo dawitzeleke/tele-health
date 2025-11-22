@@ -670,22 +670,50 @@ export class OwnerFolderService {
     }
 
     const [items, total] = await Promise.all([
-      this.prisma.ownerFolder.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        include: { Document: { include: { versions: true } }, woreda: {include:{subcity:true}}, documentCategory: true },
-      }),
-      this.prisma.ownerFolder.count({ where }),
-    ]);
+        this.prisma.ownerFolder.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy: { createdAt: 'desc' },
+          include: {
+            owner: true,
+            documentCategory: true,
+            woreda: {
+              include: {
+                subcity: true,
+              },
+            },
+          },
+        }),
+        this.prisma.ownerFolder.count({ where }),
+      ]);
+
+    const flatItems = items.map((item) => ({
+      ownerFolderId: item.id,
+      title: item.title,
+      ownerId: item.ownerId,
+      ownerName: item.owner?.name ?? null,
+
+      woredaId: item.woredaId,
+      subcityId: item.woreda.subcityId,
+      woredaName: item.woreda?.name ?? null,
+      subcityName: item.woreda?.subcity?.name ?? null,
+
+      categoryId: item.documentCategoryId,
+      documentCategoryName: item.documentCategory?.name ?? null,
+      documentCategoryType: item.documentCategory?.categoryType ?? null,
+
+      status: item.status,
+      subcityAdminId: item.subcityAdminId,
+      centralAdminId: item.centralAdminId,
+    }));
 
     return {
       page,
       limit,
       total,
       totalPages: Math.ceil(total / limit),
-      items,
+      items:flatItems,
     };
   }
 
