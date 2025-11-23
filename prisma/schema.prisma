@@ -60,6 +60,10 @@ enum TransferType {
   SALE 
   INHERIT 
   GIFT
+  SHARING
+  INKIND_CONTRIBUTION
+  ARAJ
+  COURT_ADECISION
 }
 
 model User {
@@ -272,6 +276,7 @@ model OwnerFolder {
   @@index([createdAt])
   @@index([subcityAdminId])
   @@index([centralAdminId])
+  transferRequests TransferRequest[]
 }
 
 model Folder {
@@ -326,6 +331,7 @@ model Document {
   @@index([status])
   @@index([createdById])
   @@index([createdAt])
+  transferRequests TransferRequest[]
 }
 
 model DocumentVersion {
@@ -377,10 +383,7 @@ model OwnershipChange {
 model ChangeRequest {
   id             String         @id @default(uuid())
   requestedById  String
-  requestType    ChangingOwnerFolderType 
   ownerFolderId  String
-  transferTo     String?
-  tranferType    TransferType?
   subcityAdminId String?
   centralAdminId String?
   description    String?
@@ -400,7 +403,6 @@ model ChangeRequest {
   @@index([centralAdminId])
   @@index([documentId])
   @@index([status])
-  @@index([tranferType])
   @@index([createdAt])
 
 }
@@ -424,6 +426,40 @@ model RequestDetail {
     @@index([status])
 
 }
+
+
+
+model TransferRequest {
+  id             String         @id @default(uuid())
+  requestedById  String
+  ownerFolderId  String
+  transferTo     String
+  tranferType    TransferType
+  subcityAdminId String?
+  centralAdminId String?
+  description    String?
+  status         RequestStatus  @default(CREATED)
+  ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
+  attachmentUrl  String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  documentId     String?
+  document       Document?      @relation(fields: [documentId], references: [id])
+  reviewComment  String?
+  approveComment String?
+  @@index([requestedById])
+  @@index([ownerFolderId])
+  @@index([subcityAdminId])
+  @@index([centralAdminId])
+  @@index([documentId])
+  @@index([status])
+  @@index([tranferType])
+  @@index([createdAt])
+
+}
+
+
+
 
 model Audit {
   id         String   @id @default(uuid())

@@ -18,10 +18,6 @@ export class CreateChangeRequestDto {
   @IsUUID()
   transferTo?: string;
 
-  @ApiPropertyOptional({ enum: TransferType })
-  @IsOptional()
-  @IsEnum(TransferType)
-  tranferType?: TransferType;
 
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsOptional()

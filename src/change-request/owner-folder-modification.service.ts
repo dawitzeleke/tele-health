@@ -12,7 +12,6 @@ import { CreateDocumentDto } from 'src/owner-folder/dto/create-document.dto';
 export class OwnerFolderModificationService {
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
-  // Create a change request (transfer or modification)
   async createChangeRequest(dto: CreateChangeRequestDto, userId: string, file?: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
     if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
@@ -40,47 +39,18 @@ export class OwnerFolderModificationService {
       await this.obs.uploadObject(file.buffer, key, file.mimetype);
     }    
 
-    if(dto.requestType == ChangingOwnerFolderType.TRANSFER)
-    {
-       if(!dto.transferTo)
-       {
-          throw new BadRequestException('Select owner to whom you want to transfer this property!');
-       }
-       const owner=await this.prisma.owner.findFirst({
-        where:{
-          id:dto.transferTo
-        }
-       });
-       
-       if(!owner)
-       {
-          throw new NotFoundException('Select valid owner to whom you want to transfer this property!');
+  
 
-       }
-
-       if(!dto.tranferType)
-       {
-          throw new BadRequestException("Select type of transfe want to transfer this property!");
-       }
-
-
-    }
-
-    const isTransfering=dto.requestType == ChangingOwnerFolderType.TRANSFER;
     return await this.prisma.changeRequest.create({
       data: {
         requestedById: userId,
-        requestType: dto.requestType,
         ownerFolderId: dto.ownerFolderId,
-        transferTo: isTransfering?dto.transferTo:null,
-        tranferType: isTransfering?dto.tranferType:null,
         description: dto.description,
         attachmentUrl:key==''? key:null,
       },
     });
 
   }
-
 
   async updateChangeRequest(id:string,dto: CreateChangeRequestDto, userId: string, file?: Express.Multer.File) {
  
@@ -120,37 +90,7 @@ export class OwnerFolderModificationService {
       await this.obs.uploadObject(file.buffer, key, file.mimetype);
     }    
 
-    if(dto.requestType == ChangingOwnerFolderType.TRANSFER)
-    {
-
-        if(request.RequestDetail.length > 0 )
-        {
-          throw new BadRequestException('You can not change this request type to transfer because you have added different file with this request. So first remove them!');
-        }
-
-        if(!dto.transferTo)
-        {
-            throw new BadRequestException('Select owner to whom you want to transfer this property!');
-        }
-
-        const owner=await this.prisma.owner.findFirst({
-          where:{
-            id:dto.transferTo
-          }
-        });
-        
-        if(!owner)
-        {
-            throw new NotFoundException('Select valid owner to whom you want to transfer this property!');
-        }
-
-        if(!dto.tranferType)
-        {
-            throw new BadRequestException("Select type of transfe want to transfer this property!");
-        }
-
-
-    }
+  
 
     if(request.attachmentUrl)
     {
@@ -158,23 +98,18 @@ export class OwnerFolderModificationService {
     }
 
 
-    const isTransfering=dto.requestType == ChangingOwnerFolderType.TRANSFER;
 
     return await this.prisma.changeRequest.update({
       where:{
         id:id
       },
       data: {
-        requestType: dto.requestType,
-        transferTo: isTransfering?dto.transferTo:null,
-        tranferType: isTransfering?dto.tranferType:null,
         description: dto.description,
         attachmentUrl:key==''? key:null,
       },
     });
 
   }
-
 
   async deleteChangeRequest(id:string, userId: string)
   {  
@@ -225,17 +160,12 @@ export class OwnerFolderModificationService {
 
   }
 
-  // Add request details for a modification (file add/update/delete)
   async addRequestDetail(requestId: string, dto: CreateRequestDetailDto, userId: string, file?: Express.Multer.File) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true } });
     if (!request) throw new NotFoundException('Change request not found');
     if (request.requestedById !== userId) throw new ForbiddenException('Only creator can modify request details');
     if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Request already submitted');
 
-    if(request.requestType != ChangingOwnerFolderType.MODIFICATION)
-    {
-      throw new BadRequestException('You can add detail only for modification request!');
-    }
 
     if(dto.requestType == RequestType.DELETE || dto.requestType == RequestType.UPDATE)
     {
@@ -305,37 +235,44 @@ export class OwnerFolderModificationService {
     return detail;
   }
 
-
-
-
-
-  async deleteRequestDetail(requestId:string, userId: string)
+  async deleteRequestDetail(detailId:string, userId: string)
   {
       
-      const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true,RequestDetail:true } });
-      
-      if (!request) throw new NotFoundException('Change request not found');
-      
-      if (request.requestedById !== userId) throw new ForbiddenException('Only creator can modify request details');
-      
-      if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Request already submitted');
+      await this.prisma.$transaction(async (tx) => {
+          const requestDetail = await tx.requestDetail.findUnique({
+            where: { id: detailId },
+            include: { request: true, changeToDocument: true },
+          });
 
-      if(request.RequestDetail.length >0)
-      {
-        throw new BadRequestException('First remove all files under this request');
-      }
+          if (!requestDetail)
+            throw new NotFoundException('Invalid change request detail!');
 
-      return await this.prisma.changeRequest.delete({
-        where:{
-          id:requestId
-        }
-      });
+          if (requestDetail.request.requestedById !== userId)
+            throw new ForbiddenException('Only creator can modify request details');
+
+          if (requestDetail.request.status !== RequestStatus.CREATED)
+            throw new BadRequestException('Request already submitted');
+
+          // delete request detail
+          await tx.requestDetail.delete({ where: { id: detailId } });
+
+          // delete temp document if created by this change
+          if (
+            requestDetail.changeToDocumentId &&
+            requestDetail.changeToDocument?.status === 'CREATED'
+          ) {
+            await tx.document.delete({
+              where: { id: requestDetail.changeToDocumentId },
+            });
+          }
+        });
+
+
 
   }
 
-  // Submit request: change request becomes visible to subcity admin
-  async submitRequest(requestId: string, userId: string, subcityAdminId?: string, centralAdminId?: string) {
-    const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true } });
+  async submitRequest(requestId: string, userId: string) {
+    const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true,RequestDetail:true } });
     if (!request) throw new NotFoundException('Change request not found');
     if (request.requestedById !== userId) throw new ForbiddenException('Only creator can submit request');
     if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Only CREATED request can be submitted');
@@ -343,15 +280,99 @@ export class OwnerFolderModificationService {
     // Ensure OwnerFolder has not been disabled
     if (request.ownerFolder.status === OwnerFolderStatus.DISABLED) throw new BadRequestException('Cannot submit request for disabled OwnerFolder');
 
-    return this.prisma.changeRequest.update({
-      where: { id: requestId },
-      data: {
-        status: RequestStatus.SUBMITTED,
-        subcityAdminId: subcityAdminId || request.subcityAdminId,
-        centralAdminId: centralAdminId || request.centralAdminId,
-      },
-    });
+
+    if(request.RequestDetail.length==0)
+    {
+      throw new NotFoundException('You have to add atleast one document you want to add or replace or delete!');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+        for (const detail of request.RequestDetail) {
+          if (detail.changeToDocumentId != null) {
+            await tx.document.update({
+              where: {
+                id: detail.changeToDocumentId, // ⚠️ Make sure this is the correct field!
+              },
+              data: {
+                status: DocumentStatus.SUBMITTED,
+              },
+            });
+          }
+        }
+
+        return tx.changeRequest.update({
+          where: { id: requestId },
+          data: {
+            status: RequestStatus.SUBMITTED,
+          },
+        });
+      });
   }
+
+
+  async verifyRequestDetail(detailId:string, userId: string)
+  {
+      
+      return await this.prisma.$transaction(async (tx) => {
+          const requestDetail = await tx.requestDetail.findUnique({
+            where: { id: detailId },
+            include: { request: true, changeToDocument: true },
+          });
+
+          if (!requestDetail)
+            throw new NotFoundException('Invalid change request detail!');
+
+          if (requestDetail.request.subcityAdminId !== userId)
+            throw new ForbiddenException('You are not assigned to verification of this request');
+
+          if (requestDetail.request.status !== RequestStatus.SUBMITTED)
+            throw new BadRequestException('This request is not submitted for verification and submission');
+
+          // delete request detail
+          return await tx.requestDetail.update({ where: { id: detailId } ,data:{
+            status:RequestStatus.APPROVED_SUBCITY
+          }});
+
+        });
+
+
+
+  }
+
+
+
+  async rejectRequestDetail(detailId:string, dto:VerifyRequestDto, userId: string)
+  {
+      
+      return await this.prisma.$transaction(async (tx) => {
+          const requestDetail = await tx.requestDetail.findUnique({
+            where: { id: detailId },
+            include: { request: true, changeToDocument: true },
+          });
+
+          if (!requestDetail)
+            throw new NotFoundException('Invalid change request detail!');
+
+          if (requestDetail.request.subcityAdminId !== userId)
+            throw new ForbiddenException('You are not assigned to verification of this request');
+
+          if (requestDetail.request.status !== RequestStatus.SUBMITTED)
+            throw new BadRequestException('This request is not submitted for verification and submission');
+
+          // delete request detail
+          return await tx.requestDetail.update({ where: { id: detailId } ,data:{
+            reviewComment:dto.comment
+          }});
+
+        });
+
+
+
+  }
+
+
+
+
 
   // Subcity verification of each request detail
   async verifyBySubcity(requestId: string, dto: VerifyRequestDto, userId: string) {
@@ -361,18 +382,76 @@ export class OwnerFolderModificationService {
     if (request.subcityAdminId !== userId) throw new ForbiddenException('Not assigned subcity admin');
 
     return this.prisma.$transaction(async (tx) => {
-      if (dto.approve) {
+ 
         await tx.requestDetail.updateMany({ where: { requestId, status: RequestStatus.CREATED }, data: { status: RequestStatus.APPROVED_SUBCITY } });
         await tx.changeRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } }); // next step ready for central approval
-      } else {
-        await tx.requestDetail.updateMany({ where: { requestId, status: RequestStatus.CREATED }, data: { status: RequestStatus.CREATED } });
-        await tx.changeRequest.update({ where: { id: requestId }, data: { status: RequestStatus.CREATED, reviewComment: dto.comment } });
-      }
+     
       return { ok: true };
     });
   }
 
-  // Central approval: apply changes
+
+
+  async approveRequestDetail(detailId:string, userId: string)
+  {
+      
+      return await this.prisma.$transaction(async (tx) => {
+          const requestDetail = await tx.requestDetail.findUnique({
+            where: { id: detailId },
+            include: { request: true, changeToDocument: true },
+          });
+
+          if (!requestDetail)
+            throw new NotFoundException('Invalid change request detail!');
+
+          if (requestDetail.request.subcityAdminId !== userId)
+            throw new ForbiddenException('You are not assigned to approval of this request');
+
+          if (requestDetail.request.status !== RequestStatus.APPROVED_SUBCITY)
+            throw new BadRequestException('This request is not verified for approval');
+
+          // delete request detail
+          return await tx.requestDetail.update({ where: { id: detailId } ,data:{
+            status:RequestStatus.APPROVED_SUBCITY
+          }});
+
+        });
+
+
+
+  }
+
+
+
+  async rejectApproveRequestDetail(detailId:string, dto:VerifyRequestDto, userId: string)
+  {
+      
+      return await this.prisma.$transaction(async (tx) => {
+          const requestDetail = await tx.requestDetail.findUnique({
+            where: { id: detailId },
+            include: { request: true, changeToDocument: true },
+          });
+
+          if (!requestDetail)
+            throw new NotFoundException('Invalid change request detail!');
+
+          if (requestDetail.request.subcityAdminId !== userId)
+            throw new ForbiddenException('You are not assigned to approval of this request');
+
+          if (requestDetail.request.status !== RequestStatus.APPROVED_SUBCITY)
+            throw new BadRequestException('This request is not verified for approval');
+
+          // delete request detail
+          return await tx.requestDetail.update({ where: { id: detailId } ,data:{
+            approveComment:dto.comment
+          }});
+
+        });
+
+
+
+  }
+
   async approveByCentral(requestId: string, dto: VerifyRequestDto, userId: string) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true, RequestDetail: true }});
     if (!request) throw new NotFoundException('Change request not found');
@@ -380,8 +459,6 @@ export class OwnerFolderModificationService {
     if (request.centralAdminId !== userId) throw new ForbiddenException('Not assigned central admin');
 
     return this.prisma.$transaction(async (tx) => {
-      if (dto.approve) {
-        // Apply modifications to documents
         for (const detail of request.RequestDetail) {
           if (detail.requestType === 'ADD') {
             await tx.document.update({ where: { id: detail.targetDocumentId }, data: { status: 'APPROVED' } });
@@ -396,11 +473,10 @@ export class OwnerFolderModificationService {
         }
 
         await tx.changeRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL, approveComment: dto.comment } });
-      } else {
-        // Rejected by central: keep VERIFIED status for subcity
-        await tx.changeRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL, approveComment: dto.comment } });
-      }
+      
       return { ok: true };
     });
   }
+
+
 }

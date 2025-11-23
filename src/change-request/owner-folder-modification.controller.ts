@@ -118,8 +118,8 @@ export class OwnerFolderModificationController {
   @Post(':requestId/submit')
   @Permissions('submit_change_request')
   @ApiOperation({ summary: 'Submit request for verification' })
-  submit(@Param('requestId') requestId: string, @Body() body: { subcityAdminId?: string; centralAdminId?: string }, @Req() req: any) {
-    return this.service.submitRequest(requestId, req.user.id, body.subcityAdminId, body.centralAdminId);
+  submit(@Param('requestId') requestId: string, @Req() req: any) {
+    return this.service.submitRequest(requestId, req.user.id);
   }
 
   @Post(':requestId/verify-subcity')
