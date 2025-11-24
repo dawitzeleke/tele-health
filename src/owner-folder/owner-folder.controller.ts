@@ -143,16 +143,12 @@ export class OwnerFolderController {
     return this.service.submitOwnerFolder(id, req.user.id);
   }
 
-<<<<<<< HEAD
-  
-=======
   @Put(':id/recieve-ownership-verification')
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Recieve owner folder verification task!' })
-  RevieveVerifySubcity(@Param('id') id: string, @Req() req: any) {
-    return this.service.revieveVerifySubcity(id, req.user.id);
+  ReviewVerifySubcity(@Param('id') id: string, @Req() req: any) {
+    return this.service.reviewVerifySubcity(id, req.user.id);
   }
->>>>>>> e826a15fcda241761b4e86f46faf7a9d3b0983a5
 
   @Post(':id/verify-subcity')
   @Permissions('verify-owner-folder')
@@ -194,16 +190,13 @@ export class OwnerFolderController {
     return this.service.VerificationCommentDocument(id, dto, req.user.id);
   }
 
-<<<<<<< HEAD
- 
-=======
+
   @Post(':id/recieve-ownership-approval')
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Recieve owner ship  folder approval task!' })
-  RevieveOwneshipApproval(@Param('id') id: string, @Req() req: any) {
-    return this.service.revieveOwneshipApproval(id, req.user.id);
+  ReviewOwneshipApproval(@Param('id') id: string, @Req() req: any) {
+    return this.service.reviewOwneshipApproval(id, req.user.id);
   }
->>>>>>> e826a15fcda241761b4e86f46faf7a9d3b0983a5
 
   @Post(':id/approve-central')
   @Permissions('approve-owner-folder')
@@ -298,4 +291,28 @@ export class OwnerFolderController {
       permissions: req.user.permissions,
     });
   }
+
+
+  @Put(':ownerFolderId/:assignedTo/AssignOwnerFolderVerifier')
+  @Permissions('assign-verifier-of-owner-folder')
+  @ApiOperation({ summary: 'Assign verifier for owner folder!' })
+  AssignOwnerFolderVerifier(
+    @Param('ownerFolderId') ownerFolderId: string,
+    @Param('assignedTo') assignedTo: string,
+  ) {
+    return this.service.AssignOwnerFolderVerification(ownerFolderId, assignedTo);
+  }
+
+
+  @Put(':ownerFolderId/:assignedTo/AssignOwnerFolderApprover')
+  @Permissions('assign-approver-of-owner-folder')
+  @ApiOperation({ summary: 'Assign approver for owner folder!' })
+  AssignOwnerFolderApprover(
+    @Param('ownerFolderId') ownerFolderId: string,
+    @Param('assignedTo') assignedTo: string,
+  ) {
+    return this.service.AssignOwnerFolderApproval(ownerFolderId, assignedTo);
+  }
+
+
 }
