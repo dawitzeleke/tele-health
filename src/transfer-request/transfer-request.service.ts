@@ -207,7 +207,7 @@ export class TransferService {
    
     return this.prisma.$transaction(async (tx) => {
         
-        await tx.transferRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL, approveComment: dto.comment } });
+        await tx.transferRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL} });
       
       return { ok: true };
     });
