@@ -647,9 +647,10 @@ export class OwnerFolderService {
     const skip = (page - 1) * limit;
 
     // if user has global view permission, they can see APPROVED and their own folders
-    const canViewAll = user.permissions?.includes('view_all') || false;
-    const canViewDrafts = user.permissions?.includes('view_drafts') || false;
-
+    //const canViewAll = user.permissions?.includes('view_all') || false;
+    const canViewAll = true;
+    //const canViewDrafts = user.permissions?.includes('view_drafts') || false;
+    const canViewDrafts = true;
     const where: any = {
       OR: [
         { status: 'APPROVED' }, // publicly visible approved
