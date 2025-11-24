@@ -4,8 +4,7 @@ import { IsString, IsOptional, IsEmail, MinLength, IsUUID, Matches } from 'class
 
 export class UpdateUserDto  {
   @ApiProperty({ example: 'john.doe' })
-    @IsString()
-    username: string;
+ 
   
     @ApiProperty({ example: 'John Doe' })
     @IsString()
@@ -14,16 +13,13 @@ export class UpdateUserDto  {
     })
     name: string;
   
-    @ApiProperty({ example: 'john@example.com' })
-    @IsEmail()
-    email: string;
+
   
     @ApiPropertyOptional({ example: '0912345678' })
-    @IsOptional()
     @Matches(/^(?:\+251|251|0)(9|7|1)\d{8}$/, {
       message: 'phone must be a valid Ethiopian phone number',
     })
-    phone?: string;
+    phone: string;
   
     @ApiProperty({ example: 'UUID : 462f-cce3-hr44-yr44' })
     @IsOptional()

@@ -20,7 +20,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
     if (!payload.sub) throw new UnauthorizedException();
     return {
       id: payload.sub,
-      username: payload.username,
+      phone: payload.phone,
       role: payload.role,
       permissions: payload.permissions || [],
     };

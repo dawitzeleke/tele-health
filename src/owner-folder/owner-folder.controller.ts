@@ -128,12 +128,7 @@ export class OwnerFolderController {
     return this.service.submitOwnerFolder(id, req.user.id);
   }
 
-  @Put(':id/recieve-ownership-verification')
-  @Permissions('verify-owner-folder')
-  @ApiOperation({ summary: 'Recieve owner folder verification task!' })
-  RevieveVerifySubcity(@Param('id') id: string,  @Req() req: any) {
-    return this.service.revieveVerifySubcity(id, req.user.id);
-  }
+  
 
 
   @Post(':id/verify-subcity')
@@ -174,12 +169,7 @@ export class OwnerFolderController {
     return this.service.VerificationCommentDocument(id, dto , req.user.id);
   }
 
-  @Post(':id/recieve-ownership-approval')
-  @Permissions('verify-owner-folder')
-  @ApiOperation({ summary: 'Recieve owner ship  folder approval task!' })
-  RevieveOwneshipApproval(@Param('id') id: string,  @Req() req: any) {
-    return this.service.revieveOwneshipApproval(id, req.user.id);
-  }
+ 
 
   @Post(':id/approve-central')
   @Permissions('approve-owner-folder')

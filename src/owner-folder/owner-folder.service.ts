@@ -680,10 +680,11 @@ export class OwnerFolderService {
     where.OR.push({ createdById: user.id });
 
     // SUBCITY ADMIN (verify permission)
-    if (canVerify) {
+    if (canVerify && user.subcity_id) {
       where.OR.push(
         { subcityAdminId: null },
-        { subcityAdminId: user.id }
+        { subcityAdminId: user.id },
+        
       );
     }
 
@@ -1116,14 +1117,25 @@ export class OwnerFolderService {
 
     if (!of) throw new NotFoundException(`Owner folder with ID of ${ownerFolderId} not found`);
 
-    if(of.subcityAdminId)
+    if(of.status != OwnerFolderStatus.SUBMITTED)
     {
-      throw new NotFoundException('This owner folder verification is assigned to other person!');
+      throw new NotFoundException(`This owner folder status is not verification`);
     }
 
     const assignToUser=await this.prisma.user.findFirst({
       where:{
         id:assignTo
+      },
+      include:{
+        role:{
+          include:{
+            permissions:{
+              include:{
+                permission:true
+              }
+            }
+          }
+        }
       }
     });
 
@@ -1133,6 +1145,96 @@ export class OwnerFolderService {
       throw new NotFoundException('You are invalid person for this system!');
     }
 
+    if(!assignToUser.role)
+    {
+      throw new NotFoundException('This user has not this system!');
+    }
+
+    let isHasPermission=false;
+    for(const permission of assignToUser.role.permissions)
+    {
+      if(permission.permission.name=="verify-owner-folder")
+      {
+        isHasPermission=true;
+      }
+    }
+
+    if(!isHasPermission)
+    {
+      throw new NotFoundException('This user has no permission of owner folder verification!');
+    }
+
+    if(assignToUser.subcityId != of.woreda.subcityId)
+    {
+      throw new NotFoundException('This owner folder is not belongs to your subcity!');
+    }
+
+    
+    return await this.prisma.ownerFolder.update({
+      where:{id:ownerFolderId},
+      data:{
+        subcityAdminId:assignTo
+      }
+    });
+
+  }
+
+
+  async AssignOwnerFolderApproval(ownerFolderId: string, assignTo: string){
+
+
+    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId },include:{
+      woreda:true
+    }});
+
+    if (!of) throw new NotFoundException(`Owner folder with ID of ${ownerFolderId} not found`);
+
+    if(of.status != OwnerFolderStatus.VERIFIED)
+    {
+      throw new NotFoundException(`This owner folder status is not verification`);
+    }
+
+    const assignToUser=await this.prisma.user.findFirst({
+      where:{
+        id:assignTo
+      },
+      include:{
+        role:{
+          include:{
+            permissions:{
+              include:{
+                permission:true
+              }
+            }
+          }
+        }
+      }
+    });
+
+
+    if(!assignToUser)
+    {
+      throw new NotFoundException('You are invalid person for this system!');
+    }
+
+    if(!assignToUser.role)
+    {
+      throw new NotFoundException('This user has not this system!');
+    }
+
+    let isHasPermission=false;
+    for(const permission of assignToUser.role.permissions)
+    {
+      if(permission.permission.name=="verify-owner-folder")
+      {
+        isHasPermission=true;
+      }
+    }
+
+    if(!isHasPermission)
+    {
+      throw new NotFoundException('This user has no permission of owner folder verification!');
+    }
 
     if(assignToUser.subcityId != of.woreda.subcityId)
     {

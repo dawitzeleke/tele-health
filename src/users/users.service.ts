@@ -35,22 +35,15 @@ export class UsersService {
        
     }
 
-    const duplicatedEmail=await this.prisma.user.findFirst({where:{
-        email:data.email
+  
+
+    const duplicatedPhone=await this.prisma.user.findFirst({where:{
+        phone:data.phone
     }});
 
-    if(duplicatedEmail)
+    if(duplicatedPhone)
     {
-      throw new BadRequestException(`This email is already taken`);
-    }
-
-    const duplicatedUserName=await this.prisma.user.findFirst({where:{
-        username:data.username
-    }});
-
-    if(duplicatedUserName)
-    {
-      throw new BadRequestException(`This user name is already taken`);
+      throw new BadRequestException(`This phone number is already taken`);
     }
 
 
@@ -106,28 +99,17 @@ export class UsersService {
        
     }
 
-    const duplicatedEmail=await this.prisma.user.findFirst({where:{
-        email:data.email,
+    
+    const duplicatedPhone=await this.prisma.user.findFirst({where:{
+        phone:data.phone,
         NOT:{
           id:id
         }
     }});
 
-    if(duplicatedEmail)
+    if(duplicatedPhone)
     {
-      throw new BadRequestException(`This email is already taken`);
-    }
-
-    const duplicatedUserName=await this.prisma.user.findFirst({where:{
-        username:data.username,
-        NOT:{
-          id:id
-        }
-    }});
-
-    if(duplicatedUserName)
-    {
-      throw new BadRequestException(`This user name is already taken`);
+      throw new BadRequestException(`This phone number is already taken`);
     }
 
     return this.prisma.user.update({ where: { id },  data: { ...data } });

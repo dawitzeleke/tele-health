@@ -2,10 +2,7 @@ import { IsString, IsOptional, IsEmail, MinLength, IsUUID, Matches } from 'class
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateUserDto {
-  @ApiProperty({ example: 'john.doe' })
-  @IsString()
-  username: string;
-
+ 
   @ApiProperty({ example: 'John Doe' })
   @IsString()
   @Matches(/^[A-Za-z/]+( [A-Za-z/]+)+$/, {
@@ -13,16 +10,13 @@ export class CreateUserDto {
   })
   name: string;
 
-  @ApiProperty({ example: 'john@example.com' })
-  @IsEmail()
-  email: string;
+ 
 
   @ApiPropertyOptional({ example: '0912345678' })
-  @IsOptional()
   @Matches(/^(?:\+251|251|0)(9|7|1)\d{8}$/, {
     message: 'phone must be a valid Ethiopian phone number',
   })
-  phone?: string;
+  phone: string;
 
   @ApiProperty({ example: 'UUID : 462f-cce3-hr44-yr44' })
   @IsOptional()

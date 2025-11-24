@@ -12,10 +12,10 @@ export class AuthService {
     private config: ConfigService,
   ) {}
 
-  async login(email: string, password: string) {
+  async login(phone: string, password: string) {
   // Find user with role and permissions
-  const user = await this.prisma.user.findUnique({
-    where: { email },
+  const user = await this.prisma.user.findFirst({
+    where: { phone },
     include: {
       role: {
         include: {
@@ -39,7 +39,7 @@ export class AuthService {
   // JWT payload includes role and permissions
   const payload = {
     sub: user.id,
-    username: user.username,
+    phone: user.phone,
     role: user.role?.name ?? null,
     permissions: userPermissions,
   };
@@ -75,7 +75,7 @@ export class AuthService {
     refresh_token: refreshToken, // frontend stores this
     user: {
       id: user.id,
-      username: user.username,
+      phone: user.phone,
       role: user.role?.name ?? null,
       permissions: userPermissions,
     },
@@ -118,7 +118,7 @@ export class AuthService {
   // JWT payload includes role and permissions
   const payload = {
     sub: user.id,
-    username: user.username,
+    phone: user.phone,
     role: user.role?.name ?? null,
     permissions: userPermissions,
   };

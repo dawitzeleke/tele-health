@@ -105,7 +105,7 @@ async function main() {
 
   const admin=await prisma.user.findFirst({
     where:{
-      username:'admin@gmail.com'
+      phone:'0911111111'
     }
   });
 
@@ -113,8 +113,7 @@ async function main() {
   await prisma.user.create({
     data: {
       name: "admin",
-      email: "admin@gmail.com",
-      username: "admin@gmail.com",
+      phone: "0911111111",
       password: await bcrypt.hash("12345678", 10), // set default password
       roleId: adminRole.id,  // if you have admin role created already
     },

@@ -9,10 +9,10 @@ import { JwtRefreshGuard } from './jwt-refresh.guard';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @ApiOperation({ summary: 'Login with email and password' })
+  @ApiOperation({ summary: 'Login with your phone number and password' })
   @Post('login')
   async login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto.username, loginDto.password);
+    return this.authService.login(loginDto.phone, loginDto.password);
   }
 
   @ApiOperation({ summary: 'Refresh access token using refresh token' })
