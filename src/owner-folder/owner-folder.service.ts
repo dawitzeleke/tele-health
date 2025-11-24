@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOwnerFolderDto } from './dto/create-owner-folder.dto';
 import { CreateFolderDto } from './dto/create-folder.dto';
@@ -6,64 +11,63 @@ import { CreateDocumentDto } from './dto/create-document.dto';
 import { RejectDto } from './dto/reject.dto';
 import { UpdateFolderDto } from './dto/update-folder.dto';
 import { ObsService } from 'src/obs/obs.service';
-import { DocumentStatus, OwnerFolderStatus, RequestStatus } from '@prisma/client';
+import {
+  DocumentStatus,
+  OwnerFolderStatus,
+  RequestStatus,
+} from '@prisma/client';
 import { CommentDocumentDto } from './dto/comment-document.dto';
 
 @Injectable()
 export class OwnerFolderService {
-  constructor(private prisma: PrismaService,private obs: ObsService) {}
-
-
+  constructor(
+    private prisma: PrismaService,
+    private obs: ObsService,
+  ) {}
 
   // create owner folder (status = CREATED)
   async createOwnerFolder(dto: CreateOwnerFolderDto, userId: string) {
-
-    const owner=await this.prisma.owner.findFirst({
-      where:{
-        id:dto.ownerId
-      }
+    const owner = await this.prisma.owner.findFirst({
+      where: {
+        id: dto.ownerId,
+      },
     });
 
-    if(!owner)
-    {
-      throw new NotFoundException("Invalid owner selected!");
+    if (!owner) {
+      throw new NotFoundException('Invalid owner selected!');
     }
 
-    const woreda=await this.prisma.woreda.findFirst({
-      where:{
-        id:dto.woredaId
-      }
+    const woreda = await this.prisma.woreda.findFirst({
+      where: {
+        id: dto.woredaId,
+      },
     });
 
-    if(!woreda)
-    {
-      throw new NotFoundException("Invalid woreda selected!");
+    if (!woreda) {
+      throw new NotFoundException('Invalid woreda selected!');
     }
 
-    const category=await this.prisma.documentCategory.findFirst({
-      where:{
-        id:dto.documentCategoryId
-      }
+    const category = await this.prisma.documentCategory.findFirst({
+      where: {
+        id: dto.documentCategoryId,
+      },
     });
 
-    if(!category)
-    {
-      throw new NotFoundException("Invalid document category selected!");
+    if (!category) {
+      throw new NotFoundException('Invalid document category selected!');
     }
 
-
-    const duplicatedOwnerFolder= await this.prisma.ownerFolder.findFirst({
-      where:{
-        ownerId:dto.ownerId,
-        documentCategoryId:dto.documentCategoryId,
-        woredaId:dto.woredaId,
-        title:dto.title
-      }
+    const duplicatedOwnerFolder = await this.prisma.ownerFolder.findFirst({
+      where: {
+        ownerId: dto.ownerId,
+        documentCategoryId: dto.documentCategoryId,
+        woredaId: dto.woredaId,
+        title: dto.title,
+      },
     });
 
-    if(duplicatedOwnerFolder)
-    {
-      throw new BadRequestException("Duplicated title for the same owner!");
+    if (duplicatedOwnerFolder) {
+      throw new BadRequestException('Duplicated title for the same owner!');
     }
 
     const folder = await this.prisma.ownerFolder.create({
@@ -79,51 +83,49 @@ export class OwnerFolderService {
     return folder;
   }
 
-
-
   // create subfolder inside an ownerFolder (only while ownerFolder.status === CREATED)
   async addFolder(ownerFolderId: string, dto: CreateFolderDto, userId: string) {
-    
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId }});
-    
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
+
     if (!of) throw new NotFoundException('Owner folder not found');
-    
-    if (of.status !== 'CREATED') throw new BadRequestException('Cannot add folder after submission');
-    
-    if(of.createdById != userId)
-    {
+
+    if (of.status !== 'CREATED')
+      throw new BadRequestException('Cannot add folder after submission');
+
+    if (of.createdById != userId) {
       throw new NotFoundException('This owner folder is not created by you!');
     }
 
-    const duplicatedFolder=await this.prisma.folder.findFirst({where:{
-      ownerFolderId:ownerFolderId,
-      name: dto.name,
-      parentId: dto.parentId || null
-    }});
+    const duplicatedFolder = await this.prisma.folder.findFirst({
+      where: {
+        ownerFolderId: ownerFolderId,
+        name: dto.name,
+        parentId: dto.parentId || null,
+      },
+    });
 
-    if(duplicatedFolder)
-    {
+    if (duplicatedFolder) {
       throw new NotFoundException('Duplicated folder name not allowed!');
     }
 
-    if(dto.parentId)
-    {
-       const parent=await this.prisma.folder.findFirst({
-        where:{
-          id:dto.parentId
-        }
-       });
+    if (dto.parentId) {
+      const parent = await this.prisma.folder.findFirst({
+        where: {
+          id: dto.parentId,
+        },
+      });
 
-       if(!parent)
-       {
+      if (!parent) {
         throw new NotFoundException('Invalid parent folder ID!');
-       }
+      }
 
-       if(parent.ownerFolderId != ownerFolderId)
-       {
-        throw new BadRequestException('Parent folder ID and selected owner folder is not matched each other!');
-       }
-
+      if (parent.ownerFolderId != ownerFolderId) {
+        throw new BadRequestException(
+          'Parent folder ID and selected owner folder is not matched each other!',
+        );
+      }
     }
 
     return this.prisma.folder.create({
@@ -131,147 +133,137 @@ export class OwnerFolderService {
         name: dto.name,
         ownerFolderId,
         parentId: dto.parentId || null,
-        createdById: userId
-      }
+        createdById: userId,
+      },
     });
   }
 
-
-
-  async updateFolder(folderId: string, dto: UpdateFolderDto, userId: string)
-  {
-    const folder=await this.prisma.folder.findFirst({
-      where:{
-        id:folderId
+  async updateFolder(folderId: string, dto: UpdateFolderDto, userId: string) {
+    const folder = await this.prisma.folder.findFirst({
+      where: {
+        id: folderId,
       },
-      include:{
-        ownerFolder:true
-      }
+      include: {
+        ownerFolder: true,
+      },
     });
 
-    if(!folder)
-    {
+    if (!folder) {
       throw new NotFoundException('Invalid folder ID!');
     }
 
-    if(folder.status != RequestStatus.CREATED)
-    {
+    if (folder.status != RequestStatus.CREATED) {
       throw new NotFoundException('You can not update submitted folder name!');
     }
 
+    const duplicatedFolder = await this.prisma.folder.findFirst({
+      where: {
+        ownerFolderId: folder.ownerFolderId,
+        name: dto.name,
+        parentId: folder.parentId,
+        NOT: {
+          id: folderId,
+        },
+      },
+    });
 
-    const duplicatedFolder=await this.prisma.folder.findFirst({where:{
-      ownerFolderId:folder.ownerFolderId,
-      name: dto.name,
-      parentId: folder.parentId ,
-      NOT:{
-        id:folderId
-      }
-    }});
-
-    if(duplicatedFolder)
-    {
+    if (duplicatedFolder) {
       throw new NotFoundException('Duplicated folder name not allowed!');
     }
 
-    if( folder.createdById != userId)
-    {
+    if (folder.createdById != userId) {
       throw new NotFoundException('This folder is not created by you!');
     }
 
-
     return await this.prisma.folder.update({
-      where:{id:folderId},
-      data:{
-        name:dto.name
-      }
+      where: { id: folderId },
+      data: {
+        name: dto.name,
+      },
     });
-
   }
 
-
-
-
-  async deleteFolder(folderId: string, userId: string)
-  {
-    const folder=await this.prisma.folder.findFirst({
-      where:{
-        id:folderId
+  async deleteFolder(folderId: string, userId: string) {
+    const folder = await this.prisma.folder.findFirst({
+      where: {
+        id: folderId,
       },
-      include:{
-        children:true,
-        documents:true
-      }
+      include: {
+        children: true,
+        documents: true,
+      },
     });
 
-    if(!folder)
-    {
+    if (!folder) {
       throw new NotFoundException('Invalid folder ID!');
     }
 
-    if( folder.children.length > 0  || folder.documents.length > 0)
-    {
-      throw new BadRequestException('First delete all subfolders and documents!');
+    if (folder.children.length > 0 || folder.documents.length > 0) {
+      throw new BadRequestException(
+        'First delete all subfolders and documents!',
+      );
     }
 
-    const ownerFolder=await this.prisma.ownerFolder.findFirst({
-      where:{
-        id:folder.ownerFolderId
-      }
+    const ownerFolder = await this.prisma.ownerFolder.findFirst({
+      where: {
+        id: folder.ownerFolderId,
+      },
     });
 
-    if(!ownerFolder)
-    {
+    if (!ownerFolder) {
       throw new NotFoundException('Invalid owner folder!');
     }
 
-    if( ownerFolder.status != 'CREATED')
-    {
-      throw new NotFoundException('You can not delete folder for submitted owner folder!');
+    if (ownerFolder.status != 'CREATED') {
+      throw new NotFoundException(
+        'You can not delete folder for submitted owner folder!',
+      );
     }
 
-    if( ownerFolder.createdById != userId)
-    {
+    if (ownerFolder.createdById != userId) {
       throw new NotFoundException('This owner folder is not created by you!');
     }
 
     return await this.prisma.folder.delete({
-      where:{id:folderId},
+      where: { id: folderId },
     });
-
   }
-
 
   // submit the owner folder (must have at least one document version)
   async submitOwnerFolder(ownerFolderId: string, userId: string) {
-
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
       include: { Document: { include: { versions: true } } },
     });
 
     if (!of) throw new NotFoundException('Owner folder not found');
-    if (of.status !== 'CREATED') throw new BadRequestException('This owner folder is not in MODIFICATION state');
-    if (of.createdById !== userId) throw new ForbiddenException('Only creator of this owner folder can submit');
+    if (of.status !== 'CREATED')
+      throw new BadRequestException(
+        'This owner folder is not in MODIFICATION state',
+      );
+    if (of.createdById !== userId)
+      throw new ForbiddenException(
+        'Only creator of this owner folder can submit',
+      );
 
     // check at least one document version exists
     const documentCount = await this.prisma.document.count({
-      where: { ownerFolderId:ownerFolderId },
+      where: { ownerFolderId: ownerFolderId },
     });
 
-    if (documentCount === 0) throw new BadRequestException('Add at least one file before submitting');
+    if (documentCount === 0)
+      throw new BadRequestException('Add at least one file before submitting');
 
-    
     const emptyFolder = await this.prisma.folder.findFirst({
       where: {
         ownerFolderId,
-        documents: { none: {} },   // <-- folder with zero documents
+        documents: { none: {} }, // <-- folder with zero documents
       },
     });
 
     if (emptyFolder) {
       throw new NotFoundException(
-        'First remove empty folders or add file inside it!'
+        'First remove empty folders or add file inside it!',
       );
     }
     return this.prisma.$transaction(async (tx) => {
@@ -295,97 +287,106 @@ export class OwnerFolderService {
         },
       });
     });
-
   }
 
-
-
-  async revieveVerifySubcity(ownerFolderId: string, userId: string){
-
-
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId },include:{
-      woreda:true
-    }});
-    if (!of) throw new NotFoundException(`Owner folder with ID of ${ownerFolderId} not found`);
-    if(of.subcityAdminId)
-    {
-      throw new NotFoundException('This owner folder verification is assigned to other person!');
+  async revieveVerifySubcity(ownerFolderId: string, userId: string) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+      include: {
+        woreda: true,
+      },
+    });
+    if (!of)
+      throw new NotFoundException(
+        `Owner folder with ID of ${ownerFolderId} not found`,
+      );
+    if (of.subcityAdminId) {
+      throw new NotFoundException(
+        'This owner folder verification is assigned to other person!',
+      );
     }
 
-    const me=await this.prisma.user.findFirst({
-      where:{
-        id:userId
-      }
+    const me = await this.prisma.user.findFirst({
+      where: {
+        id: userId,
+      },
     });
 
-
-    if(!me)
-    {
+    if (!me) {
       throw new NotFoundException('You are invalid person for this system!');
     }
 
-
-    if(me.subcityId != of.woreda.subcityId)
-      {
-      throw new NotFoundException('This owner folder is not belongs to your subcity!');
+    if (me.subcityId != of.woreda.subcityId) {
+      throw new NotFoundException(
+        'This owner folder is not belongs to your subcity!',
+      );
     }
 
     return await this.prisma.ownerFolder.update({
-      where:{id:ownerFolderId},
-      data:{
-        subcityAdminId:userId
-      }
+      where: { id: ownerFolderId },
+      data: {
+        subcityAdminId: userId,
+      },
     });
-
   }
-
-
 
   // subcity verification: verify each file (set documentVersion.status = VERIFIED)
-  async verifyBySubcity(ownerFolderId: string,userId: string) {
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId }});
+  async verifyBySubcity(ownerFolderId: string, userId: string) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
     if (!of) throw new NotFoundException('OwnerFolder not found');
-    if (of.status !== 'SUBMITTED') throw new BadRequestException('Owner folder not in SUBMITTED state');
-    if (of.subcityAdminId !== userId) throw new ForbiddenException('You are not assigned to this owner folder for verification!');
+    if (of.status !== 'SUBMITTED')
+      throw new BadRequestException('Owner folder not in SUBMITTED state');
+    if (of.subcityAdminId !== userId)
+      throw new ForbiddenException(
+        'You are not assigned to this owner folder for verification!',
+      );
 
-
-    const unVerifiedDocument=await this.prisma.document.findFirst({
-      where:{
-        status:DocumentStatus.SUBMITTED
-      }
+    const unVerifiedDocument = await this.prisma.document.findFirst({
+      where: {
+        status: DocumentStatus.SUBMITTED,
+        ownerFolderId: ownerFolderId,
+      },
     });
 
-    if(unVerifiedDocument)
-    {
-      throw new NotFoundException('There is some document which is not verified yet!')
+    if (unVerifiedDocument) {
+      throw new NotFoundException(
+        'There is some document which is not verified yet!',
+      );
     }
 
     return this.prisma.$transaction(async (tx) => {
-      
-        await tx.folder.updateMany({
-          where: { ownerFolderId: ownerFolderId },
-          data: { status: 'VERIFIED' },
-        });
-        await tx.ownerFolder.update({
-          where: { id: ownerFolderId },
-          data: { status: 'VERIFIED' },
-        });
+      await tx.folder.updateMany({
+        where: { ownerFolderId: ownerFolderId },
+        data: { status: 'VERIFIED' },
+      });
+      await tx.ownerFolder.update({
+        where: { id: ownerFolderId },
+        data: { status: 'VERIFIED' },
+      });
 
-      
       return { ok: true };
     });
   }
 
-
-  async rejectOwnerShipBySubcity(ownerFolderId: string,dto:RejectDto,userId: string) {
-
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId }});
+  async rejectOwnerShipBySubcity(
+    ownerFolderId: string,
+    dto: RejectDto,
+    userId: string,
+  ) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
     if (!of) throw new NotFoundException('OwnerFolder not found');
-    if (of.status !== 'SUBMITTED') throw new BadRequestException('Owner folder not in SUBMITTED state');
-    if (of.subcityAdminId !== userId) throw new ForbiddenException('You are not assigned to this owner folder for verification!');
+    if (of.status !== 'SUBMITTED')
+      throw new BadRequestException('Owner folder not in SUBMITTED state');
+    if (of.subcityAdminId !== userId)
+      throw new ForbiddenException(
+        'You are not assigned to this owner folder for verification!',
+      );
 
     return this.prisma.$transaction(async (tx) => {
-      
       await tx.folder.updateMany({
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'CREATED' },
@@ -395,232 +396,240 @@ export class OwnerFolderService {
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'CREATED' },
       });
-      
+
       await tx.ownerFolder.update({
         where: { id: ownerFolderId },
-        data: { status: 'CREATED',VerificationComment:dto.comment },
+        data: { status: 'CREATED', VerificationComment: dto.comment },
       });
 
-      
       return { ok: true };
     });
   }
 
-
-  
-  async verifyDocument(docId: string,userId: string)
-  {
-     const verifyingDoc=await this.prisma.document.findFirst({
-      where:{
-        id:docId
+  async verifyDocument(docId: string, userId: string) {
+    const verifyingDoc = await this.prisma.document.findFirst({
+      where: {
+        id: docId,
       },
-      include:{
-        ownerFolder:true
-      }
-     });
+      include: {
+        ownerFolder: true,
+      },
+    });
 
-     if(!verifyingDoc)
-     {
-       throw new NotFoundException('Invalid document to verify!');
-     }
+    if (!verifyingDoc) {
+      throw new NotFoundException('Invalid document to verify!');
+    }
 
-     if(verifyingDoc.ownerFolder.subcityAdminId != userId)
-     {
-        throw new NotFoundException('You are not assigned to the verification of this owner folder!');
-     }
+    if (verifyingDoc.ownerFolder.subcityAdminId != userId) {
+      throw new NotFoundException(
+        'You are not assigned to the verification of this owner folder!',
+      );
+    }
 
-     if(verifyingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED)
-     {
-       throw new NotFoundException('Status of this owner folder is not under review!');
-     }
+    if (verifyingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED) {
+      throw new NotFoundException(
+        'Status of this owner folder is not under review!',
+      );
+    }
 
-
-     return await this.prisma.document.update({
-      where:{id:docId},
-      data:{
-        status:DocumentStatus.VERIFIED
-      }
-     })
-
+    return await this.prisma.document.update({
+      where: { id: docId },
+      data: {
+        status: DocumentStatus.VERIFIED,
+      },
+    });
   }
 
-
-  async VerificationCommentDocument(docId: string,dto:CommentDocumentDto,userId: string)
-  {
-     const commentingDoc=await this.prisma.document.findFirst({
-      where:{
-        id:docId
+  async VerificationCommentDocument(
+    docId: string,
+    dto: CommentDocumentDto,
+    userId: string,
+  ) {
+    const commentingDoc = await this.prisma.document.findFirst({
+      where: {
+        id: docId,
       },
-      include:{
-        ownerFolder:true
-      }
-     });
+      include: {
+        ownerFolder: true,
+      },
+    });
 
-     if(!commentingDoc)
-     {
-       throw new NotFoundException('Invalid document to verify!');
-     }
+    if (!commentingDoc) {
+      throw new NotFoundException('Invalid document to verify!');
+    }
 
-     if(commentingDoc.ownerFolder.subcityAdminId != userId)
-     {
-        throw new NotFoundException('You are not assigned to the verification of this owner folder!');
-     }
+    if (commentingDoc.ownerFolder.subcityAdminId != userId) {
+      throw new NotFoundException(
+        'You are not assigned to the verification of this owner folder!',
+      );
+    }
 
-     if(commentingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED)
-     {
-       throw new NotFoundException('Status of this owner folder is not under review!');
-     }
+    if (commentingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED) {
+      throw new NotFoundException(
+        'Status of this owner folder is not under review!',
+      );
+    }
 
-
-     return await this.prisma.document.update({
-      where:{id:docId},
-      data:{
-        VerificationComment:dto.comment
-      }
-     });
-
+    return await this.prisma.document.update({
+      where: { id: docId },
+      data: {
+        VerificationComment: dto.comment,
+      },
+    });
   }
 
+  async revieveOwneshipApproval(ownerFolderId: string, userId: string) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+      include: {
+        woreda: true,
+      },
+    });
 
-  async revieveOwneshipApproval(ownerFolderId: string, userId: string){
+    if (!of)
+      throw new NotFoundException(
+        `Owner folder with ID of ${ownerFolderId} not found`,
+      );
 
-
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId },include:{
-      woreda:true
-    }});
-
-    if (!of) throw new NotFoundException(`Owner folder with ID of ${ownerFolderId} not found`);
-
-    if(of.centralAdminId)
-    {
-      throw new NotFoundException('This owner folder approval is assigned to other person!');
+    if (of.centralAdminId) {
+      throw new NotFoundException(
+        'This owner folder approval is assigned to other person!',
+      );
     }
 
     return await this.prisma.ownerFolder.update({
-      where:{id:ownerFolderId},
-      data:{
-        centralAdminId:userId
-      }
+      where: { id: ownerFolderId },
+      data: {
+        centralAdminId: userId,
+      },
+    });
+  }
+
+  async approveDocument(docId: string, userId: string) {
+    const approvingDoc = await this.prisma.document.findFirst({
+      where: {
+        id: docId,
+      },
+      include: {
+        ownerFolder: true,
+      },
     });
 
-  }
+    if (!approvingDoc) {
+      throw new NotFoundException('Invalid document to approve!');
+    }
 
-  
-  async approveDocument(docId: string,userId: string)
-  {
-     const  approvingDoc=await this.prisma.document.findFirst({
-      where:{
-        id:docId
+    if (approvingDoc.ownerFolder.centralAdminId != userId) {
+      throw new NotFoundException(
+        'You are not assigned to the approval of this owner folder!',
+      );
+    }
+
+    if (approvingDoc.ownerFolder.status != OwnerFolderStatus.VERIFIED) {
+      throw new NotFoundException(
+        'Status of this owner folder is not under approval!',
+      );
+    }
+
+    return await this.prisma.document.update({
+      where: { id: docId },
+      data: {
+        status: DocumentStatus.APPROVED,
       },
-      include:{
-        ownerFolder:true
-      }
-     });
-
-     if(!approvingDoc)
-     {
-       throw new NotFoundException('Invalid document to approve!');
-     }
-
-     if(approvingDoc.ownerFolder.subcityAdminId != userId)
-     {
-        throw new NotFoundException('You are not assigned to the approval of this owner folder!');
-     }
-
-     if(approvingDoc.ownerFolder.status != OwnerFolderStatus.APPROVED)
-     {
-       throw new NotFoundException('Status of this owner folder is not under approval!');
-     }
-
-
-     return await this.prisma.document.update({
-      where:{id:docId},
-      data:{
-        status:DocumentStatus.VERIFIED
-      }
-     })
-
+    });
   }
 
-
-  async ApprovalCommentDocument(docId: string,dto:CommentDocumentDto,userId: string)
-  {
-     const commentingDoc=await this.prisma.document.findFirst({
-      where:{
-        id:docId
+  async ApprovalCommentDocument(
+    docId: string,
+    dto: CommentDocumentDto,
+    userId: string,
+  ) {
+    const commentingDoc = await this.prisma.document.findFirst({
+      where: {
+        id: docId,
       },
-      include:{
-        ownerFolder:true
-      }
-     });
+      include: {
+        ownerFolder: true,
+      },
+    });
 
-     if(!commentingDoc)
-     {
-       throw new NotFoundException('Invalid document to verify!');
-     }
+    if (!commentingDoc) {
+      throw new NotFoundException('Invalid document to verify!');
+    }
 
-     if(commentingDoc.ownerFolder.centralAdminId != userId)
-     {
-        throw new NotFoundException('You are not assigned to the verification of this owner folder!');
-     }
+    if (commentingDoc.ownerFolder.centralAdminId != userId) {
+      throw new NotFoundException(
+        'You are not assigned to the verification of this owner folder!',
+      );
+    }
 
-     if(commentingDoc.ownerFolder.status != OwnerFolderStatus.VERIFIED)
-     {
-       throw new NotFoundException('Status of this owner folder is not under approval!');
-     }
+    if (commentingDoc.ownerFolder.status != OwnerFolderStatus.VERIFIED) {
+      throw new NotFoundException(
+        'Status of this owner folder is not under approval!',
+      );
+    }
 
-
-     return await this.prisma.document.update({
-      where:{id:docId},
-      data:{
-        ApprovalComment:dto.comment
-      }
-     });
-
+    return await this.prisma.document.update({
+      where: { id: docId },
+      data: {
+        ApprovalComment: dto.comment,
+      },
+    });
   }
-
 
   async approveByCentral(ownerFolderId: string, userId: string) {
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId }});
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
     if (!of) throw new NotFoundException('OwnerFolder not found');
-    if (of.status !== 'VERIFIED') throw new BadRequestException('Owner folder not in VERIFIED state');
-    if (of.centralAdminId !== userId) throw new ForbiddenException('Not assigned central admin');
+    if (of.status !== 'VERIFIED')
+      throw new BadRequestException('Owner folder not in VERIFIED state');
+    if (of.centralAdminId !== userId)
+      throw new ForbiddenException('Not assigned central admin');
 
-     const unApprovedDocument=await this.prisma.document.findFirst({
-      where:{
-        status:DocumentStatus.VERIFIED
-      }
+    const unApprovedDocument = await this.prisma.document.findFirst({
+      where: {
+        status: DocumentStatus.VERIFIED,
+        ownerFolderId: ownerFolderId,
+      },
     });
 
-    if(unApprovedDocument)
-    {
-      throw new NotFoundException('There is some documnet which is not approved yet!')
+    if (unApprovedDocument) {
+      throw new NotFoundException(
+        'There is some documnet which is not approved yet!',
+      );
     }
     return this.prisma.$transaction(async (tx) => {
-     
-        await tx.folder.updateMany({
-          where: { ownerFolderId: ownerFolderId },
-          data: { status: 'VERIFIED' },
-        });
-        await tx.ownerFolder.update({
-          where: { id: ownerFolderId },
-          data: { status: 'VERIFIED' },
-        })
+      await tx.folder.updateMany({
+        where: { ownerFolderId: ownerFolderId },
+        data: { status: 'APPROVED' },
+      });
+      await tx.ownerFolder.update({
+        where: { id: ownerFolderId },
+        data: { status: 'APPROVED' },
+      });
 
-      
       return { ok: true };
     });
   }
 
-  async rejectOwnerShipByCentral(ownerFolderId: string,dto:RejectDto,userId: string) {
-
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId }});
+  async rejectOwnerShipByCentral(
+    ownerFolderId: string,
+    dto: RejectDto,
+    userId: string,
+  ) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
     if (!of) throw new NotFoundException('OwnerFolder not found');
-    if (of.status !== 'VERIFIED') throw new BadRequestException('Owner folder not in VERIFIED state');
-    if (of.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this owner folder for approval!');
+    if (of.status !== 'VERIFIED')
+      throw new BadRequestException('Owner folder not in VERIFIED state');
+    if (of.centralAdminId !== userId)
+      throw new ForbiddenException(
+        'You are not assigned to this owner folder for approval!',
+      );
 
     return this.prisma.$transaction(async (tx) => {
-      
       await tx.folder.updateMany({
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'VERIFIED' },
@@ -630,28 +639,30 @@ export class OwnerFolderService {
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'VERIFIED' },
       });
-      
+
       await tx.ownerFolder.update({
         where: { id: ownerFolderId },
-        data: { status: 'VERIFIED',ApprovalComment:dto.comment },
+        data: { status: 'VERIFIED', ApprovalComment: dto.comment },
       });
 
-      
       return { ok: true };
     });
   }
 
   async findVisible(
     user: { id: string; permissions: string[]; subcity_id?: string },
-    query?: { page?: number; limit?: number }
+    query?: { page?: number; limit?: number },
   ) {
     const page = query?.page ?? 1;
     const limit = query?.limit ?? 20;
     const skip = (page - 1) * limit;
 
-    const canViewAll = user.permissions?.includes('view-all-owner-requests') || false;
-    const canVerify = user.permissions?.includes('verify-owner-folder') || false;
-    const canApprove = user.permissions?.includes('approve-owner-folder') || false;
+    const canViewAll =
+      user.permissions?.includes('view-all-owner-requests') || false;
+    const canVerify =
+      user.permissions?.includes('verify-owner-folder') || false;
+    const canApprove =
+      user.permissions?.includes('approve-owner-folder') || false;
 
     let where: any = {
       isDeleted: false,
@@ -681,17 +692,14 @@ export class OwnerFolderService {
 
     // SUBCITY ADMIN (verify permission)
     if (canVerify) {
-      where.OR.push(
-        { subcityAdminId: null },
-        { subcityAdminId: user.id }
-      );
+      where.OR.push({ subcityAdminId: null }, { subcityAdminId: user.id });
     }
 
     // CENTRAL ADMIN (approve permission)
     if (canApprove) {
       where.OR.push(
         { centralAdminId: null },
-        { subcityAdminId: user.id } // ✔ newly added rule
+        { subcityAdminId: user.id }, // ✔ newly added rule
       );
     }
 
@@ -706,7 +714,12 @@ export class OwnerFolderService {
   // ---------------------------------------------------------
   // Helper function: fetch & format result
   // ---------------------------------------------------------
-  private async fetchResult(where: any, skip: number, limit: number, page: number) {
+  private async fetchResult(
+    where: any,
+    skip: number,
+    limit: number,
+    page: number,
+  ) {
     const [items, total] = await Promise.all([
       this.prisma.ownerFolder.findMany({
         where,
@@ -751,14 +764,16 @@ export class OwnerFolderService {
     };
   }
 
-
   async findOneVisible(
     ownerFolderId: string,
-    user: { id: string; permissions: string[]; subcity_id?: string }
+    user: { id: string; permissions: string[]; subcity_id?: string },
   ) {
-    const canViewAll = user.permissions?.includes('view-all-owner-requests') || false;
-    const canVerify = user.permissions?.includes('verify-owner-folder') || false;
-    const canApprove = user.permissions?.includes('approve-owner-folder') || false;
+    const canViewAll =
+      user.permissions?.includes('view-all-owner-requests') || false;
+    const canVerify =
+      user.permissions?.includes('verify-owner-folder') || false;
+    const canApprove =
+      user.permissions?.includes('approve-owner-folder') || false;
 
     // Fetch folder with relations
     const of = await this.prisma.ownerFolder.findUnique({
@@ -792,7 +807,8 @@ export class OwnerFolderService {
     if (of.createdById === user.id) return of;
 
     // Assigned subcity/central admin sees it
-    if (of.subcityAdminId === user.id || of.centralAdminId === user.id) return of;
+    if (of.subcityAdminId === user.id || of.centralAdminId === user.id)
+      return of;
 
     // Can view all (global permission)
     if (canViewAll) return of;
@@ -818,13 +834,19 @@ export class OwnerFolderService {
     throw new ForbiddenException('Not allowed to view this OwnerFolder');
   }
 
-  async addDocument(dto: CreateDocumentDto, userId: string, file: Express.Multer.File) {
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId }});
+  async addDocument(
+    dto: CreateDocumentDto,
+    userId: string,
+    file: Express.Multer.File,
+  ) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: dto.ownerFolderId },
+    });
     if (!of) throw new NotFoundException('Owner folder not found!');
-    if (of.status !== 'CREATED') throw new BadRequestException('Cannot add document after submission');
+    if (of.status !== 'CREATED')
+      throw new BadRequestException('Cannot add document after submission');
 
-    if(of.createdById != userId)
-    {
+    if (of.createdById != userId) {
       throw new BadRequestException('This owner folder is not created by you!');
     }
 
@@ -832,25 +854,23 @@ export class OwnerFolderService {
       throw new BadRequestException('File required!');
     }
 
-    const duplicatedFile=await this.prisma.document.findFirst({
-      where:{
-         name: dto.name,
-         ownerFolderId:dto.ownerFolderId,
-         folderId: dto.folderId || null,
-      }
+    const duplicatedFile = await this.prisma.document.findFirst({
+      where: {
+        name: dto.name,
+        ownerFolderId: dto.ownerFolderId,
+        folderId: dto.folderId || null,
+      },
     });
 
-    if(duplicatedFile)
-    {
-       throw new BadRequestException('Duplicated file name!');
+    if (duplicatedFile) {
+      throw new BadRequestException('Duplicated file name!');
     }
-        // Generate storage key
+    // Generate storage key
     const key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
 
     // Upload to OBS
     await this.obs.uploadObject(file.buffer, key, file.mimetype);
 
-    
     return this.prisma.document.create({
       data: {
         name: dto.name,
@@ -863,22 +883,29 @@ export class OwnerFolderService {
   }
 
   async getDocumentUrl(documentId: string) {
-    const doc = await this.prisma.document.findUnique({ where: { id: documentId }});
+    const doc = await this.prisma.document.findUnique({
+      where: { id: documentId },
+    });
     if (!doc) throw new NotFoundException('Document not found');
 
     return this.obs.getObjectUrl(doc.storageKey);
   }
 
   async deleteDocument(documentId: string) {
-    const doc = await this.prisma.document.findUnique({ where: { id: documentId }});
+    const doc = await this.prisma.document.findUnique({
+      where: { id: documentId },
+    });
     if (!doc) throw new NotFoundException('Document not found');
 
     await this.obs.deleteObject(doc.storageKey);
 
-    return this.prisma.document.delete({ where: { id: documentId }});
+    return this.prisma.document.delete({ where: { id: documentId } });
   }
 
-  async getWoredaCategoryOwners(params: { woredaId: string; categoryId: string }) {
+  async getWoredaCategoryOwners(params: {
+    woredaId: string;
+    categoryId: string;
+  }) {
     const { woredaId, categoryId } = params;
 
     return await this.prisma.owner.findMany({
@@ -896,258 +923,315 @@ export class OwnerFolderService {
     });
   }
 
-
-  async getWoredaCategoryOwnerships(
-    params: { woredaId: string; categoryId: string; ownerId: string }
-  ) {
-    const { woredaId, categoryId ,ownerId} = params;
+  async getWoredaCategoryOwnerships(params: {
+    woredaId: string;
+    categoryId: string;
+    ownerId: string;
+  }) {
+    const { woredaId, categoryId, ownerId } = params;
     return await this.prisma.ownerFolder.findMany({
-      where:{
-        woredaId:woredaId,
-        documentCategoryId:categoryId,
-         ownerId:ownerId
+      where: {
+        woredaId: woredaId,
+        documentCategoryId: categoryId,
+        ownerId: ownerId,
       },
     });
   }
 
-
-  async getOwnerFoldersAndDocuments(params: { ownerFolderId: string; parentId?: string }) {
+  async getOwnerFoldersAndDocuments(params: {
+    ownerFolderId: string;
+    parentId?: string;
+  }) {
     const { ownerFolderId, parentId } = params;
 
     return {
       folders: await this.prisma.folder.findMany({
         where: {
           ownerFolderId,
-          parentId:null
+          parentId: null,
         },
-        include:{
-          children:true
-        }
+        include: {
+          children: true,
+        },
       }),
       files: await this.prisma.document.findMany({
         where: {
           ownerFolderId,
-          folderId:null
-        }
+          folderId: null,
+        },
       }),
     };
   }
 
-
-  async getFolderFoldersAndDocuments(folderId: string ) {
-
+  async getFolderFoldersAndDocuments(folderId: string) {
     return {
       folders: await this.prisma.folder.findMany({
         where: {
-          parentId:folderId
+          parentId: folderId,
         },
-        include:{
-          children:true
-        }
+        include: {
+          children: true,
+        },
       }),
       files: await this.prisma.document.findMany({
         where: {
-          folderId:folderId,
+          folderId: folderId,
         },
       }),
     };
   }
 
-
-  async getOwnerVerificationApprovalTask(userId:string)
-  {
-     const user = await this.prisma.user.findFirst({
-        where: { id: userId },
-        include: {
-          role: { include: { permissions: {include:{permission:true}} } }
-        }
-      });
-
-      if (!user) {
-        throw new BadRequestException('You are invalid user!');
-      }
-
-      if (!user.role) {
-        throw new BadRequestException('You do not have any role!');
-      }
-
-
-
-      const permissionNames = user.role.permissions.map(p => p.permission.name);
-
-      // ----------------------------------------------
-      // STEP 1 — CHECK IF USER ALREADY HAS ASSIGNED TASK
-      // ----------------------------------------------
-      const assignedOrConditions: any[] = [];
-
-      if (permissionNames.includes("verify-owner-folder")) {
-        assignedOrConditions.push({
-          subcityAdminId: userId,
-          status: "SUBMITTED",
-        });
-      }
-
-      if (permissionNames.includes("approve-owner-folder")) {
-        assignedOrConditions.push({
-          centralAdminId: userId,
-          status: "VERIFIED",
-        });
-      }
-
-      if (assignedOrConditions.length > 0) {
-        const existingAssigned = await this.prisma.ownerFolder.findFirst({
-          where: { OR: assignedOrConditions },
-        });
-
-        if (existingAssigned) {
-          throw new BadRequestException("First complete your task");
-        }
-      }
-
-      
-      const conditions: any[] = [];
-
-      // Permission: verify-owner-folder
-      if (permissionNames.includes("verify-owner-folder")&& user.subcityId) {
-        conditions.push({
-          status: "SUBMITTED",
-          subcityAdminId: null,
-          woreda: {
-            is: {
-              subcityId: user.subcityId
-            }
-          },
-        });
-      }
-
-      // Permission: approve-owner-folder
-      if (permissionNames.includes("approve-owner-folder")) {
-        conditions.push({
-          status: "VERIFIED",
-          centralAdminId: null,
-        });
-      }
-
-      // If user has no valid permissions
-      if (conditions.length === 0) {
-        throw new BadRequestException("You don't have permission to perform any action.");
-      }
-
-      // Fetch the oldest task from either group
-      const task = await this.prisma.ownerFolder.findFirst({
-        where: {
-          OR: conditions,
-        },
-        orderBy: { createdAt: "asc" },  // oldest first
-        include: {
-          owner: true,
-          documentCategory: true,
-          woreda: { include: { subcity: true }},
-        },
-      });
-
-      if (!task) {
-        throw new BadRequestException("There is no new available task");
-      }
-
-      return task;
-
-  }
-
-  async getOwnerVerificationApprovalTaskCount(userId:string)
-  {
-      const user = await this.prisma.user.findFirst({
-        where: { id: userId },
-        include: {
-          role: { include: { permissions: {include:{permission:true}} } }
-        }
-      });
-
-      if (!user) {
-        return 0;
-      }
-
-      if (!user.role) {
-        return 0;
-      }
-
-      const permissionNames = user.role.permissions.map(p => p.permission.name);
-      
-      const conditions: any[] = [];
-
-      if (permissionNames.includes("verify-owner-folder") && user.subcityId) {
-        conditions.push({
-          status: "SUBMITTED",
-          subcityAdminId: null,
-            is: {
-              subcityId: user.subcityId
-            }
-        });
-      }
-
-      if (permissionNames.includes("approve-owner-folder")) {
-        conditions.push({
-          status: "VERIFIED",
-          centralAdminId: null,
-        });
-      }
-
-      if (conditions.length === 0) {
-        return 0;
-      }
-
-      const count = await this.prisma.ownerFolder.count({
-        where: {
-          OR: conditions,
-        },
-      });
-
-      return count;
-  }
-
-
-
-  async AssignOwnerFolderVerification(ownerFolderId: string, assignTo: string){
-
-
-    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId },include:{
-      woreda:true
-    }});
-
-    if (!of) throw new NotFoundException(`Owner folder with ID of ${ownerFolderId} not found`);
-
-    if(of.subcityAdminId)
-    {
-      throw new NotFoundException('This owner folder verification is assigned to other person!');
-    }
-
-    const assignToUser=await this.prisma.user.findFirst({
-      where:{
-        id:assignTo
-      }
+  async getOwnerVerificationApprovalTask(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId },
+      include: {
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
     });
 
+    if (!user) {
+      throw new BadRequestException('You are invalid user!');
+    }
 
-    if(!assignToUser)
-    {
+    if (!user.role) {
+      throw new BadRequestException('You do not have any role!');
+    }
+
+    const permissionNames = user.role.permissions.map((p) => p.permission.name);
+
+    // ----------------------------------------------
+    // STEP 1 — CHECK IF USER ALREADY HAS ASSIGNED TASK
+    // ----------------------------------------------
+    const assignedOrConditions: any[] = [];
+
+    if (permissionNames.includes('verify-owner-folder')) {
+      assignedOrConditions.push({
+        subcityAdminId: userId,
+        status: 'SUBMITTED',
+      });
+    }
+
+    if (permissionNames.includes('approve-owner-folder')) {
+      assignedOrConditions.push({
+        centralAdminId: userId,
+        status: 'VERIFIED',
+      });
+    }
+
+    if (assignedOrConditions.length > 0) {
+      const existingAssigned = await this.prisma.ownerFolder.findFirst({
+        where: { OR: assignedOrConditions },
+      });
+
+      if (existingAssigned) {
+        throw new BadRequestException('First complete your task');
+      }
+    }
+
+    const conditions: any[] = [];
+
+    // Permission: verify-owner-folder
+    if (permissionNames.includes('verify-owner-folder') && user.subcityId) {
+      conditions.push({
+        status: 'SUBMITTED',
+        subcityAdminId: null,
+        woreda: {
+          is: {
+            subcityId: user.subcityId,
+          },
+        },
+      });
+    }
+
+    // Permission: approve-owner-folder
+    if (permissionNames.includes('approve-owner-folder')) {
+      conditions.push({
+        status: 'VERIFIED',
+        centralAdminId: null,
+      });
+    }
+
+    // If user has no valid permissions
+    if (conditions.length === 0) {
+      throw new BadRequestException(
+        "You don't have permission to perform any action.",
+      );
+    }
+
+    // Fetch the oldest task from either group
+    const task = await this.prisma.ownerFolder.findFirst({
+      where: {
+        OR: conditions,
+      },
+      orderBy: { createdAt: 'asc' }, // oldest first
+      include: {
+        owner: true,
+        documentCategory: true,
+        woreda: { include: { subcity: true } },
+      },
+    });
+
+    if (!task) {
+      throw new BadRequestException('There is no new available task');
+    }
+
+    if (task.status == 'SUBMITTED') {
+      const updated = await this.prisma.ownerFolder.update({
+        where: { id: task.id },
+        data: { subcityAdminId: userId },
+        include: {
+          owner: true,
+          woreda: { include: { subcity: true } },
+          documentCategory: true,
+        },
+      });
+
+      return {
+        ownerFolderId: updated.id,
+        title: updated.title,
+        ownerId: updated.ownerId,
+        ownerName: updated.owner?.name ?? null,
+
+        woredaId: updated.woredaId,
+        subcityId: updated.woreda.subcityId,
+        woredaName: updated.woreda?.name ?? null,
+        subcityName: updated.woreda?.subcity?.name ?? null,
+
+        categoryId: updated.documentCategoryId,
+        documentCategoryName: updated.documentCategory?.name ?? null,
+        documentCategoryType: updated.documentCategory?.categoryType ?? null,
+
+        status: updated.status,
+        subcityAdminId: updated.subcityAdminId,
+        centralAdminId: updated.centralAdminId,
+      };
+    }
+
+    if (task.status == 'VERIFIED') {
+      const updated = await this.prisma.ownerFolder.update({
+        where: { id: task.id },
+        data: { centralAdminId: userId },
+        include: {
+          owner: true,
+          woreda: { include: { subcity: true } },
+          documentCategory: true,
+        },
+      });
+
+      return {
+        ownerFolderId: updated.id,
+        title: updated.title,
+        ownerId: updated.ownerId,
+        ownerName: updated.owner?.name ?? null,
+
+        woredaId: updated.woredaId,
+        subcityId: updated.woreda.subcityId,
+        woredaName: updated.woreda?.name ?? null,
+        subcityName: updated.woreda?.subcity?.name ?? null,
+
+        categoryId: updated.documentCategoryId,
+        documentCategoryName: updated.documentCategory?.name ?? null,
+        documentCategoryType: updated.documentCategory?.categoryType ?? null,
+
+        status: updated.status,
+        subcityAdminId: updated.subcityAdminId,
+        centralAdminId: updated.centralAdminId,
+      };
+    }
+
+    throw new BadRequestException('Something goes wrong!');
+  }
+
+  async getOwnerVerificationApprovalTaskCount(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId },
+      include: {
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
+
+    if (!user) {
+      return 0;
+    }
+
+    if (!user.role) {
+      return 0;
+    }
+
+    const permissionNames = user.role.permissions.map((p) => p.permission.name);
+
+    const conditions: any[] = [];
+
+    if (permissionNames.includes('verify-owner-folder') && user.subcityId) {
+      conditions.push({
+        status: 'SUBMITTED',
+        subcityAdminId: null,
+        is: {
+          subcityId: user.subcityId,
+        },
+      });
+    }
+
+    if (permissionNames.includes('approve-owner-folder')) {
+      conditions.push({
+        status: 'VERIFIED',
+        centralAdminId: null,
+      });
+    }
+
+    if (conditions.length === 0) {
+      return 0;
+    }
+
+    const count = await this.prisma.ownerFolder.count({
+      where: {
+        OR: conditions,
+      },
+    });
+
+    return count;
+  }
+
+  async AssignOwnerFolderVerification(ownerFolderId: string, assignTo: string) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+      include: {
+        woreda: true,
+      },
+    });
+
+    if (!of)
+      throw new NotFoundException(
+        `Owner folder with ID of ${ownerFolderId} not found`,
+      );
+
+    if (of.subcityAdminId) {
+      throw new NotFoundException(
+        'This owner folder verification is assigned to other person!',
+      );
+    }
+
+    const assignToUser = await this.prisma.user.findFirst({
+      where: {
+        id: assignTo,
+      },
+    });
+
+    if (!assignToUser) {
       throw new NotFoundException('You are invalid person for this system!');
     }
 
-
-    if(assignToUser.subcityId != of.woreda.subcityId)
-    {
-      throw new NotFoundException('This owner folder is not belongs to your subcity!');
+    if (assignToUser.subcityId != of.woreda.subcityId) {
+      throw new NotFoundException(
+        'This owner folder is not belongs to your subcity!',
+      );
     }
 
     return await this.prisma.ownerFolder.update({
-      where:{id:ownerFolderId},
-      data:{
-        subcityAdminId:assignTo
-      }
+      where: { id: ownerFolderId },
+      data: {
+        subcityAdminId: assignTo,
+      },
     });
-
   }
-
-
-
 }
