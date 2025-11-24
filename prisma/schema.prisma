@@ -434,7 +434,7 @@ model TransferRequest {
   requestedById  String
   ownerFolderId  String
   transferTo     String
-  tranferType    TransferType
+  transferType    TransferType
   subcityAdminId String?
   centralAdminId String?
   description    String?
@@ -453,7 +453,7 @@ model TransferRequest {
   @@index([centralAdminId])
   @@index([documentId])
   @@index([status])
-  @@index([tranferType])
+  @@index([transferType])
   @@index([createdAt])
 
 }

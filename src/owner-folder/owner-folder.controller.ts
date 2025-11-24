@@ -139,7 +139,7 @@ export class OwnerFolderController {
   @Post(':id/verify-subcity')
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Subcity admin verify owner folder!' })
-  verifySubcity(@Param('id') id: string, @Body() dto: RejectDto, @Req() req: any) {
+  verifySubcity(@Param('id') id: string, @Req() req: any) {
     return this.service.verifyBySubcity(id, req.user.id);
   }
 

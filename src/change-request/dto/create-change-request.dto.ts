@@ -4,19 +4,11 @@ import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
 
 export class CreateChangeRequestDto {
 
-  @ApiProperty({ enum: ChangingOwnerFolderType })
-  @IsEnum(ChangingOwnerFolderType)
-  requestType: ChangingOwnerFolderType;
 
   @ApiProperty({ example: 'owner-folder-uuid' })
   @IsString()
   @IsNotEmpty()
   ownerFolderId: string;
-
-  @ApiPropertyOptional({ example: 'new-owner-id' })
-  @IsOptional()
-  @IsUUID()
-  transferTo?: string;
 
 
   @ApiPropertyOptional({ example: 'Optional description' })

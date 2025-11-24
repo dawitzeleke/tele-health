@@ -26,10 +26,7 @@ export class OwnerFolderModificationController {
       type: 'object',
       required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
       properties: {
-        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
-        tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
         description: { type: 'string', example: 'Optional description', nullable: true },
         file: {
           type: 'string',
@@ -57,10 +54,7 @@ export class OwnerFolderModificationController {
       type: 'object',
       required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
       properties: {
-        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
-        tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
         description: { type: 'string', example: 'Optional description', nullable: true },
         file: {
           type: 'string',

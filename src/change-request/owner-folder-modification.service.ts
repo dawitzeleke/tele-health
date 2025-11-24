@@ -333,9 +333,7 @@ export class OwnerFolderModificationService {
             status:RequestStatus.APPROVED_SUBCITY
           }});
 
-        });
-
-
+      });
 
   }
 
@@ -376,18 +374,30 @@ export class OwnerFolderModificationService {
 
   // Subcity verification of each request detail
   async verifyBySubcity(requestId: string, dto: VerifyRequestDto, userId: string) {
-    const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }});
+    const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId },include:{
+      RequestDetail:true
+    }});
     if (!request) throw new NotFoundException('Change request not found');
-    if (request.status !== RequestStatus.SUBMITTED) throw new BadRequestException('Request is not in SUBMITTED state');
-    if (request.subcityAdminId !== userId) throw new ForbiddenException('Not assigned subcity admin');
+    if (request.status !== RequestStatus.SUBMITTED) throw new BadRequestException('Request is not in verification state!');
+    if (request.subcityAdminId !== userId) throw new ForbiddenException('You are not assigned to this task!');
+
+
+    for(const detail of request.RequestDetail)
+    {
+      if(detail.status != RequestStatus.APPROVED_SUBCITY)
+      {
+        throw new ForbiddenException('First verify all changes under this request!');
+      }
+    }
 
     return this.prisma.$transaction(async (tx) => {
  
-        await tx.requestDetail.updateMany({ where: { requestId, status: RequestStatus.CREATED }, data: { status: RequestStatus.APPROVED_SUBCITY } });
-        await tx.changeRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } }); // next step ready for central approval
+      await tx.requestDetail.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } });
      
       return { ok: true };
+
     });
+
   }
 
 
@@ -454,9 +464,18 @@ export class OwnerFolderModificationService {
 
   async approveByCentral(requestId: string, dto: VerifyRequestDto, userId: string) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true, RequestDetail: true }});
-    if (!request) throw new NotFoundException('Change request not found');
-    if (request.status !== RequestStatus.APPROVED_CENTRAL) throw new BadRequestException('Request is not in APPROVED state for central admin');
-    if (request.centralAdminId !== userId) throw new ForbiddenException('Not assigned central admin');
+    if (!request) throw new NotFoundException('Invalid change request!');
+    if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state for central admin');
+    if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this approval task!');
+
+    
+    for(const detail of request.RequestDetail)
+    {
+      if(detail.status != RequestStatus.APPROVED_CENTRAL)
+      {
+        throw new ForbiddenException('First approve all changes under this request!');
+      }
+    }
 
     return this.prisma.$transaction(async (tx) => {
         for (const detail of request.RequestDetail) {
@@ -464,10 +483,11 @@ export class OwnerFolderModificationService {
             await tx.document.update({ where: { id: detail.targetDocumentId }, data: { status: 'APPROVED' } });
           } else if (detail.requestType === 'UPDATE') {
             if (detail.changeToDocumentId) {
-              await tx.document.update({ where: { id: detail.targetDocumentId }, data: { status: 'APPROVED' } });
+              await tx.document.update({ where: { id: detail.changeToDocumentId }, data: { status: DocumentStatus.APPROVED } });
             }
+            await tx.document.update({ where: { id: detail.targetDocumentId }, data: { status: DocumentStatus.DELETED } });
           } else if (detail.requestType === 'DELETE') {
-            await tx.document.update({ where: { id: detail.targetDocumentId }, data: { status: 'DELETED' } });
+            await tx.document.update({ where: { id: detail.targetDocumentId }, data: { status: DocumentStatus.DELETED} });
           }
           await tx.requestDetail.update({ where: { id: detail.id }, data: { status: RequestStatus.APPROVED_CENTRAL, approveComment: dto.comment } });
         }

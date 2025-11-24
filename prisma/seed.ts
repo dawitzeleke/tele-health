@@ -32,10 +32,10 @@ async function main() {
     {name:'update-woreda',group:'Woreda Management'}, 
     {name:'delete-woreda',group:'Woreda Management'}, 
     
-    {name:'view-document-category',group:'Documnet Category Management'}, 
-    {name:'create-document-category',group:'Documnet Category Management'}, 
-    {name:'update-document-category',group:'Documnet Category Management'}, 
-    {name:'delete-document-category',group:'Documnet Category Management'}, 
+    {name:'view-document-category',group:'Document Category Management'}, 
+    {name:'create-document-category',group:'Document Category Management'}, 
+    {name:'update-document-category',group:'Document Category Management'}, 
+    {name:'delete-document-category',group:'Document Category Management'}, 
     
     {name:'view-owner',group:'Owner Management'}, 
     {name:'create-owner',group:'Owner Management'}, 
