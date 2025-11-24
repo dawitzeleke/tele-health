@@ -128,7 +128,7 @@ export class OwnerFolderController {
     return this.service.submitOwnerFolder(id, req.user.id);
   }
 
-  @Post(':id/recieve-ownership-verification')
+  @Put(':id/recieve-ownership-verification')
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Recieve owner folder verification task!' })
   RevieveVerifySubcity(@Param('id') id: string,  @Req() req: any) {

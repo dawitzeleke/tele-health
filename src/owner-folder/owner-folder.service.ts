@@ -641,53 +641,86 @@ export class OwnerFolderService {
     });
   }
 
-  async findVisible(user: { id: string; permissions: string[] }, query?: { page?: number; limit?: number }) {
+  async findVisible(
+    user: { id: string; permissions: string[]; subcity_id?: string },
+    query?: { page?: number; limit?: number }
+  ) {
     const page = query?.page ?? 1;
     const limit = query?.limit ?? 20;
     const skip = (page - 1) * limit;
 
-    // if user has global view permission, they can see APPROVED and their own folders
-    //const canViewAll = user.permissions?.includes('view_all') || false;
-    const canViewAll = true;
-    //const canViewDrafts = user.permissions?.includes('view_drafts') || false;
-    const canViewDrafts = true;
-    const where: any = {
-      OR: [
-        { status: 'APPROVED' }, // publicly visible approved
-        { createdById: user.id }, // creator sees everything
-      ],
+    const canViewAll = user.permissions?.includes('view-all-owner-requests') || false;
+    const canVerify = user.permissions?.includes('verify-owner-folder') || false;
+    const canApprove = user.permissions?.includes('approve-owner-folder') || false;
+
+    let where: any = {
+      isDeleted: false,
+      OR: [],
     };
 
-    // if user is assigned subcity/central admin, include SUBMITTED/VERIFIED items assigned to them
-    where.OR.push({ subcityAdminId: user.id }, { centralAdminId: user.id });
-
-    if (canViewAll) {
-      // show all non-deleted
-      delete where.OR; // will fetch all; instead set where to isDeleted false
-      Object.assign(where, { isDeleted: false });
-    } else if (canViewDrafts) {
-      // allow drafts too
-      where.OR.push({ status: 'CREATED' });
+    // ---------------------------------------------------------
+    // 1. Restrict by subcity if user has subcity_id
+    // ---------------------------------------------------------
+    if (user.subcity_id) {
+      where.woreda = { subcityId: user.subcity_id };
     }
 
+    // ---------------------------------------------------------
+    // 2. If canViewAll → return everything except deleted
+    // ---------------------------------------------------------
+    if (canViewAll) {
+      return this.fetchResult(where, skip, limit, page);
+    }
+
+    // ---------------------------------------------------------
+    // 3. Standard visibility rules (not canViewAll)
+    // ---------------------------------------------------------
+
+    // Creator always sees their own folders
+    where.OR.push({ createdById: user.id });
+
+    // SUBCITY ADMIN (verify permission)
+    if (canVerify) {
+      where.OR.push(
+        { subcityAdminId: null },
+        { subcityAdminId: user.id }
+      );
+    }
+
+    // CENTRAL ADMIN (approve permission)
+    if (canApprove) {
+      where.OR.push(
+        { centralAdminId: null },
+        { subcityAdminId: user.id } // ✔ newly added rule
+      );
+    }
+
+    // fallback: if OR is empty (unlikely)
+    if (where.OR.length === 0) {
+      where.OR.push({ createdById: user.id });
+    }
+
+    return this.fetchResult(where, skip, limit, page);
+  }
+
+  // ---------------------------------------------------------
+  // Helper function: fetch & format result
+  // ---------------------------------------------------------
+  private async fetchResult(where: any, skip: number, limit: number, page: number) {
     const [items, total] = await Promise.all([
-        this.prisma.ownerFolder.findMany({
-          where,
-          skip,
-          take: limit,
-          orderBy: { createdAt: 'desc' },
-          include: {
-            owner: true,
-            documentCategory: true,
-            woreda: {
-              include: {
-                subcity: true,
-              },
-            },
-          },
-        }),
-        this.prisma.ownerFolder.count({ where }),
-      ]);
+      this.prisma.ownerFolder.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          owner: true,
+          documentCategory: true,
+          woreda: { include: { subcity: true } },
+        },
+      }),
+      this.prisma.ownerFolder.count({ where }),
+    ]);
 
     const flatItems = items.map((item) => ({
       ownerFolderId: item.id,
@@ -714,32 +747,76 @@ export class OwnerFolderService {
       limit,
       total,
       totalPages: Math.ceil(total / limit),
-      items:flatItems,
+      items: flatItems,
     };
   }
 
-  async findOneVisible(ownerFolderId: string, user: { id: string; permissions: string[] }) {
+
+  async findOneVisible(
+    ownerFolderId: string,
+    user: { id: string; permissions: string[]; subcity_id?: string }
+  ) {
+    const canViewAll = user.permissions?.includes('view-all-owner-requests') || false;
+    const canVerify = user.permissions?.includes('verify-owner-folder') || false;
+    const canApprove = user.permissions?.includes('approve-owner-folder') || false;
+
+    // Fetch folder with relations
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
-      include: { Document: { include: { versions: true } }, woreda: true, documentCategory: true },
+      include: {
+        Document: { include: { versions: true } },
+        woreda: true,
+        documentCategory: true,
+      },
     });
+
     if (!of) throw new NotFoundException('OwnerFolder not found');
 
-    const canViewAll = user.permissions?.includes('view_all') || false;
-    const canViewDrafts = user.permissions?.includes('view_drafts') || false;
+    // ---------------------------------------------------------
+    // 1. Subcity restriction
+    // ---------------------------------------------------------
+    if (user.subcity_id) {
+      if (of.woreda?.subcityId !== user.subcity_id) {
+        throw new ForbiddenException('Not allowed: different subcity');
+      }
+    }
 
-    const isCreator = of.createdById === user.id;
-    const isAssignedAdmin = user.id === of.subcityAdminId || user.id === of.centralAdminId;
+    // ---------------------------------------------------------
+    // 2. Rules for visibility (same as list function)
+    // ---------------------------------------------------------
 
+    // APPROVED always visible
     if (of.status === 'APPROVED') return of;
-    if (isCreator) return of;
-    if (isAssignedAdmin) return of;
+
+    // Creator sees all their folders
+    if (of.createdById === user.id) return of;
+
+    // Assigned subcity/central admin sees it
+    if (of.subcityAdminId === user.id || of.centralAdminId === user.id) return of;
+
+    // Can view all (global permission)
     if (canViewAll) return of;
-    if (canViewDrafts && of.status === 'CREATED') return of;
+
+    // verify-owner-folder:
+    //   - subcityAdminId = null
+    //   - subcityAdminId = user.id
+    if (canVerify) {
+      if (of.subcityAdminId === null || of.subcityAdminId === user.id) {
+        return of;
+      }
+    }
+
+    // approve-owner-folder:
+    //   - centralAdminId = null
+    //   - subcityAdminId = user.id (NEW RULE)
+    if (canApprove) {
+      if (of.centralAdminId === null || of.subcityAdminId === user.id) {
+        return of;
+      }
+    }
 
     throw new ForbiddenException('Not allowed to view this OwnerFolder');
   }
-
 
   async addDocument(dto: CreateDocumentDto, userId: string, file: Express.Multer.File) {
     const of = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId }});
@@ -1026,6 +1103,49 @@ export class OwnerFolderService {
       });
 
       return count;
+  }
+
+
+
+  async AssignOwnerFolderVerification(ownerFolderId: string, assignTo: string){
+
+
+    const of = await this.prisma.ownerFolder.findUnique({ where: { id: ownerFolderId },include:{
+      woreda:true
+    }});
+
+    if (!of) throw new NotFoundException(`Owner folder with ID of ${ownerFolderId} not found`);
+
+    if(of.subcityAdminId)
+    {
+      throw new NotFoundException('This owner folder verification is assigned to other person!');
+    }
+
+    const assignToUser=await this.prisma.user.findFirst({
+      where:{
+        id:assignTo
+      }
+    });
+
+
+    if(!assignToUser)
+    {
+      throw new NotFoundException('You are invalid person for this system!');
+    }
+
+
+    if(assignToUser.subcityId != of.woreda.subcityId)
+    {
+      throw new NotFoundException('This owner folder is not belongs to your subcity!');
+    }
+
+    return await this.prisma.ownerFolder.update({
+      where:{id:ownerFolderId},
+      data:{
+        subcityAdminId:assignTo
+      }
+    });
+
   }
 
 

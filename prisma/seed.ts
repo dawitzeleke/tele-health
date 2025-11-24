@@ -40,24 +40,30 @@ async function main() {
     {name:'view-owner',group:'Owner Management'}, 
     {name:'create-owner',group:'Owner Management'}, 
     {name:'update-owner',group:'Owner Management'}, 
-    {name:'delete-owner',group:'Owner Management'}, 
+    {name:'delete-owner',group:'Owner Management'},
+    {name:'view-all-owner-requests',group:'view-all-owner-requests'},  
    
     {name:'view-owner-folder',group:'Owner Folder Management'}, 
+    {name:'view-all-owner-folder',group:'Owner Folder Management'}, 
     {name:'create-owner-folder',group:'Owner Folder Management'}, 
     {name:'verify-owner-folder',group:'Owner Folder Management'}, 
+    {name:'assign-verifier-of-owner-folder',group:'Owner Folder Management'}, 
     {name:'approve-owner-folder',group:'Owner Folder Management'}, 
+    {name:'assign-approver-for-owner-folder',group:'Owner Folder Management'}, 
 
     {name:'view-change-request',group:'Change File Management'}, 
     {name:'create-change-request',group:'Change File Management'}, 
     {name:'verify-change-request',group:'Change File Management'}, 
+    {name:'assign-verifier-of-change-request',group:'Change File Management'}, 
     {name:'approve-change-request',group:'Change File Management'}, 
-
+    {name:'assign-approver-of-change-request',group:'Change File Management'}, 
 
     {name:'view-transfer-request',group:'Transfer Management'}, 
     {name:'create-transfer-request',group:'Transfer Management'}, 
     {name:'verify-transfer-request',group:'Transfer Management'}, 
-    {name:'approve-transfer-request',group:'Transfer Management'}, 
-
+    {name:'assign-verifier-of-transfer-request',group:'Transfer Management'}, 
+    {name:'approve-transfer-request',group:'Transfer Management'},
+    {name:'assign-approver-of-transfer-request',group:'Transfer Management'} 
 
   ];
   
