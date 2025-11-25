@@ -7,6 +7,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+
 }
 
 enum ChangingOwnerFolderType {
@@ -53,6 +54,12 @@ enum OwnerFolderStatus {
   VERIFIED
   APPROVED
   DISABLED
+}
+
+enum OwnerIdType {
+  FAYDA
+  TIN
+  RESIDENCE
 }
 
 
@@ -214,13 +221,15 @@ model DocumentCategory {
 model Owner {
   id                       String   @id @default(uuid())
   name                     String
-  faydaId                  String?  @unique
+  ownerIdType              String
+  ownerIdNumber            String
   ownerType                OwnerType @default(INDIVIDUAL)
   phone                    String?
   email                    String?
   address                  String?
   registrationNumber       String?
   description              String?
+  photo                    String?
   ownerFolders             OwnerFolder[]
   previousOwnershipChanges OwnershipChange[] @relation("PreviousOwner")
   newOwnershipChanges      OwnershipChange[] @relation("NewOwner")
@@ -231,6 +240,7 @@ model Owner {
   updateById               String?
   updateBy                 User?     @relation("updatedBy",fields: [updateById], references: [id])
 
+  @@unique([ownerIdType, ownerIdNumber]) 
   @@index([ownerType])
   @@index([createdById])
   @@index([updateById])
@@ -239,11 +249,13 @@ model Owner {
 
 model OwnerFolder {
   id                 String   @id @default(uuid())
-  title              String
+  serialNum          String  @unique
+  titleDeedNum       String?  @unique
   ownerId            String
   owner              Owner    @relation(fields: [ownerId], references: [id])
   documentCategoryId String
   documentCategory   DocumentCategory @relation(fields: [documentCategoryId], references: [id])
+  titleDeedFile      String?
   woredaId           String
   woreda             Woreda    @relation(fields: [woredaId], references: [id])
   rootFolders        Folder[]
@@ -251,6 +263,10 @@ model OwnerFolder {
   createdBy          User     @relation(fields: [createdById], references: [id])
   subcityAdminId     String?
   centralAdminId     String?
+  firstPointX        Float?
+  firstPointY        Float?
+  oldTitleDeedNum    String?
+
   subcityAdmin       User?     @relation("OwnerFolderSubcityAdmin",fields: [subcityAdminId], references: [id])
   centralAdmin       User?     @relation("OwnerFolderCetralAdmin",fields: [centralAdminId], references: [id])
   VerificationComment     String?
@@ -263,6 +279,8 @@ model OwnerFolder {
   updatedAt          DateTime  @updatedAt
   changeRequests     ChangeRequest[]
   Document           Document[]
+  previousOwnerFolderId     String?
+  previousOwnerFolder       OwnerFolder?     @relation("PreviousOwnerFolderSubcityAdmin",fields: [previousOwnerFolderId], references: [id])
 
   @@index([ownerId])
   @@index([documentCategoryId])
@@ -275,6 +293,7 @@ model OwnerFolder {
   @@index([subcityAdminId])
   @@index([centralAdminId])
   transferRequests TransferRequest[]
+  ownerFolders OwnerFolder[] @relation("PreviousOwnerFolderSubcityAdmin")
 }
 
 model Folder {
@@ -432,7 +451,9 @@ model TransferRequest {
   requestedById  String
   ownerFolderId  String
   transferTo     String
-  transferType    TransferType
+  transferType   TransferType
+  newTitleDeedFile  String
+  newTitleDeedNum   String
   subcityAdminId String?
   centralAdminId String?
   description    String?

@@ -8,10 +8,10 @@ import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
 
-@ApiTags('OwnerFolderModification')
+@ApiTags('Transferring Owner Folder')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('owner-folder-modification')
+@Controller('transferrring-owner-folder')
 export class tranferController {
   constructor(private readonly service: TransferService) {}
 
@@ -25,10 +25,14 @@ export class tranferController {
       type: 'object',
       required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
       properties: {
-        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
         tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
+        titleDeed: {
+          type: 'string',
+          format: 'binary',
+          nullable: true,        // <---- VERY IMPORTANT
+        },
         description: { type: 'string', example: 'Optional description', nullable: true },
         file: {
           type: 'string',
@@ -41,12 +45,13 @@ export class tranferController {
   create(
     @Body() dto: CreateTranferRequestDto,
     @Req() req: any,
+    @UploadedFile() titleDeed: Express.Multer.File,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.service.createTransferRequest(dto, req.user.id, file);
+    return this.service.createTransferRequest(dto, req.user.id,titleDeed, file);
   }
 
-  @Post(':id/UpdateTransferRequest')
+  @Put(':id/UpdateTransferRequest')
   @Permissions('create-change-request')
   @ApiOperation({ summary: 'Update owner folder change request' })
   @UseInterceptors(FileInterceptor('file'))
@@ -54,16 +59,21 @@ export class tranferController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
+      required: ['transferTo','tranferType','titleDeed', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
         tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
         description: { type: 'string', example: 'Optional description', nullable: true },
+        titleDeed: {
+          type: 'string',
+          format: 'binary',
+          nullable: true,        
+        },
         file: {
           type: 'string',
           format: 'binary',
-          nullable: true,        // <---- VERY IMPORTANT
+          nullable: true,        
         },
       },
     },

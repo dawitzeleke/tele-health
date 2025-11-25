@@ -21,6 +21,17 @@ export class CreateTranferRequestDto {
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsOptional()
   @IsString()
+  newTitleDeedNum: string;
+
+  @ApiPropertyOptional({
+    type: 'string',
+    format: 'binary',
+    description: 'New title deed file',
+  })
+  newTitleDeed: any;
+
+  @ApiPropertyOptional({ example: 'Optional description' })
+  @IsString()
   description?: string;
 
   @ApiPropertyOptional({

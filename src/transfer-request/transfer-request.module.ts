@@ -11,4 +11,4 @@ import { OwnerFolderModule } from 'src/owner-folder/owner-folder.module';
   controllers: [tranferController],
   providers: [TransferService, PrismaService],
 })
-export class OwnerFolderModificationModule {}
+export class TransferModule {}

@@ -10,7 +10,7 @@ import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
 export class TransferService {
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
-  async createTransferRequest(dto: CreateTranferRequestDto, userId: string, file?: Express.Multer.File) {
+  async createTransferRequest(dto: CreateTranferRequestDto, userId: string, newTitleDeed: Express.Multer.File, file?: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
     if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
     if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests');
@@ -29,6 +29,11 @@ export class TransferService {
       throw new BadRequestException('There is another change request for this owner folder!');
     }
 
+    if(ownerFolder.ownerId == dto.transferTo)
+    {
+      throw new BadRequestException('You can not transfer to this owner it self!');
+    }
+
     let key='';
 
     if(file)
@@ -38,6 +43,13 @@ export class TransferService {
     }    
 
   
+    // Generate storage key
+    const titleDeedKey = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${newTitleDeed.originalname}`;
+
+    // Upload to OBS
+    await this.obs.uploadObject(newTitleDeed.buffer, key, newTitleDeed.mimetype);
+
+
 
     return await this.prisma.transferRequest.create({
       data: {
@@ -45,6 +57,8 @@ export class TransferService {
         ownerFolderId: dto.ownerFolderId,
         transferType:dto.transferType,
         transferTo:dto.transferTo,
+        newTitleDeedNum:dto.newTitleDeedNum,
+        newTitleDeedFile:titleDeedKey,
         description: dto.description,
         attachmentUrl:key==''? key:null,
       },
@@ -58,6 +72,9 @@ export class TransferService {
       {
         where:{
           id:id
+        },
+        include:{
+          ownerFolder:true
         }
       }
     );
@@ -77,8 +94,6 @@ export class TransferService {
       throw new BadRequestException('This request is not created by you!');
     }
 
-    
-
     let key='';
 
     if(file)
@@ -94,6 +109,11 @@ export class TransferService {
       await this.obs.deleteObject(request.attachmentUrl);
     }
 
+
+    if(request.ownerFolder.ownerId == dto.transferTo)
+    {
+      throw new BadRequestException('You can not transfer to this owner it self!');
+    }
 
 
     return await this.prisma.transferRequest.update({
@@ -150,7 +170,6 @@ export class TransferService {
 
   }
 
-
   async submitRequest(requestId: string, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true } });
     if (!request) throw new NotFoundException('Change request not found');
@@ -193,12 +212,13 @@ export class TransferService {
 
   }
 
-
-
-
- 
   async approveByCentral(requestId: string, dto: VerifyRequestDto, userId: string) {
-    const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true }});
+    const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: {
+         include:{
+           Document:true,
+           rootFolders:true
+         }
+    } }});
     if (!request) throw new NotFoundException('Invalid change request!');
     if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state for central admin');
     if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this approval task!');
@@ -208,8 +228,46 @@ export class TransferService {
     return this.prisma.$transaction(async (tx) => {
         
         await tx.transferRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL} });
-      
-      return { ok: true };
+
+        const  newOwnerFolder=await this.prisma.ownerFolder.create(
+          {
+            data:{
+              serialNum: request.ownerFolder.serialNum,
+              ownerId: request.transferTo,
+              documentCategoryId: request.ownerFolder.documentCategoryId,
+              woredaId: request.ownerFolder.woredaId,
+              createdById: request.requestedById,
+              centralAdminId: request.centralAdminId,
+              subcityAdminId:request.subcityAdminId,
+              status:OwnerFolderStatus.APPROVED,
+              previousOwnerFolderId:request.ownerFolderId,
+              titleDeedFile:request.newTitleDeedFile,
+              titleDeedNum:request.newTitleDeedNum,
+
+            }
+          }
+        );
+
+        for(const doc of request.ownerFolder.Document)
+        {
+          if(!doc.folderId)
+          {
+            await this.prisma.document.create(
+            {
+                data:{
+                  ownerFolderId:newOwnerFolder.id,
+                  status:doc.status,
+                  name:doc.name,
+                  storageKey:doc.storageKey,
+                  createdById:request.requestedById
+                }
+              }
+            );
+          }
+        }
+
+        return { ok: true };
+
     });
   }
 

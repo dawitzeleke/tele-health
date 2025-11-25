@@ -26,12 +26,14 @@ import {
   ApiBody,
   ApiParam,
   ApiResponse,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UpdateFolderDto } from './dto/update-folder.dto';
 import { CommentDocumentDto } from './dto/comment-document.dto';
+import { CreateOwnerFolderDtoSwagger } from './dto/createownerTtitledeed.dto';
 
 @ApiTags('OwnerFolder')
 @ApiBearerAuth('JWT')
@@ -55,15 +57,38 @@ export class OwnerFolderController {
   }
 
   @Post()
-  @Permissions('create_ownerfolder')
+  @Permissions('create-owner-folder')
   @ApiOperation({ summary: 'Create owner folder' })
-  @Permissions('view-owner-folder')
-  create(@Body() dto: CreateOwnerFolderDto, @Req() req: any) {
-    return this.service.createOwnerFolder(dto, req.user.id);
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    description: 'Create owner folder with optional title deed file',
+    type: CreateOwnerFolderDtoSwagger,
+  })
+  @UseInterceptors(FileInterceptor('titleDeed'))
+  create(
+    @Body() dto: CreateOwnerFolderDto,
+    @Req() req: any,
+    @UploadedFile() titleDeed?: Express.Multer.File,
+  ) {
+    return this.service.createOwnerFolder(dto, req.user.id, titleDeed);
+  }
+
+  @Put(':id/update')
+  @ApiOperation({ summary: 'Update owner folder' })
+  @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
+  @ApiConsumes('multipart/form-data')
+  @Permissions('create-owner-folder')
+   @ApiBody({
+    description: 'Create owner folder with optional title deed file',
+    type: CreateOwnerFolderDtoSwagger,
+  })
+  @UseInterceptors(FileInterceptor('titleDeed'))
+  update(@Param('id') id:string,@Body() dto: CreateOwnerFolderDto, @Req() req: any,@UploadedFile() titleDeed?: Express.Multer.File) {
+    return this.service.updateOwnerFolder(id,dto, req.user.id,titleDeed);
   }
 
   @Post(':id/folders')
-  @Permissions('update-owner-folder')
+  @Permissions('create-owner-folder')
   @ApiOperation({
     summary: 'Add a subfolder (only when OwnerFolder is CREATED)',
   })
@@ -157,6 +182,13 @@ export class OwnerFolderController {
     return this.service.verifyBySubcity(id, req.user.id);
   }
 
+  @Post(':id/reject-subcity')
+  @Permissions('verify-owner-folder')
+  @ApiOperation({ summary: 'Subcity admin reject owner folder!' })
+  rejectOwnerShipBySubcity(@Param('id') id: string,dto:RejectDto, @Req() req: any) {
+    return this.service.rejectOwnerShipBySubcity(id,dto, req.user.id);
+  }
+
   @Post(':id/verify-document')
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Subcity admin verify document!' })
@@ -177,6 +209,19 @@ export class OwnerFolderController {
   })
   GetDocumentUrl(@Param('id') id: string) {
     return this.service.getDocumentUrl(id);
+  }
+
+  @Get(':id/get-titleTeed-url')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get real title deed document file URL!' })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    required: true,
+    description: 'Owner Folder ID',
+  })
+  GetTitleDeedDocumentUrl(@Param('id') id: string) {
+    return this.service.getTitleDeedDocumentUrl(id);
   }
 
   @Post(':id/verification-commenting-document')
@@ -205,6 +250,13 @@ export class OwnerFolderController {
     return this.service.approveByCentral(id, req.user.id);
   }
 
+  @Post(':id/reject-central')
+  @Permissions('approve-owner-folder')
+  @ApiOperation({ summary: 'Central admin ownership folder comment and reject' })
+  rejectOwnerShipByCentral(@Param('id') id: string,dto:RejectDto, @Req() req: any) {
+    return this.service.rejectOwnerShipByCentral(id,dto, req.user.id);
+  }
+
   @Post(':id/approve-document')
   @Permissions('approve-owner-folder')
   @ApiOperation({ summary: 'Cetral admin approve document!' })
@@ -229,6 +281,8 @@ export class OwnerFolderController {
   @ApiOperation({
     summary: 'List visible owner folders (pagination via query)',
   })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
   async list(
     @Req() req: any,
     @Query('page') page = '1',
@@ -241,12 +295,6 @@ export class OwnerFolderController {
     );
   }
 
-  @Get('folder/:folderId/getFolderFoldersAndDocuments')
-  @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get folder folders and documents' })
-  getFolderFoldersAndDocuments(@Param('folderId') folderId: string) {
-    return this.service.getFolderFoldersAndDocuments(folderId);
-  }
 
   @Get('owner-folder/:ownerFolderId/getOwnerFoldersAndDocuments')
   @Permissions('view-owner-folder')
@@ -299,7 +347,8 @@ export class OwnerFolderController {
   AssignOwnerFolderVerifier(
     @Param('ownerFolderId') ownerFolderId: string,
     @Param('assignedTo') assignedTo: string,
-  ) {
+  ) 
+  {
     return this.service.AssignOwnerFolderVerification(ownerFolderId, assignedTo);
   }
 
@@ -310,7 +359,8 @@ export class OwnerFolderController {
   AssignOwnerFolderApprover(
     @Param('ownerFolderId') ownerFolderId: string,
     @Param('assignedTo') assignedTo: string,
-  ) {
+  ) 
+  {
     return this.service.AssignOwnerFolderApproval(ownerFolderId, assignedTo);
   }
 

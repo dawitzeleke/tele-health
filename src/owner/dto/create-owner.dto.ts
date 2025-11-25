@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, IsOptional, IsEnum, Matches } from 'class-validator';
-import { OwnerType } from '@prisma/client';
+import { OwnerIdType, OwnerType } from '@prisma/client';
 
 export class CreateOwnerDto {
   @ApiProperty({ example: 'John Doe' })
@@ -10,10 +10,14 @@ export class CreateOwnerDto {
   })
   name: string;
 
-  @ApiPropertyOptional({ example: 'FD-123456' })
-  @IsOptional()
+  @ApiProperty({ example: 'FD-123456' })
   @IsString()
-  faydaId?: string;
+  @IsNotEmpty()
+  ownerIdNumber: string;
+
+  @ApiProperty({ enum: OwnerIdType, example: OwnerIdType.FAYDA })
+  @IsEnum(OwnerIdType)
+  ownerIdType: string;
 
   @ApiProperty({ enum: OwnerType, example: OwnerType.INDIVIDUAL })
   @IsEnum(OwnerType)

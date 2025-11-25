@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateOwnerDto } from './dto/create-owner.dto';
 import { UpdateOwnerDto } from './dto/update-owner.dto';
 import { SearchOwnerDto } from './dto/search-owner.dto';
+import { OwnerFolderStatus } from '@prisma/client';
 
 @Injectable()
 export class OwnerService {
@@ -10,19 +11,18 @@ export class OwnerService {
 
   async create(dto: CreateOwnerDto, userId: string) {
 
-    if(dto.faydaId)
-    {
-      const duplicatedFaydaId=await this.prisma.owner.findFirst({
-        where:{
-          faydaId:dto.faydaId
-        }
-      });
-      if(duplicatedFaydaId)
-      {
-        throw new BadRequestException(`This oswner fayda ID is already taken by Owner with name of '${duplicatedFaydaId.name}'!`);
+   
+    const duplicatedOwner=await this.prisma.owner.findFirst({
+      where:{
+        ownerIdNumber:dto.ownerIdNumber,
+        ownerIdType:dto.ownerIdType
       }
+    });
+
+    if(duplicatedOwner)
+    {
+      throw new BadRequestException(`This owner is already registered with this ID and ID type!`);
     }
-    
 
     return this.prisma.owner.create({
       data: {
@@ -87,7 +87,7 @@ export class OwnerService {
     return owner;
   }
 
-  async update(id: string, dto: UpdateOwnerDto, userId: string) {
+  async update(id: string, dto: CreateOwnerDto, userId: string) {
 
     const owner=await this.prisma.owner.findFirst({
       where:{
@@ -100,32 +100,43 @@ export class OwnerService {
        throw new NotFoundException(`Invalid owner to update`);
     }
 
-
-    if(dto.faydaId)
-    {
-      const duplicatedFaydaId=await this.prisma.owner.findFirst({
-        where:{
-          faydaId:dto.faydaId,
-          NOT:{
-            id:id
-          }
-        }
-      });
-      if(duplicatedFaydaId)
-      {
-        throw new BadRequestException(`This owner fayda ID is already taken by Owner with name of '${duplicatedFaydaId.name}'!`);
+    const approvedOwner=await this.prisma.ownerFolder.findFirst({
+      where:{
+        ownerId:owner.id,
+        status:OwnerFolderStatus.APPROVED
       }
+    });
+
+    if(approvedOwner)
+    {
+      throw new NotFoundException(`This owner have already approved folder!`);
+    }
+
+
+    const duplicatedOwner=await this.prisma.owner.findFirst({
+      where:{
+        ownerIdNumber:dto.ownerIdNumber,
+        ownerIdType:dto.ownerIdType,
+        NOT:{
+          id:owner.id
+        }
+      }
+    });
+
+    if(duplicatedOwner)
+    {
+      throw new BadRequestException(`Duplicated owner with this ID and ID type!`);
     }
     
 
     return this.prisma.owner.update({
-      where: { id },
-      data: {
-        ...dto,
-        updateById: userId,
-      },
-    });
-  }
+        where: { id },
+        data: {
+          ...dto,
+          updateById: userId,
+        },
+      });
+    }
 
   async delete(id: string) {
     const owner=await this.prisma.owner.findFirst({
@@ -139,7 +150,7 @@ export class OwnerService {
 
     if(!owner)
     {
-       throw new NotFoundException(`Invalid owner to update`);
+       throw new NotFoundException(`Invalid owner to delete`);
     }
 
     if(owner.ownerFolders.length>0)
@@ -149,4 +160,5 @@ export class OwnerService {
 
     return this.prisma.owner.delete({ where: { id } });
   }
+  
 }

@@ -12,6 +12,7 @@ import { RejectDto } from './dto/reject.dto';
 import { UpdateFolderDto } from './dto/update-folder.dto';
 import { ObsService } from 'src/obs/obs.service';
 import {
+  CategoryType,
   DocumentStatus,
   OwnerFolderStatus,
   RequestStatus,
@@ -26,7 +27,19 @@ export class OwnerFolderService {
   ) {}
 
   // create owner folder (status = CREATED)
-  async createOwnerFolder(dto: CreateOwnerFolderDto, userId: string) {
+  async createOwnerFolder(dto: CreateOwnerFolderDto, userId: string,titleDeed?:Express.Multer.File) {
+
+    const me=await this.prisma.user.findUnique({
+      where:{
+        id:userId
+      }
+    });
+
+    if(!me)
+    {
+      throw new NotFoundException('You are not elligable user for this request!');
+    }
+
     const owner = await this.prisma.owner.findFirst({
       where: {
         id: dto.ownerId,
@@ -57,30 +70,209 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document category selected!');
     }
 
-    const duplicatedOwnerFolder = await this.prisma.ownerFolder.findFirst({
+    const duplicatedSerialNum = await this.prisma.ownerFolder.findFirst({
       where: {
-        ownerId: dto.ownerId,
-        documentCategoryId: dto.documentCategoryId,
-        woredaId: dto.woredaId,
-        title: dto.title,
+        serialNum: dto.serialNum,
       },
     });
 
-    if (duplicatedOwnerFolder) {
-      throw new BadRequestException('Duplicated title for the same owner!');
+    if (duplicatedSerialNum) {
+      throw new BadRequestException('Duplicated serial number!');
     }
 
-    const folder = await this.prisma.ownerFolder.create({
+    let titleDeedNum='';
+    let storageUrl='';
+
+    if(category.categoryType == CategoryType.LEGALIZED)
+    {
+      if(!dto.titleDeedNum || dto.titleDeedNum=='')
+      {
+        throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
+      }
+
+      const duplicatedTitleDeedNum = await this.prisma.ownerFolder.findFirst({
+        where: {
+          titleDeedNum: dto.titleDeedNum,
+        },
+      });
+
+      if (duplicatedTitleDeedNum) {
+        throw new BadRequestException('Duplicated title deed number!');
+      }
+
+      if(!titleDeed)
+      {
+        throw new BadRequestException('Title deed file is mandatory for legalized ownership category!');
+      }
+
+      if(!dto.firstPointX || !dto.firstPointY)
+      {
+        throw new BadRequestException('Enter X-axis and Y-axis of the frist point!');
+      }
+
+      storageUrl = `owner-folders/${dto.serialNum}/${Date.now()}-${titleDeed.originalname}`;
+      await this.obs.uploadObject(titleDeed.buffer, storageUrl, titleDeed.mimetype);
+
+      titleDeedNum=dto.titleDeedNum;
+    }
+
+    if(me.subcityId && me.subcityId != woreda.subcityId )
+    {
+      throw new BadRequestException('You can not create owner folder for this woreda!');
+    }
+
+    const ownerFolder = await this.prisma.ownerFolder.create({
       data: {
-        title: dto.title,
+        serialNum: dto.serialNum,
+        titleDeedNum: titleDeedNum==''?null:titleDeedNum,
         ownerId: dto.ownerId,
         documentCategoryId: dto.documentCategoryId,
         woredaId: dto.woredaId,
         createdById: userId,
+        titleDeedFile:storageUrl==''?null:storageUrl,
+        oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
+        firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
+        firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null
       },
     });
 
-    return folder;
+    return ownerFolder;
+  }
+
+
+  async updateOwnerFolder(id:string,dto: CreateOwnerFolderDto, userId: string,titleDeed?:Express.Multer.File) {
+
+    const ownerFolder=await this.prisma.ownerFolder.findUnique({
+      where:{
+        id:id
+      }
+    });
+
+    if(!ownerFolder)
+    {
+      throw new NotFoundException('Invalid owner folder!');
+    }
+
+    if(ownerFolder.status != OwnerFolderStatus.CREATED)
+    {
+      throw new NotFoundException('This owner folder is already submitted!');
+    }
+
+    if(ownerFolder.createdById != userId)
+    {
+      throw new NotFoundException('This owner folder is not created by you!');
+    }
+
+    const owner = await this.prisma.owner.findFirst({
+      where: {
+        id: dto.ownerId
+      },
+    });
+
+    if (!owner) {
+      throw new NotFoundException('Invalid owner selected!');
+    }
+
+    const woreda = await this.prisma.woreda.findFirst({
+      where: {
+        id: dto.woredaId,
+      },
+    });
+
+    if (!woreda) {
+      throw new NotFoundException('Invalid woreda selected!');
+    }
+
+    const category = await this.prisma.documentCategory.findFirst({
+      where: {
+        id: dto.documentCategoryId,
+      },
+    });
+
+    if (!category) {
+      throw new NotFoundException('Invalid document category selected!');
+    }
+
+    const duplicatedSerialNum = await this.prisma.ownerFolder.findFirst({
+      where: {
+        serialNum: dto.serialNum,
+        NOT:{
+          id:ownerFolder.id
+        }
+      }
+        
+    });
+
+    if (duplicatedSerialNum) {
+      throw new BadRequestException('Duplicated serial number!');
+    }
+
+
+    let titleDeedNum='';
+    let storageUrl='';
+
+    if(category.categoryType == CategoryType.LEGALIZED)
+    {
+      if(!dto.titleDeedNum)
+      {
+        throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
+      }
+
+      const duplicatedTitleDeedNum = await this.prisma.ownerFolder.findFirst({
+        where: {
+          titleDeedNum: dto.titleDeedNum,
+          NOT:{
+            id:ownerFolder.id
+          }
+        },
+      });
+
+      if (duplicatedTitleDeedNum) {
+        throw new BadRequestException('Duplicated title deed number!');
+      }
+
+      if(!titleDeed && !ownerFolder.titleDeedFile)
+      {
+        throw new BadRequestException('Title deed file is mandatory for legalized ownership category!');
+      }
+
+      if(!dto.firstPointX || !dto.firstPointY)
+      {
+        throw new BadRequestException('Enter X-axis and Y-axis of the frist point!');
+      }
+
+
+      titleDeedNum=dto.titleDeedNum;
+      
+      if(titleDeed)
+      {
+        storageUrl = `owner-folders/${dto.serialNum}/${Date.now()}-${titleDeed.originalname}`;
+        await this.obs.uploadObject(titleDeed.buffer, storageUrl, titleDeed.mimetype);
+        if(ownerFolder.titleDeedFile)
+        {
+          await this.obs.deleteObject(ownerFolder.titleDeedFile);
+        }
+      }
+    }
+
+     return await this.prisma.ownerFolder.update({
+      where:{
+        id:id
+      },
+      data: {
+        serialNum: dto.serialNum,
+        titleDeedNum: titleDeedNum==''?null:titleDeedNum,
+        ownerId: dto.ownerId,
+        documentCategoryId: dto.documentCategoryId,
+        woredaId: dto.woredaId,
+        titleDeedFile:storageUrl==''?ownerFolder.titleDeedFile:storageUrl,
+        oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
+        firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
+        firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null
+      }
+    });
+
+     
   }
 
   // create subfolder inside an ownerFolder (only while ownerFolder.status === CREATED)
@@ -658,7 +850,7 @@ export class OwnerFolderService {
     const skip = (page - 1) * limit;
 
     const canViewAll =
-      user.permissions?.includes('view-all-owner-requests') || false;
+      user.permissions?.includes('view-all-owner-folder') || false;
     const canVerify =
       user.permissions?.includes('verify-owner-folder') || false;
     const canApprove =
@@ -666,7 +858,9 @@ export class OwnerFolderService {
 
     let where: any = {
       isDeleted: false,
-      OR: [],
+      OR: [{
+        createdById:user.id
+      }],
     };
 
     // ---------------------------------------------------------
@@ -715,9 +909,6 @@ export class OwnerFolderService {
     return this.fetchResult(where, skip, limit, page);
   }
 
-  // ---------------------------------------------------------
-  // Helper function: fetch & format result
-  // ---------------------------------------------------------
   private async fetchResult(
     where: any,
     skip: number,
@@ -741,7 +932,8 @@ export class OwnerFolderService {
 
     const flatItems = items.map((item) => ({
       ownerFolderId: item.id,
-      title: item.title,
+      serialNum: item.serialNum,
+      titleDeedNum: item.titleDeedNum,
       ownerId: item.ownerId,
       ownerName: item.owner?.name ?? null,
 
@@ -893,6 +1085,19 @@ export class OwnerFolderService {
     if (!doc) throw new NotFoundException('Document not found');
 
     return this.obs.getObjectUrl(doc.storageKey);
+  }
+
+   async getTitleDeedDocumentUrl(ownerFolderId: string) {
+    const ownerFolder = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
+    if (!ownerFolder) throw new NotFoundException(' This owner folder is not found');
+
+    if(!ownerFolder.titleDeedFile)
+    {
+      throw new NotFoundException(' This owner folder is not found');
+    }
+    return this.obs.getObjectUrl(ownerFolder.titleDeedFile);
   }
 
   async deleteDocument(documentId: string) {
@@ -1092,7 +1297,8 @@ export class OwnerFolderService {
 
       return {
         ownerFolderId: updated.id,
-        title: updated.title,
+        serialNum: updated.serialNum,
+        titleDeedNum: updated.titleDeedNum,
         ownerId: updated.ownerId,
         ownerName: updated.owner?.name ?? null,
 
@@ -1124,7 +1330,8 @@ export class OwnerFolderService {
 
       return {
         ownerFolderId: updated.id,
-        title: updated.title,
+        serialNum: updated.serialNum,
+        titleDeedNum: updated.titleDeedNum,
         ownerId: updated.ownerId,
         ownerName: updated.owner?.name ?? null,
 

@@ -1,11 +1,28 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsOptional, IsUUID } from 'class-validator';
-
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, IsOptional, IsUUID, IsEmpty } from 'class-validator';
 export class CreateOwnerFolderDto {
-  @ApiProperty({ example: 'My Land Title Folder' })
+  @ApiProperty({ example: '' })
   @IsString()
   @IsNotEmpty()
-  title: string;
+  serialNum: string;
+
+  @ApiPropertyOptional({ example: 'TitleDeed0001' })
+  @IsString()
+  @IsOptional()
+  titleDeedNum?: string;
+
+  @ApiPropertyOptional({ example: 'Old-TitleDeed0001' })
+  @IsString()
+  @IsOptional()
+  oldTitleDeedNum?: string;
+
+  @ApiPropertyOptional({ example: 'First point X-axis' })
+  @IsOptional()
+  firstPointX?: number;
+
+  @ApiPropertyOptional({ example: 'First point y-axis' })
+  @IsOptional()
+  firstPointY?: number;
 
   @ApiProperty({ example: 'owner-uuid' })
   @IsUUID()
@@ -21,5 +38,4 @@ export class CreateOwnerFolderDto {
   @IsUUID()
   @IsNotEmpty()
   woredaId: string;
-
 }

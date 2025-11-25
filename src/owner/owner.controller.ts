@@ -40,7 +40,7 @@ export class OwnerController {
   @Put(':id')
   @ApiOperation({ summary: 'Update owner' })
   @Permissions('update-owner')
-  update(@Param('id') id: string, @Body() dto: UpdateOwnerDto, @Req() req: any) {
+  update(@Param('id') id: string, @Body() dto: CreateOwnerDto, @Req() req: any) {
     return this.service.update(id, dto, req.user.id);
   }
 
