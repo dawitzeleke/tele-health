@@ -823,17 +823,17 @@ export class OwnerFolderService {
     return this.prisma.$transaction(async (tx) => {
       await tx.folder.updateMany({
         where: { ownerFolderId: ownerFolderId },
-        data: { status: 'VERIFIED' },
+        data: { status: 'SUBMITTED' },
       });
 
       await tx.document.updateMany({
         where: { ownerFolderId: ownerFolderId },
-        data: { status: 'VERIFIED' },
+        data: { status: 'SUBMITTED' },
       });
 
       return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
-        data: { status: 'VERIFIED', ApprovalComment: dto.comment },
+        data: { status: 'SUBMITTED', ApprovalComment: dto.comment },
       });
 
     });
