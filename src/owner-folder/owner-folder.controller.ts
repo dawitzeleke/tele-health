@@ -191,7 +191,7 @@ export class OwnerFolderController {
   @ApiOperation({ summary: 'Subcity admin reject owner folder!' })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
   @ApiBody({ type: RejectDto })
-  rejectOwnerShipBySubcity(@Param('id') id: string,dto:RejectDto, @Req() req: any) {
+  rejectOwnerShipBySubcity(@Param('id') id: string,@Body() dto: RejectDto, @Req() req: any) {
     return this.service.rejectOwnerShipBySubcity(id,dto, req.user.id);
   }
 
@@ -264,7 +264,7 @@ export class OwnerFolderController {
   @ApiOperation({ summary: 'Central admin ownership folder comment and reject' })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
   @ApiBody({ type: RejectDto })
-  rejectOwnerShipByCentral(@Param('id') id: string,dto:RejectDto, @Req() req: any) {
+  rejectOwnerShipByCentral(@Param('id') id: string,@Body() dto: RejectDto, @Req() req: any) {
     return this.service.rejectOwnerShipByCentral(id,dto, req.user.id);
   }
 
