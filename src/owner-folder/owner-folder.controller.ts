@@ -232,6 +232,8 @@ export class OwnerFolderController {
   @Post(':id/verification-commenting-document')
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Subcity admin comment document!' })
+  @ApiParam({ name: 'id', description: 'Document ID', type: 'string' })
+
   VerificationCommentDocument(
     @Param('id') id,
     @Body() dto: CommentDocumentDto,
