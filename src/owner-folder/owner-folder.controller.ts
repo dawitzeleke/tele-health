@@ -190,6 +190,7 @@ export class OwnerFolderController {
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Subcity admin reject owner folder!' })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
+  @ApiBody({ type: RejectDto })
   rejectOwnerShipBySubcity(@Param('id') id: string,dto:RejectDto, @Req() req: any) {
     return this.service.rejectOwnerShipBySubcity(id,dto, req.user.id);
   }
@@ -262,6 +263,7 @@ export class OwnerFolderController {
   @Permissions('approve-owner-folder')
   @ApiOperation({ summary: 'Central admin ownership folder comment and reject' })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
+  @ApiBody({ type: RejectDto })
   rejectOwnerShipByCentral(@Param('id') id: string,dto:RejectDto, @Req() req: any) {
     return this.service.rejectOwnerShipByCentral(id,dto, req.user.id);
   }
@@ -278,7 +280,6 @@ export class OwnerFolderController {
   @Permissions('approve-owner-folder')
   @ApiOperation({ summary: 'Central admin comment document!' })
   @ApiParam({ name: 'id', description: 'Document ID', type: 'string' })
-
   ApprovalCommentDocument(
     @Param('id') id,
     @Body() dto: CommentDocumentDto,
