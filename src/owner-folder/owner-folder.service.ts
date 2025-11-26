@@ -1138,12 +1138,29 @@ export class OwnerFolderService {
     ownerId: string;
   }) {
     const { woredaId, categoryId, ownerId } = params;
-    return await this.prisma.ownerFolder.findMany({
+    const results = await this.prisma.ownerFolder.findMany({
       where: {
-        woredaId: woredaId,
+        woredaId,
         documentCategoryId: categoryId,
-        ownerId: ownerId,
+        ownerId,
       },
+    });
+
+    return results.map((item) => {
+      let status = item.status;
+
+      if (item.status === "CREATED" && item.VerificationComment != null) {
+        status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
+      }
+
+      if (item.status === "SUBMITTED" && item.ApprovalComment != null) {
+        status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
+      }
+
+      return {
+        ...item,
+        status,
+      };
     });
   }
 

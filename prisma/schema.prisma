@@ -54,6 +54,9 @@ enum OwnerFolderStatus {
   VERIFIED
   APPROVED
   DISABLED
+  REJECTED_BY_SUBCITY_ADMIN
+  REJECTED_BY_CENTRAL_ADMIN
+
 }
 
 enum OwnerIdType {
