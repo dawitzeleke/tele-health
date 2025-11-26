@@ -553,12 +553,11 @@ export class OwnerFolderService {
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'VERIFIED' },
       });
-      await tx.ownerFolder.update({
+      return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
         data: { status: 'VERIFIED' },
       });
 
-      return { ok: true };
     });
   }
 
@@ -796,12 +795,12 @@ export class OwnerFolderService {
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'APPROVED' },
       });
-      await tx.ownerFolder.update({
+     
+
+      return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
         data: { status: 'APPROVED' },
       });
-
-      return { ok: true };
     });
   }
 
@@ -832,12 +831,11 @@ export class OwnerFolderService {
         data: { status: 'VERIFIED' },
       });
 
-      await tx.ownerFolder.update({
+      return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
         data: { status: 'VERIFIED', ApprovalComment: dto.comment },
       });
 
-      return { ok: true };
     });
   }
 
