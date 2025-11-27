@@ -73,7 +73,7 @@ enum TransferType {
   SHARING
   INKIND_CONTRIBUTION
   ARAJ
-  COURT_ADECISION
+  COURT_DECISION
 }
 
 model User {
