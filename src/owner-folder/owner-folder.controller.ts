@@ -58,15 +58,20 @@ export class OwnerFolderController {
 
   @Get('owner-folder/getAllUncompletedTasksCount')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get all count of uncompleted tasks of owner folder verification and approval' })
+  @ApiOperation({
+    summary:
+      'Get all count of uncompleted tasks of owner folder verification and approval',
+  })
   getAllUncompletedTasksCount(@Req() req: any) {
     return this.service.getAllUncompletedTasksCount(req.user.id);
   }
 
-
-  @Get('owner-folder/getAllUncompletedTasksCount')
+  @Get('owner-folder/getAllUncompletedTasks')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get all uncompleted tasks of ownerfolder verification and approval' })
+  @ApiOperation({
+    summary:
+      'Get all uncompleted tasks of ownerfolder verification and approval',
+  })
   getAllUncompletedTasks(@Req() req: any) {
     return this.service.getAllUncompletedTasks(req.user.id);
   }
@@ -93,13 +98,18 @@ export class OwnerFolderController {
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
   @ApiConsumes('multipart/form-data')
   @Permissions('create-owner-folder')
-   @ApiBody({
+  @ApiBody({
     description: 'Create owner folder with optional title deed file',
     type: CreateOwnerFolderDtoSwagger,
   })
   @UseInterceptors(FileInterceptor('titleDeed'))
-  update(@Param('id') id:string,@Body() dto: CreateOwnerFolderDto, @Req() req: any,@UploadedFile() titleDeed?: Express.Multer.File) {
-    return this.service.updateOwnerFolder(id,dto, req.user.id,titleDeed);
+  update(
+    @Param('id') id: string,
+    @Body() dto: CreateOwnerFolderDto,
+    @Req() req: any,
+    @UploadedFile() titleDeed?: Express.Multer.File,
+  ) {
+    return this.service.updateOwnerFolder(id, dto, req.user.id, titleDeed);
   }
 
   @Post(':id/folders')
@@ -180,7 +190,6 @@ export class OwnerFolderController {
       'Submit owner folder for verification (creator only). Provide optional admins.',
   })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
-
   submit(@Param('id') id: string, @Req() req: any) {
     return this.service.submitOwnerFolder(id, req.user.id);
   }
@@ -206,8 +215,12 @@ export class OwnerFolderController {
   @ApiOperation({ summary: 'Subcity admin reject owner folder!' })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
   @ApiBody({ type: RejectDto })
-  rejectOwnerShipBySubcity(@Param('id') id: string,@Body() dto: RejectDto, @Req() req: any) {
-    return this.service.rejectOwnerShipBySubcity(id,dto, req.user.id);
+  rejectOwnerShipBySubcity(
+    @Param('id') id: string,
+    @Body() dto: RejectDto,
+    @Req() req: any,
+  ) {
+    return this.service.rejectOwnerShipBySubcity(id, dto, req.user.id);
   }
 
   @Post(':id/verify-document')
@@ -249,7 +262,6 @@ export class OwnerFolderController {
   @Permissions('verify-owner-folder')
   @ApiOperation({ summary: 'Subcity admin comment document!' })
   @ApiParam({ name: 'id', description: 'Document ID', type: 'string' })
-
   VerificationCommentDocument(
     @Param('id') id,
     @Body() dto: CommentDocumentDto,
@@ -257,7 +269,6 @@ export class OwnerFolderController {
   ) {
     return this.service.VerificationCommentDocument(id, dto, req.user.id);
   }
-
 
   @Post(':id/recieve-ownership-approval')
   @Permissions('verify-owner-folder')
@@ -276,11 +287,17 @@ export class OwnerFolderController {
 
   @Post(':id/reject-central')
   @Permissions('approve-owner-folder')
-  @ApiOperation({ summary: 'Central admin ownership folder comment and reject' })
+  @ApiOperation({
+    summary: 'Central admin ownership folder comment and reject',
+  })
   @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
   @ApiBody({ type: RejectDto })
-  rejectOwnerShipByCentral(@Param('id') id: string,@Body() dto: RejectDto, @Req() req: any) {
-    return this.service.rejectOwnerShipByCentral(id,dto, req.user.id);
+  rejectOwnerShipByCentral(
+    @Param('id') id: string,
+    @Body() dto: RejectDto,
+    @Req() req: any,
+  ) {
+    return this.service.rejectOwnerShipByCentral(id, dto, req.user.id);
   }
 
   @Post(':id/approve-document')
@@ -321,7 +338,6 @@ export class OwnerFolderController {
       q,
     );
   }
-
 
   @Get('owner-folder/:ownerFolderId/getOwnerFoldersAndDocuments')
   @Permissions('view-owner-folder')
@@ -367,18 +383,18 @@ export class OwnerFolderController {
     });
   }
 
-
   @Put(':ownerFolderId/:assignedTo/AssignOwnerFolderVerifier')
   @Permissions('assign-verifier-of-owner-folder')
   @ApiOperation({ summary: 'Assign verifier for owner folder!' })
   AssignOwnerFolderVerifier(
     @Param('ownerFolderId') ownerFolderId: string,
     @Param('assignedTo') assignedTo: string,
-  ) 
-  {
-    return this.service.AssignOwnerFolderVerification(ownerFolderId, assignedTo);
+  ) {
+    return this.service.AssignOwnerFolderVerification(
+      ownerFolderId,
+      assignedTo,
+    );
   }
-
 
   @Put(':ownerFolderId/:assignedTo/AssignOwnerFolderApprover')
   @Permissions('assign-approver-of-owner-folder')
@@ -386,29 +402,16 @@ export class OwnerFolderController {
   AssignOwnerFolderApprover(
     @Param('ownerFolderId') ownerFolderId: string,
     @Param('assignedTo') assignedTo: string,
-  ) 
-  {
+  ) {
     return this.service.AssignOwnerFolderApproval(ownerFolderId, assignedTo);
   }
 
-  @Get(':id/getDocumentCommentsByDocumentId')
+  @Delete(':id/getDocumentComents')
   @Permissions('view-owner-folder')
   @ApiOperation({
     summary: 'To fetch all action taken on a giveN DOCUMENTS',
   })
-  getDocumentComments(@Param('id') id: string, @Req() req: any) {
+  getDocumentComents(@Param('id') id: string, @Req() req: any) {
     return this.service.getDocumentComents(id);
   }
-
-  @Get(':id/getOwnerFolderCommentsByOwnerFolderId')
-  @Permissions('view-owner-folder')
-  @ApiOperation({
-    summary: 'To fetch all action taken on a given owner folder',
-  })
-  getOwnershipComments(@Param('id') id: string, @Req() req: any) {
-    return this.service.getOwnershipComments(id);
-  }
-
-
-
 }
