@@ -391,13 +391,22 @@ export class OwnerFolderController {
     return this.service.AssignOwnerFolderApproval(ownerFolderId, assignedTo);
   }
 
-  @Delete(':id/getDocumentComents')
+  @Get(':id/getDocumentCommentsByDocumentId')
   @Permissions('view-owner-folder')
   @ApiOperation({
     summary: 'To fetch all action taken on a giveN DOCUMENTS',
   })
-  getDocumentComents(@Param('id') id: string, @Req() req: any) {
+  getDocumentComments(@Param('id') id: string, @Req() req: any) {
     return this.service.getDocumentComents(id);
+  }
+
+  @Get(':id/getOwnerFolderCommentsByOwnerFolderId')
+  @Permissions('view-owner-folder')
+  @ApiOperation({
+    summary: 'To fetch all action taken on a given owner folder',
+  })
+  getOwnershipComments(@Param('id') id: string, @Req() req: any) {
+    return this.service.getOwnershipComments(id);
   }
 
 

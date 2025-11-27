@@ -1727,5 +1727,18 @@ export class OwnerFolderService {
       }
     });
   }
+
+  async getOwnershipComments(ownershipId: string)
+  {
+    return await this.prisma.actions.findMany({
+      where:{
+        rowId:ownershipId,
+        modelName:"OwnerFolder"
+      },
+      include:{
+        createdBy:true
+      }
+    });
+  }
   
 }
