@@ -56,6 +56,21 @@ export class OwnerFolderController {
     return this.service.getOwnerVerificationApprovalTaskCount(req.user.id);
   }
 
+  @Get('owner-folder/getAllUncompletedTasksCount')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get all count of uncompleted tasks of ownerfolder verification and approval' })
+  getAllUncompletedTasksCount(@Req() req: any) {
+    return this.service.getAllUncompletedTasksCount(req.user.id);
+  }
+
+
+  @Get('owner-folder/getAllUncompletedTasksCount')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get all uncompleted tasks of ownerfolder verification and approval' })
+  getAllUncompletedTasks(@Req() req: any) {
+    return this.service.getAllUncompletedTasks(req.user.id);
+  }
+
   @Post()
   @Permissions('create-owner-folder')
   @ApiOperation({ summary: 'Create owner folder' })

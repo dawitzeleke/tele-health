@@ -1369,40 +1369,40 @@ export class OwnerFolderService {
   }
 
   async getOwnerVerificationApprovalTaskCount(userId: string) {
-  const user = await this.prisma.user.findFirst({
-    where: { id: userId },
-    include: {
-      role: { include: { permissions: { include: { permission: true } } } },
-    },
-  });
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId },
+      include: {
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
 
-  if (!user || !user.role) return 0;
+    if (!user || !user.role) return 0;
 
-  const permissionNames = user.role.permissions.map((p) => p.permission.name);
+    const permissionNames = user.role.permissions.map((p) => p.permission.name);
 
-  const conditions: any[] = [];
+    const conditions: any[] = [];
 
-  if (permissionNames.includes('verify-owner-folder') && user.subcityId) {
-    conditions.push({
-      status: 'SUBMITTED',
-      subcityAdminId: null,
-      subcityId: user.subcityId,
+    if (permissionNames.includes('verify-owner-folder') && user.subcityId) {
+      conditions.push({
+        status: 'SUBMITTED',
+        subcityAdminId: null,
+        subcityId: user.subcityId,
+      });
+    }
+
+    if (permissionNames.includes('approve-owner-folder')) {
+      conditions.push({
+        status: 'VERIFIED',
+        centralAdminId: null,
+      });
+    }
+
+    if (conditions.length === 0) return 0;
+
+    return await this.prisma.ownerFolder.count({
+      where: { OR: conditions },
     });
   }
-
-  if (permissionNames.includes('approve-owner-folder')) {
-    conditions.push({
-      status: 'VERIFIED',
-      centralAdminId: null,
-    });
-  }
-
-  if (conditions.length === 0) return 0;
-
-  return await this.prisma.ownerFolder.count({
-    where: { OR: conditions },
-  });
-}
 
 
   async AssignOwnerFolderVerification(ownerFolderId: string, assignTo: string) {
@@ -1564,5 +1564,76 @@ export class OwnerFolderService {
     });
   }
 
+
+  async getAllUncompletedTasks(userId: string) {
+     const ownerFolders = await this.prisma.ownerFolder.findMany({
+      where: {
+        OR: [
+          {
+            subcityAdminId: userId,
+            status: OwnerFolderStatus.SUBMITTED,
+          },
+          {
+            centralAdminId: userId,
+            status: OwnerFolderStatus.VERIFIED,
+          },
+        ],
+      },
+      include: {
+        owner: true,
+        woreda: {
+          include: {
+            subcity: true,
+          },
+        },
+        documentCategory: true,
+      },
+    });
+
+    // Map the results to your desired format
+    const result = ownerFolders.map((updated) => ({
+      ownerFolderId: updated.id,
+      serialNum: updated.serialNum,
+      titleDeedNum: updated.titleDeedNum,
+      ownerId: updated.ownerId,
+      ownerName: updated.owner?.name ?? null,
+
+      woredaId: updated.woredaId,
+      subcityId: updated.woreda?.subcityId ?? null,
+      woredaName: updated.woreda?.name ?? null,
+      subcityName: updated.woreda?.subcity?.name ?? null,
+
+      categoryId: updated.documentCategoryId,
+      documentCategoryName: updated.documentCategory?.name ?? null,
+      documentCategoryType: updated.documentCategory?.categoryType ?? null,
+
+      status: updated.status,
+      subcityAdminId: updated.subcityAdminId,
+      centralAdminId: updated.centralAdminId,
+    }));
+
+    return result;
+
+  }
+
+  async getAllUncompletedTasksCount(userId: string) {
+    const count = await this.prisma.ownerFolder.count({
+      where: {
+        OR: [
+          {
+            subcityAdminId: userId,
+            status: OwnerFolderStatus.SUBMITTED,
+          },
+          {
+            centralAdminId: userId,
+            status: OwnerFolderStatus.VERIFIED,
+          },
+        ],
+      },
+    });
+
+    return count;
+
+  }
   
 }
