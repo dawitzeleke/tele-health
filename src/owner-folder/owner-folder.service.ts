@@ -1369,54 +1369,41 @@ export class OwnerFolderService {
   }
 
   async getOwnerVerificationApprovalTaskCount(userId: string) {
-    const user = await this.prisma.user.findFirst({
-      where: { id: userId },
-      include: {
-        role: { include: { permissions: { include: { permission: true } } } },
-      },
+  const user = await this.prisma.user.findFirst({
+    where: { id: userId },
+    include: {
+      role: { include: { permissions: { include: { permission: true } } } },
+    },
+  });
+
+  if (!user || !user.role) return 0;
+
+  const permissionNames = user.role.permissions.map((p) => p.permission.name);
+
+  const conditions: any[] = [];
+
+  if (permissionNames.includes('verify-owner-folder') && user.subcityId) {
+    conditions.push({
+      status: 'SUBMITTED',
+      subcityAdminId: null,
+      subcityId: user.subcityId,
     });
-
-    if (!user) {
-      return 0;
-    }
-
-    if (!user.role) {
-      return 0;
-    }
-
-    const permissionNames = user.role.permissions.map((p) => p.permission.name);
-
-    const conditions: any[] = [];
-
-    if (permissionNames.includes('verify-owner-folder') && user.subcityId) {
-      conditions.push({
-        status: 'SUBMITTED',
-        subcityAdminId: null,
-        is: {
-          subcityId: user.subcityId,
-        },
-      });
-    }
-
-    if (permissionNames.includes('approve-owner-folder')) {
-      conditions.push({
-        status: 'VERIFIED',
-        centralAdminId: null,
-      });
-    }
-
-    if (conditions.length === 0) {
-      return 0;
-    }
-
-    const count = await this.prisma.ownerFolder.count({
-      where: {
-        OR: conditions,
-      },
-    });
-
-    return count;
   }
+
+  if (permissionNames.includes('approve-owner-folder')) {
+    conditions.push({
+      status: 'VERIFIED',
+      centralAdminId: null,
+    });
+  }
+
+  if (conditions.length === 0) return 0;
+
+  return await this.prisma.ownerFolder.count({
+    where: { OR: conditions },
+  });
+}
+
 
   async AssignOwnerFolderVerification(ownerFolderId: string, assignTo: string) {
     const of = await this.prisma.ownerFolder.findUnique({
