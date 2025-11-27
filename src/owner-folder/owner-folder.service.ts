@@ -960,12 +960,15 @@ export class OwnerFolderService {
 
     // Creator always sees their own folders
     where.OR.push({ createdById: user.id });
+    where.OR.push({ subcityAdminId: user.id });
+    where.OR.push({ centralAdminId: user.id });
+     
 
     // SUBCITY ADMIN (verify permission)
     if (canVerify && user.subcity_id) {
       where.OR.push(
         { subcityAdminId: null },
-        { subcityAdminId: user.id },
+       
         
       );
     }
@@ -974,14 +977,10 @@ export class OwnerFolderService {
     if (canApprove) {
       where.OR.push(
         { centralAdminId: null },
-        { subcityAdminId: user.id }, // ✔ newly added rule
       );
     }
 
-    // fallback: if OR is empty (unlikely)
-    if (where.OR.length === 0) {
-      where.OR.push({ createdById: user.id });
-    }
+   
 
     return this.fetchResult(where, skip, limit, page);
   }
