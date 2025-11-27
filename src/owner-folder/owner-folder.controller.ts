@@ -58,7 +58,7 @@ export class OwnerFolderController {
 
   @Get('owner-folder/getAllUncompletedTasksCount')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get all count of uncompleted tasks of ownerfolder verification and approval' })
+  @ApiOperation({ summary: 'Get all count of uncompleted tasks of owner folder verification and approval' })
   getAllUncompletedTasksCount(@Req() req: any) {
     return this.service.getAllUncompletedTasksCount(req.user.id);
   }
@@ -390,6 +390,16 @@ export class OwnerFolderController {
   {
     return this.service.AssignOwnerFolderApproval(ownerFolderId, assignedTo);
   }
+
+  @Delete(':id/getDocumentComents')
+  @Permissions('view-owner-folder')
+  @ApiOperation({
+    summary: 'To fetch all action taken on a giveN DOCUMENTS',
+  })
+  getDocumentComents(@Param('id') id: string, @Req() req: any) {
+    return this.service.getDocumentComents(id);
+  }
+
 
 
 }

@@ -123,6 +123,7 @@ model User {
   roles Role[] @relation("createdBy")
   users User[] @relation("userCreatedBy")
   roleHasPermissions RoleHasPermission[] @relation("createdBy")
+  ownerFolderComments   Actions[]
 }
 
 model Role {
@@ -354,6 +355,8 @@ model Document {
   transferRequests TransferRequest[]
 }
 
+
+
 model DocumentVersion {
   id              String            @id @default(uuid())
   documentId      String
@@ -499,4 +502,15 @@ model Audit {
   @@index([createdAt])
 
   users User[]
+}
+
+model Actions {
+  id            String   @id @default(uuid())
+  action        String
+  rowId         String
+  comment       String?
+  modelName     String
+  createdById   String?     // FK column
+  createdBy     User?       @relation(fields: [createdById], references: [id])
+  createdAt     DateTime @default(now())
 }

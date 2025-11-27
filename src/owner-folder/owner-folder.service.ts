@@ -553,6 +553,14 @@ export class OwnerFolderService {
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'VERIFIED' },
       });
+      await tx.actions.create({
+        data: { 
+          action: 'VERIFIED BY SUBCITY',
+          modelName:'OwnerFolder',
+          rowId:ownerFolderId,
+          createdById:userId
+        }
+      });
       return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
         data: { status: 'VERIFIED' },
@@ -578,6 +586,17 @@ export class OwnerFolderService {
       );
 
     return this.prisma.$transaction(async (tx) => {
+
+      await tx.actions.create({
+        data: { 
+          action: 'REJECTED BY SUBCITY',
+          comment:dto.comment,
+          modelName:'OwnerFolder',
+          rowId:ownerFolderId,
+          createdById:userId
+        }
+      });
+
       await tx.folder.updateMany({
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'CREATED' },
@@ -588,12 +607,11 @@ export class OwnerFolderService {
         data: { status: 'CREATED' },
       });
 
-      await tx.ownerFolder.update({
+      return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
         data: { status: 'CREATED', VerificationComment: dto.comment },
       });
 
-      return { ok: true };
     });
   }
 
@@ -622,6 +640,16 @@ export class OwnerFolderService {
         'Status of this owner folder is not under review!',
       );
     }
+
+
+    await this.prisma.actions.create({
+        data: { 
+          action: 'VERIFIED BY SUBCITY',
+          modelName:'Document',
+          rowId:docId,
+          createdById:userId
+        }
+      });
 
     return await this.prisma.document.update({
       where: { id: docId },
@@ -660,6 +688,17 @@ export class OwnerFolderService {
         'Status of this owner folder is not under review!',
       );
     }
+
+     await this.prisma.actions.create({
+        data: { 
+          action: 'COMMENTED BY SUBCITY',
+          modelName:'Document',
+          rowId:docId,
+          createdById:userId,
+          comment:dto.comment
+        }
+      });
+
 
     return await this.prisma.document.update({
       where: { id: docId },
@@ -722,6 +761,15 @@ export class OwnerFolderService {
       );
     }
 
+    await this.prisma.actions.create({
+        data: { 
+          action: 'APPROVED BY CENTRAL',
+          modelName:'Document',
+          rowId:docId,
+          createdById:userId
+        }
+      });
+
     return await this.prisma.document.update({
       where: { id: docId },
       data: {
@@ -760,6 +808,16 @@ export class OwnerFolderService {
       );
     }
 
+    await this.prisma.actions.create({
+        data: { 
+          action: 'COMMENTED BY CENTRAL',
+          modelName:'Document',
+          rowId:docId,
+          comment:dto.comment,
+          createdById:userId
+        }
+      });
+
     return await this.prisma.document.update({
       where: { id: docId },
       data: {
@@ -791,6 +849,16 @@ export class OwnerFolderService {
       );
     }
     return this.prisma.$transaction(async (tx) => {
+
+      await tx.actions.create({
+        data: { 
+          action: 'APPROVED BY CENTRAL',
+          modelName:'OwnerFolder',
+          rowId:ownerFolderId,
+          createdById:userId
+        }
+      });
+
       await tx.folder.updateMany({
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'APPROVED' },
@@ -829,6 +897,17 @@ export class OwnerFolderService {
       await tx.document.updateMany({
         where: { ownerFolderId: ownerFolderId },
         data: { status: 'SUBMITTED' },
+      });
+
+      
+      await tx.actions.create({
+        data: { 
+          action: 'REJECTED BY CENTRAL',
+          modelName:'OwnerFolder',
+          rowId:ownerFolderId,
+          comment:dto.comment,
+          createdById:userId
+        }
       });
 
       return await tx.ownerFolder.update({
@@ -1085,7 +1164,7 @@ export class OwnerFolderService {
     return this.obs.getObjectUrl(doc.storageKey);
   }
 
-   async getTitleDeedDocumentUrl(ownerFolderId: string) {
+  async getTitleDeedDocumentUrl(ownerFolderId: string) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
     });
@@ -1634,6 +1713,19 @@ export class OwnerFolderService {
 
     return count;
 
+  }
+
+  async getDocumentComents(docId: string)
+  {
+    return await this.prisma.actions.findMany({
+      where:{
+        rowId:docId,
+        modelName:"Document"
+      },
+      include:{
+        createdBy:true
+      }
+    });
   }
   
 }
