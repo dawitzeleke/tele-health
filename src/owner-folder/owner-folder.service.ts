@@ -1207,28 +1207,129 @@ export class OwnerFolderService {
     });
   }
 
-  async getWoredaCategoryOwnerships(params: {
-    woredaId: string;
-    categoryId: string;
-    ownerId: string;
-  }) {
+  async getWoredaCategoryOwnerships(
+    params: { woredaId: string; categoryId: string; ownerId: string },
+    userId: string,
+    permissions:string[]
+  ) {
     const { woredaId, categoryId, ownerId } = params;
-    const results = await this.prisma.ownerFolder.findMany({
-      where: {
-        woredaId,
-        documentCategoryId: categoryId,
-        ownerId,
-      },
+
+    // --------------------------------------
+    // Fetch user
+    // --------------------------------------
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include:{
+        role:{
+          include:{
+            permissions:{
+              include:{
+                permission:true
+              }
+            }
+          }
+        }
+      }
     });
 
+    if (!user) throw new NotFoundException('Invalid request!');
+
+    // --------------------------------------
+    // Fetch woreda
+    // --------------------------------------
+    const woreda = await this.prisma.woreda.findUnique({
+      where: { id: woredaId },
+    });
+
+    if (!woreda) throw new NotFoundException('Invalid request!');
+
+    // --------------------------------------
+    // Ensure subcity match
+    // --------------------------------------
+    if (user.subcityId && woreda.subcityId !== user.subcityId) {
+      throw new NotFoundException('Invalid request!');
+    }
+
+    // --------------------------------------
+    // Permissions
+    // --------------------------------------
+    const canViewAll = permissions?.includes('view-all-owner-folder') || false;
+    const canVerify  = permissions?.includes('verify-owner-folder') || false;
+    const canApprove = permissions?.includes('approve-owner-folder') || false;
+
+    // --------------------------------------
+    // Base filter
+    // --------------------------------------
+    let where: any = {
+      isDeleted: false,
+      woredaId,
+      documentCategoryId: categoryId,
+      ownerId,
+    };
+
+    // --------------------------------------
+    // Always filter by user's subcity if exists
+    // --------------------------------------
+    if (user.subcityId) {
+      where.woreda = { subcityId: user.subcityId };
+    }
+
+    // --------------------------------------
+    // If user can view all → return all matching above filters
+    // --------------------------------------
+    if (canViewAll) {
+      return this.prisma.ownerFolder.findMany({ where });
+    }
+
+    // --------------------------------------
+    // Default visibility
+    // --------------------------------------
+    where.OR = [
+      { createdById: user.id },
+      { subcityAdminId: user.id },
+      { centralAdminId: user.id },
+    ];
+
+    // --------------------------------------
+    // Subcity Admin (VERIFY)
+    // --------------------------------------
+    if (canVerify) {
+      where.OR.push({
+        AND: [
+          { subcityAdminId: null },
+          { status: 'SUBMITTED' },
+        ],
+      });
+    }
+
+    // --------------------------------------
+    // Central Admin (APPROVE)
+    // --------------------------------------
+    if (canApprove) {
+      where.OR.push({
+        AND: [
+          { centralAdminId: null },
+          { status: 'VERIFIED' },
+        ],
+      });
+    }
+
+    // --------------------------------------
+    // Fetch filtered results
+    // --------------------------------------
+    const results = await this.prisma.ownerFolder.findMany({ where });
+
+    // --------------------------------------
+    // Map statuses (rejections)
+    // --------------------------------------
     return results.map((item) => {
       let status = item.status;
 
-      if (item.status === "CREATED" && item.VerificationComment != null) {
+      if (item.status === 'CREATED' && item.VerificationComment != null) {
         status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
       }
 
-      if (item.status === "SUBMITTED" && item.ApprovalComment != null) {
+      if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
         status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
       }
 
@@ -1238,6 +1339,7 @@ export class OwnerFolderService {
       };
     });
   }
+
 
   async getOwnerFoldersAndDocuments(params: {
     ownerFolderId: string;

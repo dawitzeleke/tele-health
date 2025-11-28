@@ -36,8 +36,8 @@ export class SubcityController {
   @Get()
   @ApiOperation({ summary: 'List all subcities' })
   @Permissions('view-subcity')
-  findAll() {
-    return this.service.findAll();
+  findAll( @Req() req) {
+    return this.service.findAll(req.user.id);
   }
 
   @Get(':id')

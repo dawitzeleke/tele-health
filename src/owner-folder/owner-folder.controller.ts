@@ -355,12 +355,13 @@ export class OwnerFolderController {
     @Param('woreda_id') woredaId: string,
     @Param('category_id') categoryId: string,
     @Param('owner_id') ownerId: string,
+    @Req() req
   ) {
     return this.service.getWoredaCategoryOwnerships({
       woredaId,
       categoryId,
       ownerId,
-    });
+    },req.user.id,req.user.permissions);
   }
 
   @Get(':woreda_id/:category_id')

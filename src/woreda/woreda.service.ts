@@ -133,11 +133,30 @@ export class WoredaService {
     });
   }
 
-  async GetSubcityWoredas(id:string)
+  async GetSubcityWoredas(id:string,userId:string)
   {
+    const user=await this.prisma.user.findUnique({
+      where:{
+        id:userId
+      }
+    });
+
+    if(!user)
+    {
+       throw new NotFoundException('Invalid request!');
+    }
+
+
+    if(user.subcityId && user.subcityId != id)
+    {
+       throw new NotFoundException('Invalid request!');
+    }
+    
+
     return this.prisma.woreda.findMany({
       where: {
         subcityId: id,
+
       },
     });
   }

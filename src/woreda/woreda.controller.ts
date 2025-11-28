@@ -64,7 +64,7 @@ export class WoredaController {
   @Get('GetSubcityWoredas/:id')
   @ApiOperation({ summary: 'Get subcity woredas' })
   @Permissions('delete-woreda')
-  GetSubcityWoredas(@Param('id') id: string) {
-    return this.service.GetSubcityWoredas(id);
+  GetSubcityWoredas(@Param('id') id: string,@Req() req) {
+    return this.service.GetSubcityWoredas(id, req.user.id);
   }
 }

@@ -30,10 +30,31 @@ export class SubcityService {
     });
   }
 
-  async findAll() {
+  async findAll(userId:string) {
+
+    const user=await this.prisma.user.findUnique({
+      where:{
+        id:userId
+      }
+    });
+
+    if(!user)
+    {
+      throw new NotFoundException('Invalid request!');
+    }
+
+    if(user.subcityId)
+    {
+      return this.prisma.subcity.findMany({
+        where:{id:user.subcityId},
+        include: { woredas: true },
+      });
+    }
+    
     return this.prisma.subcity.findMany({
       include: { woredas: true },
     });
+
   }
 
   async findOne(id: string) {
