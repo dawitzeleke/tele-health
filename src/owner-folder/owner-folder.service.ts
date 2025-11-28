@@ -918,7 +918,7 @@ export class OwnerFolderService {
     });
   }
 
-  async findVisible(
+ async findVisible(
   user: { id: string; permissions: string[]; subcity_id?: string },
   query?: { page?: number; limit?: number },
 ) {
@@ -926,33 +926,28 @@ export class OwnerFolderService {
   const limit = query?.limit ?? 20;
   const skip = (page - 1) * limit;
 
-  const canViewAll = user.permissions?.includes('view-all-owner-folder') || false;
-  const canVerify  = user.permissions?.includes('verify-owner-folder') || false;
-  const canApprove = user.permissions?.includes('approve-owner-folder') || false;
+  const canViewAll  = user.permissions?.includes('view-all-owner-folder') || false;
+  const canVerify   = user.permissions?.includes('verify-owner-folder') || false;
+  const canApprove  = user.permissions?.includes('approve-owner-folder') || false;
+
+  let where: any = { isDeleted: false };
 
   // --------------------------------------
-  // BASE FILTER (default)
-  // --------------------------------------
-  let where: any = {
-    isDeleted: false,
-  };
-
-  // --------------------------------------
-  // RULE: If user has subcity_id → ALWAYS filter inside subcity
+  // RULE: Always filter within subcity if user has subcity_id
   // --------------------------------------
   if (user.subcity_id) {
     where.woreda = { subcityId: user.subcity_id };
   }
 
   // --------------------------------------
-  // RULE: If user has view-all permission → return all in that subcity
+  // RULE: If user can view all → return all (inside subcity if any)
   // --------------------------------------
   if (canViewAll) {
     return this.fetchResult(where, skip, limit, page);
   }
 
   // --------------------------------------
-  // OTHERWISE → apply normal visibility rules
+  // DEFAULT visibility
   // --------------------------------------
   where.OR = [
     { createdById: user.id },
@@ -960,18 +955,33 @@ export class OwnerFolderService {
     { centralAdminId: user.id },
   ];
 
-  // SUBCITY ADMIN (verify)
+  // --------------------------------------
+  // Subcity Admin (VERIFY)
+  // --------------------------------------
   if (canVerify) {
-    where.OR.push({ subcityAdminId: null });
+    where.OR.push({
+      AND: [
+        { subcityAdminId: null },
+        { status: 'SUBMITTED' },
+      ],
+    });
   }
 
-  // CENTRAL ADMIN (approve)
+  // --------------------------------------
+  // Central Admin (APPROVE)
+  // --------------------------------------
   if (canApprove) {
-    where.OR.push({ centralAdminId: null });
+    where.OR.push({
+      AND: [
+        { centralAdminId: null },
+        { status: 'VERIFIED' },
+      ],
+    });
   }
 
   return this.fetchResult(where, skip, limit, page);
 }
+
 
 
   private async fetchResult(
