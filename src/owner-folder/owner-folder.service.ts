@@ -919,71 +919,60 @@ export class OwnerFolderService {
   }
 
   async findVisible(
-    user: { id: string; permissions: string[]; subcity_id?: string },
-    query?: { page?: number; limit?: number },
-  ) {
-    const page = query?.page ?? 1;
-    const limit = query?.limit ?? 20;
-    const skip = (page - 1) * limit;
+  user: { id: string; permissions: string[]; subcity_id?: string },
+  query?: { page?: number; limit?: number },
+) {
+  const page = query?.page ?? 1;
+  const limit = query?.limit ?? 20;
+  const skip = (page - 1) * limit;
 
-    const canViewAll =
-      user.permissions?.includes('view-all-owner-folder') || false;
-    const canVerify =
-      user.permissions?.includes('verify-owner-folder') || false;
-    const canApprove =
-      user.permissions?.includes('approve-owner-folder') || false;
+  const canViewAll = user.permissions?.includes('view-all-owner-folder') || false;
+  const canVerify  = user.permissions?.includes('verify-owner-folder') || false;
+  const canApprove = user.permissions?.includes('approve-owner-folder') || false;
 
-    let where: any = {
-      isDeleted: false,
-      OR: [{
-        createdById:user.id
-      }],
-    };
+  // --------------------------------------
+  // BASE FILTER (default)
+  // --------------------------------------
+  let where: any = {
+    isDeleted: false,
+  };
 
-    // ---------------------------------------------------------
-    // 1. Restrict by subcity if user has subcity_id
-    // ---------------------------------------------------------
-    if (user.subcity_id) {
-      where.woreda = { subcityId: user.subcity_id };
-    }
+  // --------------------------------------
+  // RULE: If user has subcity_id → ALWAYS filter inside subcity
+  // --------------------------------------
+  if (user.subcity_id) {
+    where.woreda = { subcityId: user.subcity_id };
+  }
 
-    // ---------------------------------------------------------
-    // 2. If canViewAll → return everything except deleted
-    // ---------------------------------------------------------
-    if (canViewAll) {
-      return this.fetchResult(where, skip, limit, page);
-    }
-
-    // ---------------------------------------------------------
-    // 3. Standard visibility rules (not canViewAll)
-    // ---------------------------------------------------------
-
-    // Creator always sees their own folders
-    where.OR.push({ createdById: user.id });
-    where.OR.push({ subcityAdminId: user.id });
-    where.OR.push({ centralAdminId: user.id });
-     
-
-    // SUBCITY ADMIN (verify permission)
-    if (canVerify && user.subcity_id) {
-      where.OR.push(
-        { subcityAdminId: null },
-       
-        
-      );
-    }
-
-    // CENTRAL ADMIN (approve permission)
-    if (canApprove) {
-      where.OR.push(
-        { centralAdminId: null },
-      );
-    }
-
-   
-
+  // --------------------------------------
+  // RULE: If user has view-all permission → return all in that subcity
+  // --------------------------------------
+  if (canViewAll) {
     return this.fetchResult(where, skip, limit, page);
   }
+
+  // --------------------------------------
+  // OTHERWISE → apply normal visibility rules
+  // --------------------------------------
+  where.OR = [
+    { createdById: user.id },
+    { subcityAdminId: user.id },
+    { centralAdminId: user.id },
+  ];
+
+  // SUBCITY ADMIN (verify)
+  if (canVerify) {
+    where.OR.push({ subcityAdminId: null });
+  }
+
+  // CENTRAL ADMIN (approve)
+  if (canApprove) {
+    where.OR.push({ centralAdminId: null });
+  }
+
+  return this.fetchResult(where, skip, limit, page);
+}
+
 
   private async fetchResult(
     where: any,

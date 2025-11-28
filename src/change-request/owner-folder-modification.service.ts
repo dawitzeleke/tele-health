@@ -10,7 +10,9 @@ import { CreateDocumentDto } from 'src/owner-folder/dto/create-document.dto';
 
 @Injectable()
 export class OwnerFolderModificationService {
+
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
+
 
   async createChangeRequest(dto: CreateChangeRequestDto, userId: string, file?: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
@@ -51,6 +53,7 @@ export class OwnerFolderModificationService {
     });
 
   }
+
 
   async updateChangeRequest(id:string,dto: CreateChangeRequestDto, userId: string, file?: Express.Multer.File) {
  
@@ -111,6 +114,8 @@ export class OwnerFolderModificationService {
 
   }
 
+
+
   async deleteChangeRequest(id:string, userId: string)
   {  
     const request= await this.prisma.changeRequest.findFirst(
@@ -159,6 +164,8 @@ export class OwnerFolderModificationService {
 
 
   }
+
+
 
   async addRequestDetail(requestId: string, dto: CreateRequestDetailDto, userId: string, file?: Express.Multer.File) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true } });
@@ -235,6 +242,8 @@ export class OwnerFolderModificationService {
     return detail;
   }
 
+
+
   async deleteRequestDetail(detailId:string, userId: string)
   {
       
@@ -270,6 +279,8 @@ export class OwnerFolderModificationService {
 
 
   }
+
+
 
   async submitRequest(requestId: string, userId: string) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true,RequestDetail:true } });
@@ -308,6 +319,7 @@ export class OwnerFolderModificationService {
         });
       });
   }
+
 
 
   async verifyRequestDetail(detailId:string, userId: string)
@@ -370,9 +382,6 @@ export class OwnerFolderModificationService {
 
 
 
-
-
-  // Subcity verification of each request detail
   async verifyBySubcity(requestId: string, dto: VerifyRequestDto, userId: string) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId },include:{
       RequestDetail:true
@@ -462,6 +471,8 @@ export class OwnerFolderModificationService {
 
   }
 
+
+
   async approveByCentral(requestId: string, dto: VerifyRequestDto, userId: string) {
     const request = await this.prisma.changeRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true, RequestDetail: true }});
     if (!request) throw new NotFoundException('Invalid change request!');
@@ -497,6 +508,7 @@ export class OwnerFolderModificationService {
       return { ok: true };
     });
   }
+  
 
 
 }

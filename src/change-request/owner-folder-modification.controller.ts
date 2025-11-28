@@ -91,14 +91,14 @@ export class OwnerFolderModificationController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
+      required: ['requestType', 'ownerFolderId'],  
       properties: {
         requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         file: {
           type: 'string',
           format: 'binary',
-          nullable: true,        // <---- VERY IMPORTANT
+          nullable: true,        
         },
       },
     },
