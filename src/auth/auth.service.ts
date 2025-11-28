@@ -75,6 +75,8 @@ export class AuthService {
     refresh_token: refreshToken, // frontend stores this
     user: {
       id: user.id,
+      name:user.name,
+      subcity_id:user.subcityId,
       phone: user.phone,
       role: user.role?.name ?? null,
       permissions: userPermissions,

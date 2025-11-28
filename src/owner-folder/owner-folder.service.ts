@@ -1266,71 +1266,63 @@ export class OwnerFolderService {
     // --------------------------------------
     // If user can view all → return all matching above filters
     // --------------------------------------
+    let results:any;
+
     if (canViewAll) {
-       const results= await this.prisma.ownerFolder.findMany({ where });
-       return results.map((item) => {
-        let status = item.status;
-
-        if (item.status === 'CREATED' && item.VerificationComment != null) {
-          status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
-        }
-
-        if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
-          status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
-        }
-
-        return {
-          ...item,
-          status,
-        };
-        
-      });
+        results= await this.prisma.ownerFolder.findMany({ where });
+       
     }
+    else{
 
-    // --------------------------------------
-    // Default visibility
-    // --------------------------------------
-    where.OR = [
-      { createdById: user.id },
-      { subcityAdminId: user.id },
-      { centralAdminId: user.id },
-    ];
+      // --------------------------------------
+      // Default visibility
+      // --------------------------------------
+      where.OR = [
+        { createdById: user.id },
+        { subcityAdminId: user.id },
+        { centralAdminId: user.id },
+      ];
 
-    // --------------------------------------
-    // Subcity Admin (VERIFY)
-    // --------------------------------------
-    if (canVerify) {
-      where.OR.push({
-        AND: [
-          { subcityAdminId: null },
-          { status: 'SUBMITTED' },
-        ],
-      });
+      // --------------------------------------
+      // Subcity Admin (VERIFY)
+      // --------------------------------------
+      if (canVerify) {
+        where.OR.push({
+          AND: [
+            { subcityAdminId: null },
+            { status: 'SUBMITTED' },
+          ],
+        });
+      }
+
+      // --------------------------------------
+      // Central Admin (APPROVE)
+      // --------------------------------------
+
+      if (canApprove) {
+        where.OR.push({
+          AND: [
+            { centralAdminId: null },
+            { status: 'VERIFIED' },
+          ],
+        });
+      }
+
+      // --------------------------------------
+      // Fetch filtered results
+      // --------------------------------------
+      results = await this.prisma.ownerFolder.findMany({ where });
     }
-
-    // --------------------------------------
-    // Central Admin (APPROVE)
-    // --------------------------------------
-
-    if (canApprove) {
-      where.OR.push({
-        AND: [
-          { centralAdminId: null },
-          { status: 'VERIFIED' },
-        ],
-      });
-    }
-
-    // --------------------------------------
-    // Fetch filtered results
-    // --------------------------------------
-    const results = await this.prisma.ownerFolder.findMany({ where });
 
     // --------------------------------------
     // Map statuses (rejections)
     // --------------------------------------
     return results.map((item) => {
       let status = item.status;
+      const canSubmit= status=='CREATED' && item.requestedById==userId;
+      const canVerify= status=='SUBMITTED' && item.subcityAdminId==userId;
+      const canApprove= status=='VERIFIED' && item.centralAdminId==userId;
+
 
       if (item.status === 'CREATED' && item.VerificationComment != null) {
         status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
@@ -1340,11 +1332,16 @@ export class OwnerFolderService {
         status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
       }
 
+
       return {
         ...item,
         status,
+        canSubmit,
+        canVerify,
+        canApprove
       };
     });
+
   }
 
 
