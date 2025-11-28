@@ -334,7 +334,7 @@ export class OwnerFolderController {
   ) {
     const q = { page: Number(page), limit: Number(limit) };
     return this.service.findVisible(
-      { id: req.user.id, permissions: req.user.permissions },
+      { id: req.user.id, permissions: req.user.permissions,subcity_id:req.user.subcity_id },
       q,
     );
   }
