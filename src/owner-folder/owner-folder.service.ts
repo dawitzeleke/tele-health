@@ -1218,18 +1218,7 @@ export class OwnerFolderService {
     // Fetch user
     // --------------------------------------
     const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include:{
-        role:{
-          include:{
-            permissions:{
-              include:{
-                permission:true
-              }
-            }
-          }
-        }
-      }
+      where: { id: userId }
     });
 
     if (!user) throw new NotFoundException('Invalid request!');
@@ -1278,7 +1267,24 @@ export class OwnerFolderService {
     // If user can view all → return all matching above filters
     // --------------------------------------
     if (canViewAll) {
-      return this.prisma.ownerFolder.findMany({ where });
+       const results= await this.prisma.ownerFolder.findMany({ where });
+       return results.map((item) => {
+        let status = item.status;
+
+        if (item.status === 'CREATED' && item.VerificationComment != null) {
+          status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
+        }
+
+        if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
+          status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
+        }
+
+        return {
+          ...item,
+          status,
+        };
+        
+      });
     }
 
     // --------------------------------------
@@ -1305,6 +1311,7 @@ export class OwnerFolderService {
     // --------------------------------------
     // Central Admin (APPROVE)
     // --------------------------------------
+
     if (canApprove) {
       where.OR.push({
         AND: [
