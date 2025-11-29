@@ -1364,7 +1364,7 @@ export class OwnerFolderService {
       const actions=await this.prisma.actions.findMany({
         where:{
           modelName:"OwnerFolder",
-          rowId:item
+          rowId:item.id
         }
       });
 
