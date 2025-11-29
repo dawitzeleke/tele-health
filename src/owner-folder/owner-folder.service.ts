@@ -923,6 +923,18 @@ export class OwnerFolderService {
   query?: { page?: number; limit?: number },
   ) 
   {
+
+    const thisUser=await this.prisma.user.findUnique({
+      where:{
+        id:user.id
+      }
+    });
+
+    if(!thisUser)
+    {
+       throw new BadRequestException("Invalid attempt!");
+    }
+
     const page = query?.page ?? 1;
     const limit = query?.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -939,13 +951,13 @@ export class OwnerFolderService {
     // --------------------------------------
 
     if (user.subcity_id) {
-      where.woreda = { subcityId: user.subcity_id };
+      where.woreda = { subcityId: thisUser.subcityId };
     }
 
     // --------------------------------------
     // RULE: If user can view all → return all (inside subcity if any)
     // --------------------------------------
-    
+
     if (canViewAll) {
       return this.fetchResult(where, skip, limit, page);
     }
@@ -1214,6 +1226,18 @@ export class OwnerFolderService {
     userId: string,
     permissions:string[]
   ) {
+
+    const thisUser=await this.prisma.user.findUnique({
+      where:{
+        id:userId
+      }
+    });
+
+    if(!thisUser)
+    {
+       throw new BadRequestException("Invalid attempt!");
+    }
+
     const { woredaId, categoryId, ownerId } = params;
 
     // --------------------------------------
@@ -1263,7 +1287,7 @@ export class OwnerFolderService {
     // Always filter by user's subcity if exists
     // --------------------------------------
     if (user.subcityId) {
-      where.woreda = { subcityId: user.subcityId };
+      where.woreda = { subcityId: thisUser.subcityId };
     }
 
     // --------------------------------------
@@ -1284,6 +1308,7 @@ export class OwnerFolderService {
         { createdById: user.id },
         { subcityAdminId: user.id },
         { centralAdminId: user.id },
+        { status: OwnerFolderStatus.APPROVED },
       ];
 
       // --------------------------------------

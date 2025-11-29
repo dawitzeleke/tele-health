@@ -329,6 +329,7 @@ model Folder {
 model Document {
   id                   String            @id @default(uuid())
   name                 String
+  mimeType             String?
   ownerFolderId        String
   ownerFolder          OwnerFolder       @relation(fields: [ownerFolderId], references: [id])
   folderId             String?
