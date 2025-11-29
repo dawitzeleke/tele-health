@@ -1346,7 +1346,7 @@ export class OwnerFolderService {
     // --------------------------------------
     // Map statuses (rejections)
     // --------------------------------------
-    return results.map((item) => {
+    return results.map(async (item) => {
       let status = item.status;
       const canSubmit= status=='CREATED' && item.requestedById==userId;
       const canVerify= status=='SUBMITTED' && item.subcityAdminId==userId;
@@ -1361,13 +1361,21 @@ export class OwnerFolderService {
         status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
       }
 
+      const actions=await this.prisma.actions.findMany({
+        where:{
+          modelName:"OwnerFolder",
+          rowId:item
+        }
+      });
+
 
       return {
         ...item,
         status,
         canSubmit,
         canVerify,
-        canApprove
+        canApprove,
+        actions
       };
     });
 
