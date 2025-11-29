@@ -1346,38 +1346,49 @@ export class OwnerFolderService {
     // --------------------------------------
     // Map statuses (rejections)
     // --------------------------------------
-    return results.map(async (item) => {
-      let status = item.status;
-      const canSubmit= status=='CREATED' && item.requestedById==userId;
-      const canVerify= status=='SUBMITTED' && item.subcityAdminId==userId;
-      const canApprove= status=='VERIFIED' && item.centralAdminId==userId;
 
+// fetch all actions for the returned folders in ONE query
+  const actions = await this.prisma.actions.findMany({
+    where: {
+      modelName: "OwnerFolder",
+      rowId: { in: results.map(x => x.id) }
+    }
+  });
 
-      if (item.status === 'CREATED' && item.VerificationComment != null) {
-        status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
-      }
+  // group actions by rowId
+  const groupedActions = results.reduce((acc, folder) => {
+    acc[folder.id] = [];
+    return acc;
+  }, {});
 
-      if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
-        status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
-      }
+  for (const act of actions) {
+    groupedActions[act.rowId].push(act);
+  }
 
-      const actions=await this.prisma.actions.findMany({
-        where:{
-          modelName:"OwnerFolder",
-          rowId:item.id
-        }
-      });
+  return results.map((item) => {
+    let status = item.status;
 
+    const canSubmit  = status === 'CREATED'   && item.requestedById === userId;
+    const canVerify  = status === 'SUBMITTED' && item.subcityAdminId === userId;
+    const canApprove = status === 'VERIFIED'  && item.centralAdminId === userId;
 
-      return {
-        ...item,
-        status,
-        canSubmit,
-        canVerify,
-        canApprove,
-        actions
-      };
-    });
+    if (item.status === 'CREATED' && item.VerificationComment != null) {
+      status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
+    }
+
+    if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
+      status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
+    }
+
+    return {
+      ...item,
+      status,
+      canSubmit,
+      canVerify,
+      canApprove,
+      actions: groupedActions[item.id] ?? []
+    };
+  });
 
   }
 
