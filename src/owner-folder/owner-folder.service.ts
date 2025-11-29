@@ -950,7 +950,7 @@ export class OwnerFolderService {
     // RULE: Always filter within subcity if user has subcity_id
     // --------------------------------------
 
-    if (user.subcity_id) {
+    if (thisUser.subcityId) {
       where.woreda = { subcityId: thisUser.subcityId };
     }
 
@@ -1286,7 +1286,7 @@ export class OwnerFolderService {
     // --------------------------------------
     // Always filter by user's subcity if exists
     // --------------------------------------
-    if (user.subcityId) {
+    if (thisUser.subcityId) {
       where.woreda = { subcityId: thisUser.subcityId };
     }
 
