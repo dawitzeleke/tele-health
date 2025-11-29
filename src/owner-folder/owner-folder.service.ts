@@ -918,71 +918,73 @@ export class OwnerFolderService {
     });
   }
 
- async findVisible(
+  async findVisible(
   user: { id: string; permissions: string[]; subcity_id?: string },
   query?: { page?: number; limit?: number },
-) {
-  const page = query?.page ?? 1;
-  const limit = query?.limit ?? 20;
-  const skip = (page - 1) * limit;
+  ) 
+  {
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const skip = (page - 1) * limit;
 
-  const canViewAll  = user.permissions?.includes('view-all-owner-folder') || false;
-  const canVerify   = user.permissions?.includes('verify-owner-folder') || false;
-  const canApprove  = user.permissions?.includes('approve-owner-folder') || false;
+    //const canViewAll  = user.permissions?.includes('view-all-owner-folder') || false;
+    const canViewAll  = false;
+    const canVerify   = user.permissions?.includes('verify-owner-folder') || false;
+    const canApprove  = user.permissions?.includes('approve-owner-folder') || false;
 
-  let where: any = { isDeleted: false };
+    let where: any = { isDeleted: false };
 
-  // --------------------------------------
-  // RULE: Always filter within subcity if user has subcity_id
-  // --------------------------------------
-  if (user.subcity_id) {
-    where.woreda = { subcityId: user.subcity_id };
-  }
+    // --------------------------------------
+    // RULE: Always filter within subcity if user has subcity_id
+    // --------------------------------------
 
-  // --------------------------------------
-  // RULE: If user can view all → return all (inside subcity if any)
-  // --------------------------------------
-  if (canViewAll) {
+    if (user.subcity_id) {
+      where.woreda = { subcityId: user.subcity_id };
+    }
+
+    // --------------------------------------
+    // RULE: If user can view all → return all (inside subcity if any)
+    // --------------------------------------
+    
+    if (canViewAll) {
+      return this.fetchResult(where, skip, limit, page);
+    }
+
+    // --------------------------------------
+    // DEFAULT visibility
+    // --------------------------------------
+    where.OR = [
+      { createdById: user.id },
+      { subcityAdminId: user.id },
+      { centralAdminId: user.id },
+    ];
+
+    // --------------------------------------
+    // Subcity Admin (VERIFY)
+    // --------------------------------------
+    if (canVerify) {
+      where.OR.push({
+        AND: [
+          { subcityAdminId: null },
+          { status: 'SUBMITTED' },
+        ],
+      });
+    }
+
+    // --------------------------------------
+    // Central Admin (APPROVE)
+    // --------------------------------------
+    if (canApprove) {
+      where.OR.push({
+        AND: [
+          { centralAdminId: null },
+          { status: 'VERIFIED' },
+        ],
+      });
+    }
+
     return this.fetchResult(where, skip, limit, page);
   }
-
-  // --------------------------------------
-  // DEFAULT visibility
-  // --------------------------------------
-  where.OR = [
-    { createdById: user.id },
-    { subcityAdminId: user.id },
-    { centralAdminId: user.id },
-  ];
-
-  // --------------------------------------
-  // Subcity Admin (VERIFY)
-  // --------------------------------------
-  if (canVerify) {
-    where.OR.push({
-      AND: [
-        { subcityAdminId: null },
-        { status: 'SUBMITTED' },
-      ],
-    });
-  }
-
-  // --------------------------------------
-  // Central Admin (APPROVE)
-  // --------------------------------------
-  if (canApprove) {
-    where.OR.push({
-      AND: [
-        { centralAdminId: null },
-        { status: 'VERIFIED' },
-      ],
-    });
-  }
-
-  return this.fetchResult(where, skip, limit, page);
-}
-
-
 
   private async fetchResult(
     where: any,
@@ -1242,7 +1244,8 @@ export class OwnerFolderService {
     // --------------------------------------
     // Permissions
     // --------------------------------------
-    const canViewAll = permissions?.includes('view-all-owner-folder') || false;
+    //const canViewAll = permissions?.includes('view-all-owner-folder') || false;
+    const canViewAll=false;
     const canVerify  = permissions?.includes('verify-owner-folder') || false;
     const canApprove = permissions?.includes('approve-owner-folder') || false;
 
@@ -1286,6 +1289,7 @@ export class OwnerFolderService {
       // --------------------------------------
       // Subcity Admin (VERIFY)
       // --------------------------------------
+
       if (canVerify) {
         where.OR.push({
           AND: [
@@ -1343,7 +1347,6 @@ export class OwnerFolderService {
     });
 
   }
-
 
   async getOwnerFoldersAndDocuments(params: {
     ownerFolderId: string;
