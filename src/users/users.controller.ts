@@ -71,4 +71,7 @@ export class UsersController {
   assignRole(@Param('id') id: string, @Body() assignRoleDto: AssignRoleDto) {
     return this.usersService.assignRole(id, assignRoleDto.roleId);
   }
+
+  
+
 }

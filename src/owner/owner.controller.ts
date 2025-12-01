@@ -7,6 +7,8 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
 import { Permissions } from 'src/auth/permissions.decorator';
+import { OwnerIdType } from '@prisma/client';
+import { ValidateOwnerId } from './dto/validateOwnerId.dto';
 
 @ApiTags('Owner')
 @ApiBearerAuth('JWT')
@@ -49,5 +51,12 @@ export class OwnerController {
   @Permissions('delete-owner')
   delete(@Param('id') id: string) {
     return this.service.delete(id);
+  }
+
+  @ApiOperation({ summary: 'Assign a role to user' })
+  @Permissions('create-owner')
+  @Get('/validateOwnerId')
+  validateOwnerId(@Body() ValidateOwnerId: ValidateOwnerId) {
+    return this.service.getOwnerDetailByIdType(ValidateOwnerId);
   }
 }

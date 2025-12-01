@@ -1352,6 +1352,9 @@ export class OwnerFolderService {
     where: {
       modelName: "OwnerFolder",
       rowId: { in: results.map(x => x.id) }
+    },
+    include:{
+      createdBy:true
     }
   });
 
@@ -1428,6 +1431,9 @@ export class OwnerFolderService {
         modelName: "Document",
         rowId: { in: docIds },
       },
+      include:{
+        createdBy:true
+      }
     });
 
     // ----------------------------------------------------------
@@ -1486,6 +1492,9 @@ export class OwnerFolderService {
         modelName: "Document",
         rowId: { in: docIds },
       },
+      include:{
+        createdBy:true
+      }
     });
 
     // ----------------------------------------------------------
