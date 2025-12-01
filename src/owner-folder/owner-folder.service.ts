@@ -1396,44 +1396,124 @@ export class OwnerFolderService {
     ownerFolderId: string;
     parentId?: string;
   }) {
-    const { ownerFolderId, parentId } = params;
+    const { ownerFolderId } = params;
+
+    // ----------------------------------------------------------
+    // Fetch folders + files
+    // ----------------------------------------------------------
+    const folders = await this.prisma.folder.findMany({
+      where: {
+        ownerFolderId,
+        parentId: null,
+      },
+      include: {
+        children: true,
+      },
+    });
+
+    const files = await this.prisma.document.findMany({
+      where: {
+        ownerFolderId,
+        folderId: null,
+      },
+    });
+
+    // ----------------------------------------------------------
+    // Fetch ACTIONS for these documents in ONE QUERY
+    // ----------------------------------------------------------
+    const docIds = files.map((f) => f.id);
+
+    const actions = await this.prisma.actions.findMany({
+      where: {
+        modelName: "Document",
+        rowId: { in: docIds },
+      },
+    });
+
+    // ----------------------------------------------------------
+    // Group actions by documentId
+    // ----------------------------------------------------------
+    const grouped = docIds.reduce((acc, id) => {
+      acc[id] = [];
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    for (const act of actions) {
+      grouped[act.rowId].push(act);
+    }
+
+    // ----------------------------------------------------------
+    // Attach actions to files
+    // ----------------------------------------------------------
+    const finalFiles = files.map((file) => ({
+      ...file,
+      actions: grouped[file.id] ?? [],
+    }));
 
     return {
-      folders: await this.prisma.folder.findMany({
-        where: {
-          ownerFolderId,
-          parentId: null,
-        },
-        include: {
-          children: true,
-        },
-      }),
-      files: await this.prisma.document.findMany({
-        where: {
-          ownerFolderId,
-          folderId: null,
-        },
-      }),
+      folders,
+      files: finalFiles,
     };
   }
+
 
   async getFolderFoldersAndDocuments(folderId: string) {
+    // ----------------------------------------------------------
+    // Fetch subfolders + documents
+    // ----------------------------------------------------------
+    const folders = await this.prisma.folder.findMany({
+      where: {
+        parentId: folderId,
+      },
+      include: {
+        children: true,
+      },
+    });
+
+    const files = await this.prisma.document.findMany({
+      where: {
+        folderId,
+      },
+    });
+
+    // ----------------------------------------------------------
+    // Fetch actions for these documents
+    // ----------------------------------------------------------
+    const docIds = files.map((f) => f.id);
+
+    const actions = await this.prisma.actions.findMany({
+      where: {
+        modelName: "Document",
+        rowId: { in: docIds },
+      },
+    });
+
+    // ----------------------------------------------------------
+    // Group actions by rowId (documentId)
+    // ----------------------------------------------------------
+    const grouped = docIds.reduce((acc, id) => {
+      acc[id] = [];
+      return acc;
+    }, {} as Record<string, any[]>);
+
+    for (const act of actions) {
+      grouped[act.rowId].push(act);
+    }
+
+    // ----------------------------------------------------------
+    // Attach actions to files
+    // ----------------------------------------------------------
+    const finalFiles = files.map((file) => ({
+      ...file,
+      actions: grouped[file.id] ?? [],
+    }));
+
     return {
-      folders: await this.prisma.folder.findMany({
-        where: {
-          parentId: folderId,
-        },
-        include: {
-          children: true,
-        },
-      }),
-      files: await this.prisma.document.findMany({
-        where: {
-          folderId: folderId,
-        },
-      }),
+      folders,
+      files: finalFiles,
     };
   }
+
 
   async getOwnerVerificationApprovalTask(userId: string) {
     const user = await this.prisma.user.findFirst({
