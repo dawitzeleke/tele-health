@@ -1971,5 +1971,20 @@ export class OwnerFolderService {
       }
     });
   }
+
+  async GetTitleDeedUrl(ownerFolderId: string) {
+    const ownerFolder = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+    });
+
+    if (!ownerFolder) throw new NotFoundException('Document not found');
+
+    if(!ownerFolder.titleDeedFile)
+    {
+      throw new NotFoundException('Title deed not found for this ownership!');
+    }
+
+    return this.obs.getObjectUrl(ownerFolder.titleDeedFile);
+  }
   
 }

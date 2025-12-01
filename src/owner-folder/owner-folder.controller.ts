@@ -415,4 +415,19 @@ export class OwnerFolderController {
   getDocumentComents(@Param('id') id: string, @Req() req: any) {
     return this.service.getDocumentComents(id);
   }
+
+  @Get(':id/get-title-deed-url')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get real title deed file URL!' })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    required: true,
+    description: 'Owner folder ID',
+  })
+  GetTitleDeedUrl(@Param('id') id: string) {
+    return this.service.GetTitleDeedUrl(id);
+  }
+
+
 }
