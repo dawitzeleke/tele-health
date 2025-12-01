@@ -147,6 +147,20 @@ export class OwnerFolderController {
     return this.service.deleteFolder(id, req.user.id);
   }
 
+   @Get('titleDeed/:id/get-title-deed-url')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get real title deed file URL!' })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    required: true,
+    description: 'Owner folder ID',
+  })
+  GetTitleDeedUrl(@Param('id') id: string) {
+    return this.service.GetTitleDeedUrl(id);
+  }
+
+
   @Post(':id/documents')
   @Permissions('add_document')
   @ApiOperation({ summary: 'Upload and add a document (only when CREATED)' })
@@ -245,6 +259,8 @@ export class OwnerFolderController {
     return this.service.getDocumentUrl(id);
   }
 
+
+ 
   @Get(':id/get-titleTeed-url')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get real title deed document file URL!' })
@@ -416,18 +432,7 @@ export class OwnerFolderController {
     return this.service.getDocumentComents(id);
   }
 
-  @Get(':id/get-title-deed-url')
-  @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get real title deed file URL!' })
-  @ApiParam({
-    name: 'id',
-    type: String,
-    required: true,
-    description: 'Owner folder ID',
-  })
-  GetTitleDeedUrl(@Param('id') id: string) {
-    return this.service.GetTitleDeedUrl(id);
-  }
+
 
 
 }

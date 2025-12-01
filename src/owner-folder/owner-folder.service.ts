@@ -1977,7 +1977,7 @@ export class OwnerFolderService {
       where: { id: ownerFolderId },
     });
 
-    if (!ownerFolder) throw new NotFoundException('Document not found');
+    if (!ownerFolder) throw new NotFoundException('Owner folder not found');
 
     if(!ownerFolder.titleDeedFile)
     {
