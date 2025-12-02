@@ -1,8 +1,8 @@
-import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete, UploadedFiles } from '@nestjs/common';
+import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete, UploadedFiles, Query, HttpStatus, HttpException } from '@nestjs/common';
 import { TransferService } from './transfer-request.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
 import { VerifyRequestDto } from './dto/verify-transfer-request.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
@@ -18,7 +18,7 @@ export class tranferController {
 
   @Post()
   @Permissions('create-change-request')
-  @ApiOperation({ summary: 'Create OwnerFolder change request' })
+  @ApiOperation({ summary: 'Create title deed transferring  request' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileFieldsInterceptor([
@@ -124,5 +124,44 @@ export class tranferController {
   approveCentral(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
     return this.service.approveByCentral(requestId, dto, req.user.id);
   }
+
+  @Get()
+  @ApiBearerAuth('JWT') // <-- method-level for Swagger
+  @Permissions('view-transfer-request')
+  @ApiOperation({ summary: 'List visible transfer requests (pagination via query)' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  async listTransferRequests(
+    @Req() req: any,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '20',
+  ) {
+    // DEBUG: log user info to ensure JWT and permissions are working
+    console.log('Authenticated User:', req.user);
+
+    // Ensure req.user exists
+    if (!req.user) {
+      throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+    }
+
+    // Parse pagination params
+    const pageNumber = Number(page) || 1;
+    const limitNumber = Number(limit) || 20;
+
+    // Build query object
+    const query = { page: pageNumber, limit: limitNumber };
+
+    // Call service
+    return this.service.findVisible(
+      {
+        id: req.user.id,
+        permissions: req.user.permissions,
+        subcity_id: req.user.subcity_id,
+      },
+      query,
+    );
+  }
+
+
 
 }

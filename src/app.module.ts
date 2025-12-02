@@ -27,8 +27,9 @@ import { TransferModule } from './transfer-request/transfer-request.module';
     DocumentCategoryModule,
     OwnerModule,
     OwnerFolderModule,
-    OwnerFolderModificationModule,
-    TransferModule
+    TransferModule,
+    OwnerFolderModificationModule
+    
   ],
   controllers: [AppController],
   providers: [AppService,

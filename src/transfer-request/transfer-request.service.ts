@@ -62,7 +62,7 @@ export class TransferService {
 
 
 
-     const checkNewTitleDeedEXistInOwnerFolder=await this.prisma.ownerFolder.findFirst({
+    const checkNewTitleDeedEXistInOwnerFolder=await this.prisma.ownerFolder.findFirst({
       where:{
         titleDeedNum:dto.newTitleDeedNum
       }
@@ -365,6 +365,133 @@ export class TransferService {
 
     });
   }
+
+
+  async findVisible(
+    user: { id: string; permissions: string[]; subcity_id?: string },
+    query?: { page?: number; limit?: number },
+  ) {
+    const thisUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+    });
+
+    if (!thisUser) {
+      throw new BadRequestException('Invalid attempt!');
+    }
+
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const canViewAll = false; // adjust if you have view-all permission
+    const canVerify = user.permissions?.includes('verify-transfer-request') || false;
+    const canApprove = user.permissions?.includes('approve-transfer-request') || false;
+
+    let where: any = {};
+
+    // --------------------------------------
+    // RULE: Always filter within subcity if user has subcity_id
+    // --------------------------------------
+    if (thisUser.subcityId) {
+      where.ownerFolder = { woreda: { subcityId: thisUser.subcityId } };
+    }
+
+    // --------------------------------------
+    // RULE: If user can view all → return all (inside subcity if any)
+    // --------------------------------------
+    if (canViewAll) {
+      return this.fetchResult(where, skip, limit, page);
+    }
+
+    // --------------------------------------
+    // DEFAULT visibility
+    // --------------------------------------
+    where.OR = [
+      { requestedById: user.id },
+      { subcityAdminId: user.id },
+      { centralAdminId: user.id },
+    ];
+
+    // --------------------------------------
+    // Subcity Admin (VERIFY)
+    // --------------------------------------
+    if (canVerify) {
+      where.OR.push({
+        AND: [
+          { subcityAdminId: null },
+          { status: 'SUBMITTED' },
+        ],
+      });
+    }
+
+    // --------------------------------------
+    // Central Admin (APPROVE)
+    // --------------------------------------
+    if (canApprove) {
+      where.OR.push({
+        AND: [
+          { centralAdminId: null },
+          { status: 'APPROVED_SUBCITY' },
+        ],
+      });
+    }
+
+    return this.fetchResult(where, skip, limit, page);
+  }
+
+  private async fetchResult(
+    where: any,
+    skip: number,
+    limit: number,
+    page: number,
+  ) {
+    const [items, total] = await Promise.all([
+      this.prisma.transferRequest.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          ownerFolder: { include: { woreda: { include: { subcity: true } }, owner: true } },
+          document: true,
+        },
+      }),
+      this.prisma.transferRequest.count({ where }),
+    ]);
+
+    const flatItems = items.map((item) => ({
+      transferRequestId: item.id,
+      ownerFolderId: item.ownerFolderId,
+      ownerName: item.ownerFolder.owner?.name ?? null,
+      titleDeedNum: item.ownerFolder.titleDeedNum,
+      transferTo: item.transferTo,
+      transferType: item.transferType,
+      newTitleDeedNum: item.newTitleDeedNum,
+      attachmentUrl: item.attachmentUrl,
+      status: item.status,
+      subcityAdminId: item.subcityAdminId,
+      centralAdminId: item.centralAdminId,
+      subcityId: item.ownerFolder.woreda.subcityId,
+      subcityName: item.ownerFolder.woreda.subcity?.name ?? null,
+      woredaId: item.ownerFolder.woredaId,
+      woredaName: item.ownerFolder.woreda?.name ?? null,
+      documentId: item.documentId,
+      documentName: item.document?.name ?? null,
+      reviewComment: item.reviewComment,
+      approveComment: item.approveComment,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
+
+    return {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      items: flatItems,
+    };
+  }
+
 
 
 }
