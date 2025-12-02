@@ -27,7 +27,6 @@ export class OwnerController {
 
   @Get()
   @ApiOperation({ summary: 'Get owners (search + pagination)' })
-  @Permissions('view-owner')
   findAll(@Query() query: SearchOwnerDto) {
     return this.service.findAll(query);
   }

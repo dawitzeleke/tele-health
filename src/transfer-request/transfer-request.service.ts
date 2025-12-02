@@ -1,20 +1,27 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { VerifyRequestDto } from './dto/verify-transfer-request.dto';
-import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus } from '@prisma/client';
+import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, CategoryType } from '@prisma/client';
 import { ObsService } from 'src/obs/obs.service';
 import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
+import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
 
 @Injectable()
 export class TransferService {
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
   async createTransferRequest(dto: CreateTranferRequestDto, userId: string, newTitleDeed?: Express.Multer.File, file?: Express.Multer.File) {
-    const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
-    if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
-    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests');
+    const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId },include:{
+       documentCategory:true
+    } });
 
+    if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
+    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests!');
+
+    if (ownerFolder.documentCategory.categoryType == CategoryType.UNLEGALIZED) throw new BadRequestException('Transfering is not allowed for unlegalized ownership!');
+
+    
     const otherRequest= await this.prisma.transferRequest.findFirst(
       {
         where:{
@@ -53,6 +60,31 @@ export class TransferService {
       throw new BadRequestException('Invalid owner selected!');
     }
 
+
+
+     const checkNewTitleDeedEXistInOwnerFolder=await this.prisma.ownerFolder.findFirst({
+      where:{
+        titleDeedNum:dto.newTitleDeedNum
+      }
+    });
+
+    if(checkNewTitleDeedEXistInOwnerFolder)
+    {
+      throw new BadRequestException('This new title deed number is already taken for other ownership!');
+    }
+
+    const checkNewTitleDeedEXistInTransfer=await this.prisma.transferRequest.findFirst({
+      where:{
+        newTitleDeedNum:dto.newTitleDeedNum
+      }
+    });
+
+    if(!checkNewTitleDeedEXistInTransfer)
+    {
+      throw new BadRequestException('This new title deed number is already taken for other transfer request!');
+    }
+
+
     let key='';
 
     if(file)
@@ -69,7 +101,7 @@ export class TransferService {
     await this.obs.uploadObject(newTitleDeed.buffer, titleDeedKey, newTitleDeed.mimetype);
 
 
-
+   
     return await this.prisma.transferRequest.create({
       data: {
         requestedById: userId,
@@ -85,66 +117,122 @@ export class TransferService {
 
   }
 
-  async updateTransferRequest(id:string,dto: CreateTranferRequestDto, userId: string, file?: Express.Multer.File) {
- 
-    const request= await this.prisma.transferRequest.findFirst(
-      {
-        where:{
-          id:id
-        },
-        include:{
-          ownerFolder:true
-        }
-      }
-    );
+  async updateTransferRequest(
+    id: string,
+    dto: UpdateTranferRequestDto,
+    userId: string,
+    titleDeed?: Express.Multer.File,
+    file?: Express.Multer.File,
+  ) {
+    const request = await this.prisma.transferRequest.findUnique({
+      where: { id },
+    });
 
-    if(!request)
-    {
-      throw new BadRequestException('Invalid change request to update!');
+    if (!request) {
+      throw new NotFoundException('Transfer request not found!');
     }
 
-    if(request.status != RequestStatus.CREATED)
-    {
-      throw new BadRequestException('This request is already submitted for verification and approval!');
+    // Only CREATED can be updated
+    if (request.status !== RequestStatus.CREATED) {
+      throw new BadRequestException(
+        'Only requests in CREATED status can be updated.'
+      );
     }
+
+
 
     if(request.requestedById != userId)
     {
-      throw new BadRequestException('This request is not created by you!');
+      throw new BadRequestException(
+        'You can update only request you created by your self!'
+      );
     }
 
-    let key='';
+    // Validate owner folder
+    const ownerFolder = await this.prisma.ownerFolder.findUnique({
+      where: { id: request.ownerFolderId },
+    });
 
-    if(file)
-    {
-      key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
-      await this.obs.uploadObject(file.buffer, key, file.mimetype);
-    }    
-
-  
-
-    if(request.attachmentUrl)
-    {
-      await this.obs.deleteObject(request.attachmentUrl);
+    if (!ownerFolder) {
+      throw new NotFoundException('Owner folder not found!');
     }
 
-
-    if(request.ownerFolder.ownerId == dto.transferTo)
-    {
-      throw new BadRequestException('You can not transfer to this owner it self!');
+    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) {
+      throw new BadRequestException(
+        'Only approved owner folders can have change requests.'
+      );
     }
 
+    // Cannot transfer to itself
+    if (ownerFolder.ownerId === dto.transferTo) {
+      throw new BadRequestException('You cannot transfer to the same owner!');
+    }
 
-    return await this.prisma.transferRequest.update({
-      where:{
-        id:id
-      },
-      data: {
-        description: dto.description,
-        attachmentUrl:key==''? key:null,
+    // Validate transferTo owner exists
+    const transferTo = await this.prisma.owner.findUnique({
+      where: { id: dto.transferTo },
+    });
+
+    if (!transferTo) {
+      throw new BadRequestException('Invalid owner selected!');
+    }
+
+    // Check title deed duplication in owner folders
+    const checkNewTitleDeedInOwnerFolder = await this.prisma.ownerFolder.findFirst({
+      where: {
+        titleDeedNum: dto.newTitleDeedNum,
+        NOT: { id: ownerFolder.id }, // exclude same folder
       },
     });
 
+    if (checkNewTitleDeedInOwnerFolder) {
+      throw new BadRequestException(
+        'This new title deed number is already used by another ownership!'
+      );
+    }
+
+    // Check title deed duplication in transfer requests
+    const checkNewTitleDeedInTransfer = await this.prisma.transferRequest.findFirst({
+      where: {
+        newTitleDeedNum: dto.newTitleDeedNum,
+        NOT: { id }, // exclude itself
+      },
+    });
+
+    if (checkNewTitleDeedInTransfer) {
+      throw new BadRequestException(
+        'This new title deed number is already taken for another transfer request!'
+      );
+    }
+
+    // Upload small file attachment (optional)
+    let attachmentKey = request.attachmentUrl;
+
+    if (file) {
+      attachmentKey = `owner-folders/${request.ownerFolderId}/${Date.now()}-${file.originalname}`;
+      await this.obs.uploadObject(file.buffer, attachmentKey, file.mimetype);
+    }
+
+    // Upload NEW TITLE DEED (optional)
+    let newTitleDeedKey = request.newTitleDeedFile;
+
+    if (titleDeed) {
+      newTitleDeedKey = `owner-folders/${request.ownerFolderId}/${Date.now()}-${titleDeed.originalname}`;
+      await this.obs.uploadObject(titleDeed.buffer, newTitleDeedKey, titleDeed.mimetype);
+    }
+
+    // Final update action
+    return await this.prisma.transferRequest.update({
+      where: { id },
+      data: {
+        transferType: dto.transferType,
+        transferTo: dto.transferTo,
+        newTitleDeedNum: dto.newTitleDeedNum,
+        newTitleDeedFile: newTitleDeedKey,
+        description: dto.description,
+        attachmentUrl: attachmentKey,
+      },
+    });
   }
 
   async deleteTransferRequest(id:string, userId: string)
@@ -164,7 +252,7 @@ export class TransferService {
 
     if(request.status != RequestStatus.CREATED)
     {
-      throw new BadRequestException('This request is already submitted for verification and approval!');
+      throw new BadRequestException('This request is already submitted for verification!');
     }
 
 
@@ -178,6 +266,12 @@ export class TransferService {
     {
       await this.obs.deleteObject(request.attachmentUrl);
     }
+
+    if(request.newTitleDeedFile)
+    {
+      await this.obs.deleteObject(request.newTitleDeedFile);
+    }
+
 
     return await this.prisma.transferRequest.delete({
       where:{
@@ -198,9 +292,6 @@ export class TransferService {
     // Ensure OwnerFolder has not been disabled
     if (request.ownerFolder.status === OwnerFolderStatus.DISABLED) throw new BadRequestException('Cannot submit request for disabled OwnerFolder');
 
-
- 
-
     return this.prisma.$transaction(async (tx) => {
        
 
@@ -210,7 +301,8 @@ export class TransferService {
             status: RequestStatus.SUBMITTED,
           },
         });
-      });
+    });
+    
   }
 
   async verifyBySubcity(requestId: string, dto: VerifyRequestDto, userId: string) {
@@ -248,7 +340,7 @@ export class TransferService {
         
         await tx.transferRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL} });
 
-        const  newOwnerFolder=await this.prisma.ownerFolder.create(
+        await this.prisma.ownerFolder.create(
           {
             data:{
               serialNum: request.ownerFolder.serialNum,
@@ -267,23 +359,7 @@ export class TransferService {
           }
         );
 
-        for(const doc of request.ownerFolder.Document)
-        {
-          if(!doc.folderId)
-          {
-            await this.prisma.document.create(
-            {
-                data:{
-                  ownerFolderId:newOwnerFolder.id,
-                  status:doc.status,
-                  name:doc.name,
-                  storageKey:doc.storageKey,
-                  createdById:request.requestedById
-                }
-              }
-            );
-          }
-        }
+       
 
         return { ok: true };
 

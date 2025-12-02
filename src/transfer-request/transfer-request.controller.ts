@@ -58,51 +58,50 @@ export class tranferController {
   }
 
 
-  @Put(':id/UpdateTransferRequest')
-  @Permissions('create-change-request')
-  @ApiOperation({ summary: 'Update owner folder change request' })
-  @UseInterceptors(FileInterceptor('file'))
+  @Put(':id')
+  @Permissions('update-change-request')
+  @ApiOperation({ summary: 'Update transfer request (only if status is CREATED)' })
   @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'titleDeed', maxCount: 1 }, // new title deed file (optional)
+      { name: 'file', maxCount: 1 }, // attachment (optional)
+    ])
+  )
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['transferTo','tranferType','titleDeed', 'ownerFolderId','newTitleDeedNum'],  // REQUIRED BODY FIELDS ONLY
+      required: ['transferType'], // only this required to update
       properties: {
-        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+        transferType: { type: 'string', enum: Object.values(TransferType) },
         transferTo: { type: 'string', example: 'new-owner-id' },
-        tranferType: { type: 'string', enum: Object.values(TransferType) },
-        description: { type: 'string', example: 'Optional description', nullable: true },
-        newTitleDeedNum: { type: 'string', example: 'Title deed 001'},
-        titleDeed: {
-          type: 'string',
-          format: 'binary',
-          nullable: true,        
-        },
-        file: {
-          type: 'string',
-          format: 'binary',
-          nullable: true,        
-        },
+        newTitleDeedNum: { type: 'string', example: 'New Title Deed 001' },
+        description: { type: 'string', nullable: true },
+
+        // Optional file uploads
+        titleDeed: { type: 'string', format: 'binary', nullable: true },
+        file: { type: 'string', format: 'binary', nullable: true },
       },
     },
   })
   update(
-    @Param('id') id: string, 
+    @Param('id') id: string,
     @Body() dto: CreateTranferRequestDto,
     @Req() req: any,
-    @UploadedFile() file?: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      titleDeed?: Express.Multer.File[];
+      file?: Express.Multer.File[];
+    },
   ) {
-    return this.service.updateTransferRequest(id,dto, req.user.id, file);
+    return this.service.updateTransferRequest(
+      id,
+      dto,
+      req.user.id,
+      files?.titleDeed?.[0], // new title deed file
+      files?.file?.[0],      // other attachment
+    );
   }
-
-  @Delete(':id/deleteTransferRequest')
-  @Permissions('create-change-request')
-  @ApiOperation({ summary: 'Delete a change request for owner folder!' })
-  deleteTransferRequest(@Param('id') id: string,  @Req() req: any) {
-    return this.service.deleteTransferRequest(id, req.user.id);
-  }
-
-
 
   @Post(':requestId/submit')
   @Permissions('submit_change_request')
@@ -124,4 +123,5 @@ export class tranferController {
   approveCentral(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
     return this.service.approveByCentral(requestId, dto, req.user.id);
   }
+  
 }

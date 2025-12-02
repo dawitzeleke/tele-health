@@ -48,9 +48,7 @@ export class OwnerService {
     if (query.search) {
       where.OR = [
         { name: { contains: query.search, mode: 'insensitive' } },
-        { phone: { contains: query.search, mode: 'insensitive' } },
-        { email: { contains: query.search, mode: 'insensitive' } },
-        { faydaId: { contains: query.search, mode: 'insensitive' } },
+        { ownerIdNumber: { contains: query.search, mode: 'insensitive' } },
         { registrationNumber: { contains: query.search, mode: 'insensitive' } },
       ];
     }
