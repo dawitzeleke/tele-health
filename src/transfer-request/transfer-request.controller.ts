@@ -1,11 +1,11 @@
-import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete } from '@nestjs/common';
+import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete, UploadedFiles } from '@nestjs/common';
 import { TransferService } from './transfer-request.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
 import { VerifyRequestDto } from './dto/verify-transfer-request.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
 
 @ApiTags('Transferring Owner Folder')
@@ -18,38 +18,45 @@ export class tranferController {
   @Post()
   @Permissions('create-change-request')
   @ApiOperation({ summary: 'Create OwnerFolder change request' })
-  @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'titleDeed', maxCount: 1 },
+      { name: 'file', maxCount: 1 },
+    ])
+  )
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
+      required: ['ownerFolderId', 'transferType'],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        transferTo: { type: 'string', example: 'new-owner-id'},
-        tranferType: { type: 'string', enum: Object.values(TransferType) },
-        newTitleDeedNum: { type: 'string', example: 'Title deed 001'},
-        titleDeed: {
-          type: 'string',
-          format: 'binary',
-        },
-        description: { type: 'string', example: 'Optional description', nullable: true },
-        file: {
-          type: 'string',
-          format: 'binary',
-          nullable: true,        // <---- VERY IMPORTANT
-        },
+        transferTo: { type: 'string', example: 'new-owner-id' },
+        transferType: { type: 'string', enum: Object.values(TransferType) },
+        newTitleDeedNum: { type: 'string', example: 'Title deed 001' },
+        description: { type: 'string', nullable: true },
+        titleDeed: { type: 'string', format: 'binary' },
+        file: { type: 'string', format: 'binary', nullable: true },
       },
     },
   })
   create(
     @Body() dto: CreateTranferRequestDto,
     @Req() req: any,
-    @UploadedFile() titleDeed: Express.Multer.File,
-    @UploadedFile() file?: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      titleDeed?: Express.Multer.File[];
+      file?: Express.Multer.File[];
+    },
   ) {
-    return this.service.createTransferRequest(dto, req.user.id,titleDeed, file);
+    return this.service.createTransferRequest(
+      dto,
+      req.user.id,
+      files?.titleDeed?.[0],
+      files?.file?.[0],
+    );
   }
+
 
   @Put(':id/UpdateTransferRequest')
   @Permissions('create-change-request')

@@ -10,7 +10,7 @@ import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
 export class TransferService {
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
-  async createTransferRequest(dto: CreateTranferRequestDto, userId: string, newTitleDeed: Express.Multer.File, file?: Express.Multer.File) {
+  async createTransferRequest(dto: CreateTranferRequestDto, userId: string, newTitleDeed?: Express.Multer.File, file?: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId } });
     if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
     if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests');
@@ -34,6 +34,25 @@ export class TransferService {
       throw new BadRequestException('You can not transfer to this owner it self!');
     }
 
+
+    if(!newTitleDeed)
+    {
+      throw new BadRequestException('Please attach the new title deed!');
+    }
+
+
+    const transferTo=await this.prisma.owner.findUnique({
+      where:{
+        id:dto.transferTo
+      }
+    });
+
+
+    if(!transferTo)
+    {
+      throw new BadRequestException('Invalid owner selected!');
+    }
+
     let key='';
 
     if(file)
@@ -47,7 +66,7 @@ export class TransferService {
     const titleDeedKey = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${newTitleDeed.originalname}`;
 
     // Upload to OBS
-    await this.obs.uploadObject(newTitleDeed.buffer, key, newTitleDeed.mimetype);
+    await this.obs.uploadObject(newTitleDeed.buffer, titleDeedKey, newTitleDeed.mimetype);
 
 
 

@@ -19,7 +19,6 @@ export class CreateTranferRequestDto {
   transferType: TransferType;
 
   @ApiPropertyOptional({ example: 'Optional description' })
-  @IsOptional()
   @IsString()
   newTitleDeedNum: string;
 
