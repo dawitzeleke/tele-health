@@ -224,11 +224,11 @@ export class OwnerService {
           );
 
 
-          token = loginResponse.headers['authorization'] || loginResponse.headers['Authorization'];
+          token = loginResponse.headers['token'] || loginResponse.headers['token'];
 
           if (!token) {
             throw new HttpException(
-              'Driver License API token missing in response headers',
+              loginResponse.headers,
               HttpStatus.UNAUTHORIZED,
             );
           }
