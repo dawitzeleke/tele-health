@@ -165,122 +165,101 @@ export class OwnerService {
     return this.prisma.owner.delete({ where: { id } });
   }
 
-  async getOwnerDetailByIdType(validateOwnerId:ValidateOwnerId)
-  {
-    
-        
-      const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
+ async getOwnerDetailByIdType(validateOwnerId: ValidateOwnerId) {
+  const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
 
-      if(ownerIdType==OwnerIdType.FAYDA)
-      {
-
-      }
-      else if(ownerIdType==OwnerIdType.RESIDENCE)
-      {
-
-      }
-      else if(ownerIdType==OwnerIdType.TIN)
-      {
-        
-      }
-      else 
-      {
-        
-
-        if (!regionCode || !licenseGrade) {
-          throw new HttpException(
-            'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
-            HttpStatus.BAD_REQUEST,
-          );
-        }
+  if (ownerIdType === OwnerIdType.FAYDA) {
+    // TODO: implement FAYDA logic
+  } else if (ownerIdType === OwnerIdType.RESIDENCE) {
+    // TODO: implement RESIDENCE logic
+  } else if (ownerIdType === OwnerIdType.TIN) {
+    const url = `http://196.188.240.67/gateway/mor/tax_payerInfo?tin=${id}`;
 
 
-        const username = process.env.DRIVER_LICENSE_API_USERNAME;
-        const password = process.env.DRIVER_LICENSE_API_PASSWORD;
+  try {
+    const response = await axios.get(url, { validateStatus: () => true });
 
-        if (!username || !password) {
-          throw new HttpException(
-            'Driver License API credentials are missing in ENV',
-            HttpStatus.INTERNAL_SERVER_ERROR,
-          );
-        }
-
-        // 1) LOGIN AND GET TOKEN
-        let token = null;
-
-        try {
-          const loginResponse = await axios.post(
-            this.driverAuthUrl,
-            {},
-            {
-              auth: {
-                username,
-                password,
-              },
-              validateStatus: () => true, // allow manual handling of errors
-            }
-          );
-
-
-          token = loginResponse.headers['token'] || loginResponse.headers['token'];
-
-          if (!token) {
-            throw new HttpException(
-              loginResponse.headers,
-              HttpStatus.UNAUTHORIZED,
-            );
-          }
-
-        } catch (error) {
-          console.log(error);
-          
-          throw new HttpException(
-            'Driver License API login failed',
-            HttpStatus.UNAUTHORIZED,
-          );
-        }
-
-        // 2) CALL DRIVER INFO ENDPOINT
-        try {
-          const url = `${this.driverInfoUrl}/${regionCode}/${licenseGrade}/${id}`;
-
-          const driverResponse = await fetch(url, {
-            method: 'GET',
-            headers: {
-              'Authorization': token, // raw token
-            },
-          });
-
-          if (driverResponse.status === 404) {
-            // API returns plaintext message without JSON
-            throw new HttpException(
-              'No driver with the given License Number was found',
-              HttpStatus.NOT_FOUND,
-            );
-          }
-
-          if (driverResponse.status !== 200) {
-            throw new HttpException(
-              'Failed to fetch driver information',
-              HttpStatus.BAD_GATEWAY,
-            );
-          }
-
-          const data = await driverResponse.json();
-
-          return data;
-
-        } catch (error) {
-          if (error instanceof HttpException) throw error;
-
-          throw new HttpException(
-            'Unknown error calling Driver License API',
-            HttpStatus.INTERNAL_SERVER_ERROR,
-          );
-        }
-      }
-
-      
+    if (response.status !== 200) {
+    const data: any = response.data; // cast to any
+    const message = data?.message || 'Failed to fetch TIN info';
+    throw new HttpException(message, response.status);
   }
+    const details = (response.data as any)?.taxPayerDetails;
+    if (!details) {
+      throw new HttpException('Taxpayer details not found', 404);
+    }
+
+
+    const firstName = details.FIRST_NAME?.trim() || '';
+    const middleName = details.MIDDLE_NAME?.trim() || '';
+    const lastName =
+      details.LAST_NAME && details.LAST_NAME !== '--'
+        ? details.LAST_NAME.trim()
+        : '';
+
+    const name = [firstName, middleName, lastName].filter(Boolean).join(' ');
+
+    return { name };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to fetch TIN info';
+    throw new HttpException(message, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+
+
+  } else {
+    // DRIVER LICENSE logic
+    if (!regionCode || !licenseGrade) {
+      throw new HttpException(
+        'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const username = process.env.DRIVER_LICENSE_API_USERNAME || 'Tester';
+    const password = process.env.DRIVER_LICENSE_API_PASSWORD || 'P@55w0rd1';
+
+    const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
+
+    try {
+      // 1) Call the Driver License info endpoint directly with Basic Auth
+      const url = `${this.driverInfoUrl}/${regionCode}/${licenseGrade}/${id}`;
+
+      const driverResponse = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': authHeader,
+        },
+      });
+
+      if (driverResponse.status === 404) {
+        throw new HttpException(
+          'No driver with the given License Number was found',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+
+      if (driverResponse.status !== 200) {
+        throw new HttpException(
+          'Failed to fetch driver information',
+          HttpStatus.BAD_GATEWAY,
+        );
+      }
+
+      const data = await driverResponse.json();
+      return data;
+
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+
+      console.error(error);
+      throw new HttpException(
+        'Unknown error calling Driver License API',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+}
+
   
 }

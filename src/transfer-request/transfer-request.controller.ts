@@ -7,6 +7,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
+import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
 
 @ApiTags('Transferring Owner Folder')
 @ApiBearerAuth()
@@ -86,7 +87,7 @@ export class tranferController {
   })
   update(
     @Param('id') id: string,
-    @Body() dto: CreateTranferRequestDto,
+    @Body() dto: UpdateTranferRequestDto,
     @Req() req: any,
     @UploadedFiles()
     files: {
@@ -123,5 +124,5 @@ export class tranferController {
   approveCentral(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
     return this.service.approveByCentral(requestId, dto, req.user.id);
   }
-  
+
 }

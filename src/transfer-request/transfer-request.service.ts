@@ -79,7 +79,7 @@ export class TransferService {
       }
     });
 
-    if(!checkNewTitleDeedEXistInTransfer)
+    if(checkNewTitleDeedEXistInTransfer)
     {
       throw new BadRequestException('This new title deed number is already taken for other transfer request!');
     }
