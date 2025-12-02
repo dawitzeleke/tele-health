@@ -23,21 +23,9 @@ export class CreateTranferRequestDto {
   @IsString()
   newTitleDeedNum: string;
 
-  @ApiPropertyOptional({
-    type: 'string',
-    format: 'binary',
-    description: 'New title deed file',
-  })
-  newTitleDeed: any;
 
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsString()
   description?: string;
-
-  @ApiPropertyOptional({
-    type: 'string',
-    format: 'binary',
-    description: 'Optional attachment file',
-  })
-  file?: any;   
+ 
 }
