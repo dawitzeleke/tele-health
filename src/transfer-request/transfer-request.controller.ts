@@ -16,7 +16,49 @@ import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
 export class tranferController {
   constructor(private readonly service: TransferService) {}
 
+  @Get('transfer-request/task')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get next transfer request task (verify/approve)' })
+  getTransferringRequestTask(@Req() req: any) {
+    return this.service.getNextTransferVerificationApprovalTask(req.user.id);
+  }
+
+  @Get('transfer-request/task-count')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get count of pending transferring request tasks' })
+  getTransferringRequestTaskCount(@Req() req: any) {
+    return this.service.getNextTransferVerificationApprovalTaskCount(req.user.id);
+  }
+
+  @Get('transfer-request/getAllUncompletedTasksCount')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-owner-folder')
+  @ApiOperation({
+    summary:
+      'Get all count of uncompleted tasks of transferring request verification and approval',
+  })
+  getAllUncompletedTransferRequestsCount(@Req() req: any) {
+    return this.service.getAllUncompletedTransferRequestsCount(req.user.id);
+  }
+
+  @Get('transfer-request/getAllUncompletedTasks')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-owner-folder')
+  @ApiOperation({
+    summary:
+      'Get all uncompleted tasks of transferring request verification and approval',
+  })
+  getAllUncompletedTasks(@Req() req: any) {
+    return this.service.getAllUncompletedTransferRequests(req.user.id);
+  }
+
+
+
+
   @Post()
+  @ApiBearerAuth('JWT')
   @Permissions('create-change-request')
   @ApiOperation({ summary: 'Create title deed transferring  request' })
   @ApiConsumes('multipart/form-data')
@@ -60,6 +102,7 @@ export class tranferController {
 
 
   @Put(':id')
+  @ApiBearerAuth('JWT')
   @Permissions('update-change-request')
   @ApiOperation({ summary: 'Update transfer request (only if status is CREATED)' })
   @ApiConsumes('multipart/form-data')
@@ -105,6 +148,7 @@ export class tranferController {
   }
 
   @Post(':requestId/submit')
+  @ApiBearerAuth('JWT')
   @Permissions('submit_change_request')
   @ApiOperation({ summary: 'Submit request for verification' })
   submit(@Param('requestId') requestId: string, @Req() req: any) {
@@ -112,6 +156,7 @@ export class tranferController {
   }
 
   @Post(':requestId/verify-subcity')
+  @ApiBearerAuth('JWT')
   @Permissions('verify_change_request_subcity')
   @ApiOperation({ summary: 'Verify request by subcity admin' })
   verifySubcity(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
@@ -119,6 +164,7 @@ export class tranferController {
   }
 
   @Post(':requestId/approve-central')
+  @ApiBearerAuth('JWT')
   @Permissions('approve_change_request_central')
   @ApiOperation({ summary: 'Approve request by central admin' })
   approveCentral(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
