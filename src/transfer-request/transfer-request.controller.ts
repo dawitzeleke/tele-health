@@ -26,12 +26,12 @@ export class tranferController {
       required: ['requestType', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
-        tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
+        transferTo: { type: 'string', example: 'new-owner-id'},
+        tranferType: { type: 'string', enum: Object.values(TransferType) },
+        newTitleDeedNum: { type: 'string', example: 'Title deed 001'},
         titleDeed: {
           type: 'string',
           format: 'binary',
-          nullable: true,        // <---- VERY IMPORTANT
         },
         description: { type: 'string', example: 'Optional description', nullable: true },
         file: {
@@ -59,12 +59,13 @@ export class tranferController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['transferTo','tranferType','titleDeed', 'ownerFolderId'],  // REQUIRED BODY FIELDS ONLY
+      required: ['transferTo','tranferType','titleDeed', 'ownerFolderId','newTitleDeedNum'],  // REQUIRED BODY FIELDS ONLY
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        transferTo: { type: 'string', example: 'new-owner-id', nullable: true },
-        tranferType: { type: 'string', enum: Object.values(TransferType), nullable: true },
+        transferTo: { type: 'string', example: 'new-owner-id' },
+        tranferType: { type: 'string', enum: Object.values(TransferType) },
         description: { type: 'string', example: 'Optional description', nullable: true },
+        newTitleDeedNum: { type: 'string', example: 'Title deed 001'},
         titleDeed: {
           type: 'string',
           format: 'binary',
