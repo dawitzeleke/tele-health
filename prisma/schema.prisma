@@ -63,6 +63,7 @@ enum OwnerIdType {
   FAYDA
   TIN
   RESIDENCE
+  DRIVING_LICENSE 
 }
 
 

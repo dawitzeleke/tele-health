@@ -16,10 +16,5 @@ export class CreateChangeRequestDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({
-    type: 'string',
-    format: 'binary',
-    description: 'Optional attachment file',
-  })
-  file?: any;   // <--- IMPORTANT
+  
 }

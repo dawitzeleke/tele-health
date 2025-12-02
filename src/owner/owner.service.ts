@@ -1,13 +1,19 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable, NotFoundException,HttpStatus } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOwnerDto } from './dto/create-owner.dto';
 import { UpdateOwnerDto } from './dto/update-owner.dto';
 import { SearchOwnerDto } from './dto/search-owner.dto';
-import { OwnerFolderStatus } from '@prisma/client';
-
+import { OwnerFolderStatus, OwnerIdType } from '@prisma/client';
+import { ValidateOwnerId } from './dto/validateOwnerId.dto';
+import axios from 'axios';
+import { Console } from 'console';
 @Injectable()
 export class OwnerService {
   constructor(private prisma: PrismaService) {}
+
+  
+  private driverAuthUrl = 'http://196.188.240.67/gateway/Ashtesh/auth';
+  private driverInfoUrl = 'http://196.188.240.67/getDriverInfo';
 
   async create(dto: CreateOwnerDto, userId: string) {
 
@@ -159,6 +165,124 @@ export class OwnerService {
     }
 
     return this.prisma.owner.delete({ where: { id } });
+  }
+
+  async getOwnerDetailByIdType(validateOwnerId:ValidateOwnerId)
+  {
+    
+        
+      const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
+
+      if(ownerIdType==OwnerIdType.FAYDA)
+      {
+
+      }
+      else if(ownerIdType==OwnerIdType.RESIDENCE)
+      {
+
+      }
+      else if(ownerIdType==OwnerIdType.TIN)
+      {
+        
+      }
+      else 
+      {
+        
+
+        if (!regionCode || !licenseGrade) {
+          throw new HttpException(
+            'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+
+
+        const username = process.env.DRIVER_LICENSE_API_USERNAME;
+        const password = process.env.DRIVER_LICENSE_API_PASSWORD;
+
+        if (!username || !password) {
+          throw new HttpException(
+            'Driver License API credentials are missing in ENV',
+            HttpStatus.INTERNAL_SERVER_ERROR,
+          );
+        }
+
+        // 1) LOGIN AND GET TOKEN
+        let token = null;
+
+        try {
+          const loginResponse = await axios.post(
+            this.driverAuthUrl,
+            {},
+            {
+              auth: {
+                username,
+                password,
+              },
+              validateStatus: () => true, // allow manual handling of errors
+            }
+          );
+
+
+          token = loginResponse.headers['authorization'] || loginResponse.headers['Authorization'];
+
+          if (!token) {
+            throw new HttpException(
+              'Driver License API token missing in response headers',
+              HttpStatus.UNAUTHORIZED,
+            );
+          }
+
+        } catch (error) {
+          console.log(error);
+          
+          throw new HttpException(
+            'Driver License API login failed',
+            HttpStatus.UNAUTHORIZED,
+          );
+        }
+
+        // 2) CALL DRIVER INFO ENDPOINT
+        try {
+          const url = `${this.driverInfoUrl}/${regionCode}/${licenseGrade}/${id}`;
+
+          const driverResponse = await fetch(url, {
+            method: 'GET',
+            headers: {
+              'Authorization': token, // raw token
+            },
+          });
+
+          if (driverResponse.status === 404) {
+            // API returns plaintext message without JSON
+            throw new HttpException(
+              'No driver with the given License Number was found',
+              HttpStatus.NOT_FOUND,
+            );
+          }
+
+          if (driverResponse.status !== 200) {
+            throw new HttpException(
+              'Failed to fetch driver information',
+              HttpStatus.BAD_GATEWAY,
+            );
+          }
+
+          const data = await driverResponse.json();
+
+          return data;
+
+        } catch (error) {
+          if (error instanceof HttpException) throw error;
+
+          throw new HttpException(
+            'Unknown error calling Driver License API',
+            HttpStatus.INTERNAL_SERVER_ERROR,
+          );
+        }
+      }
+
+      
   }
   
 }

@@ -53,10 +53,11 @@ export class OwnerController {
     return this.service.delete(id);
   }
 
-  @ApiOperation({ summary: 'Assign a role to user' })
+  @ApiOperation({ summary: 'Validate Owner ID' })
   @Permissions('create-owner')
-  @Get('/validateOwnerId')
-  validateOwnerId(@Body() ValidateOwnerId: ValidateOwnerId) {
-    return this.service.getOwnerDetailByIdType(ValidateOwnerId);
+  @Post('/validateOwnerId')
+  validateOwnerId(@Body() validateOwnerId: ValidateOwnerId) {
+    return this.service.getOwnerDetailByIdType(validateOwnerId);
   }
+
 }
