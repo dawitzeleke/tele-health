@@ -15,6 +15,7 @@ import { PrismaUserInterceptor } from './prisma/prisma-user.interceptor';
 import { PrismaService } from './prisma/prisma.service';
 import { OwnerFolderModificationModule } from './change-request/owner-folder-modification.module';
 import { TransferModule } from './transfer-request/transfer-request.module';
+import { OtpModule } from './otp/otp.module';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
@@ -28,7 +29,8 @@ import { TransferModule } from './transfer-request/transfer-request.module';
     OwnerModule,
     OwnerFolderModule,
     TransferModule,
-    OwnerFolderModificationModule
+    OwnerFolderModificationModule,
+    OtpModule
     
   ],
   controllers: [AppController],

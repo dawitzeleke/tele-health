@@ -305,7 +305,7 @@ export class TransferService {
     
   }
 
-  async verifyBySubcity(requestId: string, dto: VerifyRequestDto, userId: string) {
+  async verifyBySubcity(requestId: string, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }});
     if (!request) throw new NotFoundException('Change request not found');
     if (request.status !== RequestStatus.SUBMITTED) throw new BadRequestException('Request is not in verification state!');
@@ -333,14 +333,14 @@ export class TransferService {
 
   }
 
-  async approveByCentral(requestId: string, dto: VerifyRequestDto, userId: string) {
+  async approveByCentral(requestId: string, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: {
          include:{
            Document:true,
            rootFolders:true
          }
     } }});
-    if (!request) throw new NotFoundException('Invalid change request!');
+    if (!request) throw new NotFoundException('jjjInvalid transfer request!'+requestId);
     if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state for central admin');
     if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this approval task!');
 

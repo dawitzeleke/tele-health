@@ -12,7 +12,7 @@ import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
 @ApiTags('Transferring Owner Folder')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
-@Controller('transferrring-owner-folder')
+@Controller('transferring-request')
 export class tranferController {
   constructor(private readonly service: TransferService) {}
 
@@ -164,24 +164,24 @@ export class tranferController {
 
   @Post(':requestId/verify-subcity')
   @ApiBearerAuth('JWT')
-  @Permissions('verify_change_request_subcity')
+  @Permissions('verify-transfer-request')
   @ApiOperation({ summary: 'Verify request by subcity admin' })
-  verifySubcity(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
-    return this.service.verifyBySubcity(requestId, dto, req.user.id);
+  verifySubcity(@Param('requestId') requestId: string, @Req() req: any) {
+    return this.service.verifyBySubcity(requestId, req.user.id);
   }
 
   @Post(':requestId/approve-central')
   @ApiBearerAuth('JWT')
-  @Permissions('approve_change_request_central')
+  @Permissions('approve-transfer-request')
   @ApiOperation({ summary: 'Approve request by central admin' })
-  approveCentral(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
-    return this.service.approveByCentral(requestId, dto, req.user.id);
+  approveCentral(@Param('requestId') requestId: string, @Req() req: any) {
+    return this.service.approveByCentral(requestId, req.user.id);
   }
 
   @Get()
   @ApiBearerAuth('JWT') // <-- method-level for Swagger
   @Permissions('view-transfer-request')
-  @ApiOperation({ summary: 'List visible transfer requests (pagination via query)' })
+  @ApiOperation({ summary: 'List visible transfer requests ( pagination via query )' })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
   async listTransferRequests(

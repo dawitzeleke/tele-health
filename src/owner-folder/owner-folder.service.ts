@@ -1281,6 +1281,9 @@ export class OwnerFolderService {
       woredaId,
       documentCategoryId: categoryId,
       ownerId,
+      NOT:{
+        status: OwnerFolderStatus.DISABLED 
+      }
     };
 
     // --------------------------------------

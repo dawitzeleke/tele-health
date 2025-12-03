@@ -166,100 +166,127 @@ export class OwnerService {
   }
 
  async getOwnerDetailByIdType(validateOwnerId: ValidateOwnerId) {
-  const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
+    const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
 
-  if (ownerIdType === OwnerIdType.FAYDA) {
-    // TODO: implement FAYDA logic
-  } else if (ownerIdType === OwnerIdType.RESIDENCE) {
-    // TODO: implement RESIDENCE logic
-  } else if (ownerIdType === OwnerIdType.TIN) {
-    const url = `http://196.188.240.67/gateway/mor/tax_payerInfo?tin=${id}`;
+    if (ownerIdType === OwnerIdType.FAYDA) {
+      return {name:this.generateRandomHabeshaName()};
+    } else if (ownerIdType === OwnerIdType.RESIDENCE) {
+       return {name:this.generateRandomHabeshaName()};
+    } else if (ownerIdType === OwnerIdType.TIN) {
+      const url = `http://196.188.240.67/gateway/mor/tax_payerInfo?tin=${id}`;
 
-
-  try {
-    const response = await axios.get(url, { validateStatus: () => true });
-
-    if (response.status !== 200) {
-    const data: any = response.data; // cast to any
-    const message = data?.message || 'Failed to fetch TIN info';
-    throw new HttpException(message, response.status);
-  }
-    const details = (response.data as any)?.taxPayerDetails;
-    if (!details) {
-      throw new HttpException('Taxpayer details not found', 404);
-    }
-
-
-    const firstName = details.FIRST_NAME?.trim() || '';
-    const middleName = details.MIDDLE_NAME?.trim() || '';
-    const lastName =
-      details.LAST_NAME && details.LAST_NAME !== '--'
-        ? details.LAST_NAME.trim()
-        : '';
-
-    const name = [firstName, middleName, lastName].filter(Boolean).join(' ');
-
-    return { name };
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Failed to fetch TIN info';
-    throw new HttpException(message, HttpStatus.INTERNAL_SERVER_ERROR);
-  }
-
-
-  } else {
-    // DRIVER LICENSE logic
-    if (!regionCode || !licenseGrade) {
-      throw new HttpException(
-        'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    const username = process.env.DRIVER_LICENSE_API_USERNAME || 'Tester';
-    const password = process.env.DRIVER_LICENSE_API_PASSWORD || 'P@55w0rd1';
-
-    const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
 
     try {
-      // 1) Call the Driver License info endpoint directly with Basic Auth
-      const url = `${this.driverInfoUrl}/${regionCode}/${licenseGrade}/${id}`;
+      const response = await axios.get(url, { validateStatus: () => true });
 
-      const driverResponse = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': authHeader,
-        },
-      });
-
-      if (driverResponse.status === 404) {
-        throw new HttpException(
-          'No driver with the given License Number was found',
-          HttpStatus.NOT_FOUND,
-        );
+      if (response.status !== 200) {
+      const data: any = response.data; // cast to any
+      const message = data?.message || 'Failed to fetch TIN info';
+      throw new HttpException(message, response.status);
+    }
+      const details = (response.data as any)?.taxPayerDetails;
+      if (!details) {
+        throw new HttpException('Taxpayer details not found', 404);
       }
 
-      if (driverResponse.status !== 200) {
-        throw new HttpException(
-          'Failed to fetch driver information',
-          HttpStatus.BAD_GATEWAY,
-        );
-      }
 
-      const data = await driverResponse.json();
-      return data;
+      const firstName = details.FIRST_NAME?.trim() || '';
+      const middleName = details.MIDDLE_NAME?.trim() || '';
+      const lastName =
+        details.LAST_NAME && details.LAST_NAME !== '--'
+          ? details.LAST_NAME.trim()
+          : '';
 
+      const name = [firstName, middleName, lastName].filter(Boolean).join(' ');
+
+      return { name };
     } catch (error) {
-      if (error instanceof HttpException) throw error;
+      const message =
+        error instanceof Error ? error.message : 'Failed to fetch TIN info';
+      throw new HttpException(message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
 
-      console.error(error);
-      throw new HttpException(
-        'Unknown error calling Driver License API',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
+
+    } else {
+       return {name:this.generateRandomHabeshaName()};
+      if (!regionCode || !licenseGrade) {
+        throw new HttpException(
+          'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+
+      const username = process.env.DRIVER_LICENSE_API_USERNAME || 'Tester';
+      const password = process.env.DRIVER_LICENSE_API_PASSWORD || 'P@55w0rd1';
+
+      const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
+
+      try {
+        // 1) Call the Driver License info endpoint directly with Basic Auth
+        const url = `${this.driverInfoUrl}/${regionCode}/${licenseGrade}/${id}`;
+
+        const driverResponse = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': authHeader,
+          },
+        });
+
+        if (driverResponse.status === 404) {
+          throw new HttpException(
+            'No driver with the given License Number was found',
+            HttpStatus.NOT_FOUND,
+          );
+        }
+
+        if (driverResponse.status !== 200) {
+          throw new HttpException(
+            'Failed to fetch driver information',
+            HttpStatus.BAD_GATEWAY,
+          );
+        }
+
+        const data = await driverResponse.json();
+        return data;
+
+      } catch (error) {
+        if (error instanceof HttpException) throw error;
+
+        console.error(error);
+        throw new HttpException(
+          'Unknown error calling Driver License API',
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
     }
   }
-}
+  // utils/random-habesha-name.ts
+  generateRandomHabeshaName(): string {
+    const maleNames = [
+      'Abel', 'Amanuel', 'Biniyam', 'Brook', 'Daniel', 'Dawit', 'Eyob',
+      'Fitsum', 'Getachew', 'Henok', 'Kalkidan', 'Lidetu', 'Mikias',
+      'Nahom', 'Samuel', 'Surafel', 'Temesgen', 'Yonatan', 'Yosef'
+    ];
+
+    const femaleNames = [
+      'Abigel', 'Aster', 'Bilen', 'Dagmawit', 'Eden', 'Eleni', 'Hanna',
+      'Kidist', 'Lily', 'Mahi', 'Mekdelawit', 'Mimi', 'Rahel', 'Saba',
+      'Sara', 'Selam', 'Tirhas', 'Tsion', 'Yodit'
+    ];
+
+    // First name can be girl or boy
+    const firstNames = [...maleNames, ...femaleNames];
+
+    // Middle and last name must be male (father / grandfather)
+    const random = (arr: string[]) => arr[Math.floor(Math.random() * arr.length)];
+
+    const firstName = random(firstNames);
+    const middleName = random(maleNames);
+    const lastName = random(maleNames);
+
+    return `${firstName} ${middleName} ${lastName}`;
+  }
+
 
   
 }

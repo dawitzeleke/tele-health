@@ -125,6 +125,7 @@ model User {
   users User[] @relation("userCreatedBy")
   roleHasPermissions RoleHasPermission[] @relation("createdBy")
   ownerFolderComments   Actions[]
+  otps Otp[]
 }
 
 model Role {
@@ -516,3 +517,18 @@ model Actions {
   createdBy     User?       @relation(fields: [createdById], references: [id])
   createdAt     DateTime @default(now())
 }
+
+
+model Otp {
+  id        String   @id @default(uuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([phone])
+}
+
