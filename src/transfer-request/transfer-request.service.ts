@@ -348,7 +348,7 @@ export class TransferService {
       where:{
         id:request.ownerFolderId
       }
-    });
+    })
 
     if(!oldOwnerFolder)
     {
@@ -357,42 +357,111 @@ export class TransferService {
     
    
     return this.prisma.$transaction(async (tx) => {
-        
-       await tx.actions.create({
-        data: { 
+
+      await tx.actions.create({
+        data: {
           action: 'APPROVED BY CENTRAL',
-          modelName:'TransferRequest',
-          rowId:request.id,
-          createdById:userId
-        }
+          modelName: 'TransferRequest',
+          rowId: request.id,
+          createdById: userId,
+        },
       });
 
-        await tx.transferRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL} });
+      await tx.transferRequest.update({
+        where: { id: requestId },
+        data: { status: RequestStatus.APPROVED_CENTRAL },
+      });
 
-        const newOwnerFolder= await this.prisma.ownerFolder.create(
-          {
-            data:{
-              serialNum: request.ownerFolder.serialNum,
-              ownerId: request.transferTo,
-              documentCategoryId: request.ownerFolder.documentCategoryId,
-              woredaId: request.ownerFolder.woredaId,
-              createdById: request.requestedById,
-              centralAdminId: request.centralAdminId,
-              subcityAdminId:request.subcityAdminId,
-              status:OwnerFolderStatus.APPROVED,
-              previousOwnerFolderId:request.ownerFolderId,
-              titleDeedFile:request.newTitleDeedFile,
-              titleDeedNum:request.newTitleDeedNum
-            }
-          }
-        );
+      const newOwnerFolder = await tx.ownerFolder.create({
+        data: {
+          serialNum: request.ownerFolder.serialNum,
+          ownerId: request.transferTo,
+          documentCategoryId: request.ownerFolder.documentCategoryId,
+          woredaId: request.ownerFolder.woredaId,
+          createdById: request.requestedById,
+          centralAdminId: request.centralAdminId,
+          subcityAdminId: request.subcityAdminId,
+          status: OwnerFolderStatus.APPROVED,
+          previousOwnerFolderId: request.ownerFolderId,
+          titleDeedFile: request.newTitleDeedFile,
+          titleDeedNum: request.newTitleDeedNum,
+        },
+      });
 
+      // 🔥 Copy entire folder tree (with structure) + documents
+      await this.copyFolderTree(
+        tx,
+        request.ownerFolderId,  // old
+        newOwnerFolder.id       // new
+      );
 
-        const 
-
-        return newOwnerFolder;
-
+      return newOwnerFolder;
     });
+  }
+
+
+  private async copyFolderTree(
+    tx,
+    oldOwnerFolderId: string,
+    newOwnerFolderId: string,
+  ) {
+    // Map old folder IDs → new folder IDs
+    const folderMap = new Map<string, string>();
+
+    // Fetch all folders of old ownerFolder
+    const allFolders = await tx.folder.findMany({
+      where: { ownerFolderId: oldOwnerFolderId },
+      include: { documents: true },
+      orderBy: { createdAt: 'asc' }, // ensure parents come first
+    });
+
+    // First: create all folders with new IDs
+    for (const folder of allFolders) {
+      const newFolder = await tx.folder.create({
+        data: {
+          name: folder.name,
+          ownerFolderId: newOwnerFolderId,
+          createdById: folder.createdById,
+          status: folder.status,
+          parentId: null, // temporarily null, fixed later
+          previousVersionId: folder.id, // optional
+        },
+      });
+
+      folderMap.set(folder.id, newFolder.id);
+    }
+
+    // Second: update parentId references
+    for (const folder of allFolders) {
+      if (folder.parentId) {
+        await tx.folder.update({
+          where: { id: folderMap.get(folder.id) },
+          data: {
+            parentId: folderMap.get(folder.parentId),
+          },
+        });
+      }
+    }
+
+    // Third: create documents inside new folders
+    for (const folder of allFolders) {
+      const newFolderId = folderMap.get(folder.id);
+
+      for (const doc of folder.documents) {
+        await tx.document.create({
+          data: {
+            name: doc.name,
+            mimeType: doc.mimeType,
+            ownerFolderId: newOwnerFolderId,
+            folderId: newFolderId,
+            storageKey: doc.storageKey, // 🔥 keep same URL
+            status: doc.status,
+            createdById: doc.createdById,
+            previousVersionId: doc.id, // optional
+          },
+        });
+      }
+    }
   }
 
 
