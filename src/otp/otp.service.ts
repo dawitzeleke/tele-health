@@ -46,7 +46,7 @@ export class OtpService {
       data: { phone, code, expiresAt, userId: user.id },
     });
 
-    if (this.sandboxMode) {
+    if (!this.sandboxMode) {
       console.log(`SANDBOX OTP for ${phone}: ${code}`);
     } else {
       // Send SMS via Twilio

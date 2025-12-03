@@ -11,3 +11,14 @@ export class LoginDto {
   @MinLength(6)
   password: string;
 }
+
+export class AuthChangePasswordDto {
+  @ApiProperty({ example: 'OldPassword123!' })
+  @IsString()
+  currentPassword: string;
+
+  @ApiProperty({ example: 'NewPassword456!' })
+  @IsString()
+  newPassword: string;
+}
+

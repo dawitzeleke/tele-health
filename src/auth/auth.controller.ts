@@ -2,8 +2,14 @@ import { Controller, Post, Body, Req, UseGuards, UnauthorizedException } from '@
 import { AuthService } from './auth.service';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
-import { LoginDto } from './dto/login.dto';
+import { AuthChangePasswordDto, LoginDto } from './dto/login.dto';
 import { JwtRefreshGuard } from './jwt-refresh.guard';
+import { JwtAuthGuard } from './jwt-auth.guard';
+
+interface AuthenticatedRequest extends Request {
+  user: { id: string; user_name: string };
+}
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -23,10 +29,25 @@ export class AuthController {
     return this.authService.refreshTokens(req.user.id, refreshToken);
   }
 
-  @ApiBearerAuth()
-  @UseGuards(AuthGuard('jwt'))
-  @Post('logout')
-  async logout(@Req() req) {
-    return this.authService.logout(req.user.sub);
-  }
+  @ApiBearerAuth('JWT')
+@UseGuards(AuthGuard('jwt'))
+@Post('logout')
+async logout(@Req() req) {
+  return this.authService.logout(req.user.sub);
+}
+
+@ApiBearerAuth('JWT')
+@UseGuards(AuthGuard('jwt'))
+@Post('change-password')
+async changePassword(
+  @Req() req: AuthenticatedRequest,
+  @Body() body: AuthChangePasswordDto
+) {
+  return this.authService.changePassword(
+    req.user.id,
+    body.currentPassword,
+    body.newPassword
+  );
+}
+
 }
