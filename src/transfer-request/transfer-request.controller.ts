@@ -55,6 +55,13 @@ export class tranferController {
   }
 
 
+  @Get('transfer-requests/details/:id')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-transfer-request')
+  @ApiOperation({ summary: 'Get transfer request details' })
+  getOneTransferRequest(@Param('id') id: string) {
+    return this.service.getOneTransferRequest(id);
+  }
 
 
   @Post()

@@ -367,10 +367,16 @@ export class TransferService {
         },
       });
 
+      await tx.ownerFolder.update({
+        where: { id: request.ownerFolderId },
+        data: { status: OwnerFolderStatus.DISABLED },
+      });
+
       await tx.transferRequest.update({
         where: { id: requestId },
         data: { status: RequestStatus.APPROVED_CENTRAL },
       });
+
 
       const newOwnerFolder = await tx.ownerFolder.create({
         data: {
@@ -398,6 +404,52 @@ export class TransferService {
       return newOwnerFolder;
     });
   }
+
+
+
+  async getOneTransferRequest(id: string) {
+    const item = await this.prisma.transferRequest.findUnique({
+      where: { id },
+      include: {
+        ownerFolder: { 
+          include: { 
+            woreda: { include: { subcity: true } },
+            owner: true 
+          } 
+        },
+        document: true,
+      },
+    });
+
+    if (!item) {
+      throw new NotFoundException('Transfer request not found');
+    }
+
+    return {
+      transferRequestId: item.id,
+      ownerFolderId: item.ownerFolderId,
+      ownerName: item.ownerFolder.owner?.name ?? null,
+      titleDeedNum: item.ownerFolder.titleDeedNum,
+      transferTo: item.transferTo,
+      transferType: item.transferType,
+      newTitleDeedNum: item.newTitleDeedNum,
+      attachmentUrl: item.attachmentUrl,
+      status: item.status,
+      subcityAdminId: item.subcityAdminId,
+      centralAdminId: item.centralAdminId,
+      subcityId: item.ownerFolder.woreda.subcityId,
+      subcityName: item.ownerFolder.woreda.subcity?.name ?? null,
+      woredaId: item.ownerFolder.woredaId,
+      woredaName: item.ownerFolder.woreda?.name ?? null,
+      documentId: item.documentId,
+      documentName: item.document?.name ?? null,
+      reviewComment: item.reviewComment,
+      approveComment: item.approveComment,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    };
+  }
+
 
 
   private async copyFolderTree(
