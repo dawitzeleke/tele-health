@@ -16,10 +16,12 @@ import { PrismaService } from './prisma/prisma.service';
 import { OwnerFolderModificationModule } from './change-request/owner-folder-modification.module';
 import { TransferModule } from './transfer-request/transfer-request.module';
 import { OtpModule } from './otp/otp.module';
+import { ScheduleModule } from '@nestjs/schedule';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
     }),
+    ScheduleModule.forRoot(),
     AuthModule,
     UserModule,
     RolePermissionModule,

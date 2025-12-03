@@ -10,8 +10,6 @@ export class CreateUserDto {
   })
   name: string;
 
- 
-
   @ApiPropertyOptional({ example: '0912345678' })
   @Matches(/^(?:\+251|251|0)(9|7|1)\d{8}$/, {
     message: 'phone must be a valid Ethiopian phone number',

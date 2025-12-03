@@ -165,7 +165,7 @@ export class OwnerService {
     return this.prisma.owner.delete({ where: { id } });
   }
 
- async getOwnerDetailByIdType(validateOwnerId: ValidateOwnerId) {
+  async getOwnerDetailByIdType(validateOwnerId: ValidateOwnerId) {
     const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
 
     if (ownerIdType === OwnerIdType.FAYDA) {
@@ -260,7 +260,8 @@ export class OwnerService {
       }
     }
   }
-  // utils/random-habesha-name.ts
+  
+
   generateRandomHabeshaName(): string {
     const maleNames = [
       'Abel', 'Amanuel', 'Biniyam', 'Brook', 'Daniel', 'Dawit', 'Eyob',

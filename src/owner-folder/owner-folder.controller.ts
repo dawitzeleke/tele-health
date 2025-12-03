@@ -387,15 +387,29 @@ export class OwnerFolderController {
     },req.user.id,req.user.permissions);
   }
 
+  // Controller
   @Get(':woreda_id/:category_id')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder' })
-  getWoredaCategoryOwners(
+  @ApiOperation({ summary: 'Get owner folder with pagination' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  async getWoredaCategoryOwners(
     @Param('woreda_id') woredaId: string,
     @Param('category_id') categoryId: string,
+    @Query('page') page = 1,
+    @Query('limit') limit = 20,
   ) {
-    return this.service.getWoredaCategoryOwners({ woredaId, categoryId });
+    page = Number(page);
+    limit = Number(limit);
+
+    return this.service.getWoredaCategoryOwners({
+      woredaId,
+      categoryId,
+      page,
+      limit,
+    });
   }
+
 
   @Get(':id')
   @Permissions('view-owner-folder')

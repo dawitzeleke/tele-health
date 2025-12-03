@@ -1200,26 +1200,53 @@ export class OwnerFolderService {
     return this.prisma.document.delete({ where: { id: documentId } });
   }
 
+    // Service
   async getWoredaCategoryOwners(params: {
     woredaId: string;
     categoryId: string;
+    page: number;
+    limit: number;
   }) {
-    const { woredaId, categoryId } = params;
+    const { woredaId, categoryId, page, limit } = params;
 
-    return await this.prisma.owner.findMany({
-      where: {
-        ownerFolders: {
-          some: {
-            woredaId,
-            documentCategoryId: categoryId,
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.prisma.owner.findMany({
+        where: {
+          ownerFolders: {
+            some: {
+              woredaId,
+              documentCategoryId: categoryId,
+            },
           },
         },
+        orderBy: { name: 'asc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.owner.count({
+        where: {
+          ownerFolders: {
+            some: {
+              woredaId,
+              documentCategoryId: categoryId,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        lastPage: Math.ceil(total / limit),
       },
-      orderBy: {
-        name: 'asc',
-      },
-    });
+    };
   }
+
 
   async getWoredaCategoryOwnerships(
     params: { woredaId: string; categoryId: string; ownerId: string },
