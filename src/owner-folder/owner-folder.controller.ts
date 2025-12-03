@@ -364,6 +364,13 @@ export class OwnerFolderController {
     });
   }
 
+  @Get('folder/:folderId/getFolderFoldersAndDocuments')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get folder folders and documents' })
+  getFolderFoldersAndDocuments(@Param('folderId') folderId: string) {
+    return this.service.getFolderFoldersAndDocuments(folderId);
+  }
+
   @Get(':woreda_id/:category_id/:owner_id')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get Woreda category ownerships' })

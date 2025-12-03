@@ -313,9 +313,6 @@ export class TransferService {
 
     return this.prisma.$transaction(async (tx) => {
 
-      await tx.requestDetail.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } });
-
-     
       await tx.actions.create({
         data: { 
           action: 'VERIFIED BY SUBCITY',
@@ -324,9 +321,10 @@ export class TransferService {
           createdById:userId
         }
       });
-      return await tx.ownerFolder.update({
-        where: { id: ownerFolderId },
-        data: { status: 'VERIFIED' },
+
+      return await tx.transferRequest.update({
+        where: { id: request.id },
+        data: { status: 'APPROVED_SUBCITY' },
       });
 
     });
@@ -346,13 +344,32 @@ export class TransferService {
     if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state for central admin');
     if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this approval task!');
 
+    const oldOwnerFolder= await this.prisma.requestDetail.findUnique({
+      where:{
+        id:request.ownerFolderId
+      }
+    });
+
+    if(!oldOwnerFolder)
+    {
+      throw new NotFoundException('Invalid change request!')
+    }
     
    
     return this.prisma.$transaction(async (tx) => {
         
+       await tx.actions.create({
+        data: { 
+          action: 'APPROVED BY CENTRAL',
+          modelName:'TransferRequest',
+          rowId:request.id,
+          createdById:userId
+        }
+      });
+
         await tx.transferRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL} });
 
-        await this.prisma.ownerFolder.create(
+        const newOwnerFolder= await this.prisma.ownerFolder.create(
           {
             data:{
               serialNum: request.ownerFolder.serialNum,
@@ -365,15 +382,15 @@ export class TransferService {
               status:OwnerFolderStatus.APPROVED,
               previousOwnerFolderId:request.ownerFolderId,
               titleDeedFile:request.newTitleDeedFile,
-              titleDeedNum:request.newTitleDeedNum,
-
+              titleDeedNum:request.newTitleDeedNum
             }
           }
         );
 
-       
 
-        return { ok: true };
+        const 
+
+        return newOwnerFolder;
 
     });
   }
