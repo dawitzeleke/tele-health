@@ -152,7 +152,7 @@ export class OwnerFolderController {
   }
 
   @Delete(':id/deleteFolder')
-  @Permissions('delete-owner-folder')
+  @Permissions('add-owner-folder')
   @ApiOperation({
     summary: 'Delete a subfolder (only when OwnerFolder is CREATED)',
   })
@@ -208,6 +208,16 @@ export class OwnerFolderController {
     }
 
     return this.service.addDocument(dto, req.user.id, file);
+  }
+
+
+  @Delete(':id/deleteDocument')
+  @Permissions('add-owner-folder')
+  @ApiOperation({
+    summary: 'Delete a document',
+  })
+  deleteDocument(@Param('id') id: string, @Req() req: any) {
+    return this.service.deleteDocument(id, req.user.id);
   }
 
   @Post(':id/submit')

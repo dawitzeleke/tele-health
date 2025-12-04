@@ -302,12 +302,18 @@ export class OwnerFolderService {
       throw new BadRequestException('First delete all folders!');
 
 
-    return await this.prisma.ownerFolder.delete({
+    await this.prisma.ownerFolder.delete({
       where:{
         id:ownerFolderId
       }
     });
 
+    if(of.titleDeedFile)
+    {
+      await this.obs.deleteObject(of.titleDeedFile);
+    }
+
+    return of;
      
   }
 
@@ -1225,11 +1231,24 @@ export class OwnerFolderService {
     return this.obs.getObjectUrl(ownerFolder.titleDeedFile);
   }
 
-  async deleteDocument(documentId: string) {
+  async deleteDocument(documentId: string,userId:string) {
     const doc = await this.prisma.document.findUnique({
       where: { id: documentId },
+      include:{
+        ownerFolder:true
+      }
     });
     if (!doc) throw new NotFoundException('Document not found');
+
+    if(doc.createdById != userId )
+    {
+      throw new NotFoundException('Not created by you!');
+    }
+
+    if(doc.ownerFolder.status != 'CREATED')
+    {
+      throw new NotFoundException('You can not delete!');
+    }
 
     await this.obs.deleteObject(doc.storageKey);
 
