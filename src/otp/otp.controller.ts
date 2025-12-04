@@ -3,6 +3,7 @@ import { OtpService } from './otp.service';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ValidateOtpDto } from './dto/validateOtp.dto';
 
 @ApiTags('OTP')
 @Controller('otp')
@@ -15,7 +16,13 @@ export class OtpController {
     return this.otpService.requestOtp(dto.phone);
   }
 
-  @Post('verify')
+  @Post('validate')
+  @ApiOperation({ summary: 'Validate OTP only (before showing change password page)' })
+  validateOtp(@Body() dto: ValidateOtpDto) {
+    return this.otpService.validateOtp(dto.phone, dto.code);
+  }
+
+  /*@Post('verify')
   @ApiOperation({ summary: 'Verify OTP and reset password' })
   verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.otpService.verifyOtpAndResetPassword(
@@ -23,5 +30,8 @@ export class OtpController {
       dto.code,
       dto.newPassword,
     );
-  }
+  }*/
+
+ 
+
 }

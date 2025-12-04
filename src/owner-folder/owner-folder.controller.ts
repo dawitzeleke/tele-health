@@ -112,6 +112,19 @@ export class OwnerFolderController {
     return this.service.updateOwnerFolder(id, dto, req.user.id, titleDeed);
   }
 
+
+  @Delete(':id/submit')
+  @Permissions('create-owner-folder')
+  @ApiOperation({
+    summary:
+      'Delete owner folder',
+  })
+  @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
+  delete(@Param('id') id: string, @Req() req: any) {
+    return this.service.deleteOwnerFolder(id, req.user.id);
+  }
+
+
   @Post(':id/folders')
   @Permissions('create-owner-folder')
   @ApiOperation({
@@ -447,7 +460,7 @@ export class OwnerFolderController {
     return this.service.AssignOwnerFolderApproval(ownerFolderId, assignedTo);
   }
 
-  @Delete(':id/getDocumentComents')
+  @Get(':id/getDocumentComents')
   @Permissions('view-owner-folder')
   @ApiOperation({
     summary: 'To fetch all action taken on a giveN DOCUMENTS',

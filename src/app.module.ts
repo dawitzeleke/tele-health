@@ -17,12 +17,14 @@ import { OwnerFolderModificationModule } from './change-request/owner-folder-mod
 import { TransferModule } from './transfer-request/transfer-request.module';
 import { OtpModule } from './otp/otp.module';
 import { ScheduleModule } from '@nestjs/schedule';
+import { DashboardModule } from './dashboard/dashboard.module';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
     }),
     ScheduleModule.forRoot(),
     AuthModule,
+    OtpModule,
     UserModule,
     RolePermissionModule,
     SubcityModule,
@@ -32,7 +34,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     OwnerFolderModule,
     TransferModule,
     OwnerFolderModificationModule,
-    OtpModule
+    DashboardModule
     
   ],
   controllers: [AppController],

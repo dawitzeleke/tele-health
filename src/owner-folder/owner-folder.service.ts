@@ -275,6 +275,42 @@ export class OwnerFolderService {
      
   }
 
+
+  async deleteOwnerFolder(ownerFolderId: string, userId: string) {
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: ownerFolderId },
+      include: { Document: { include: { versions: true } },rootFolders:true },
+    });
+
+    if (!of) throw new NotFoundException('Owner folder not found');
+    if (of.status !== 'CREATED')
+      throw new BadRequestException(
+        'This owner folder is not in MODIFICATION state',
+      );
+    if (of.createdById !== userId)
+      throw new ForbiddenException(
+        'Only creator of this owner folder can delete',
+    );
+
+    
+
+    if (of.Document.length !== 0)
+      throw new BadRequestException('First delete all documents!');
+
+
+    if (of.rootFolders.length !== 0)
+      throw new BadRequestException('First delete all folders!');
+
+
+    return await this.prisma.ownerFolder.delete({
+      where:{
+        id:ownerFolderId
+      }
+    });
+
+     
+  }
+
   // create subfolder inside an ownerFolder (only while ownerFolder.status === CREATED)
   async addFolder(ownerFolderId: string, dto: CreateFolderDto, userId: string) {
     const of = await this.prisma.ownerFolder.findUnique({

@@ -8,18 +8,15 @@ import Twilio from 'twilio'; // default import
 export class OtpService {
   private client: Twilio.Twilio;
   private twilioNumber: string;
-  private sandboxMode: boolean;
 
   constructor(private prisma: PrismaService) {
-    this.sandboxMode = process.env.OTP_SANDBOX === 'true';
     this.twilioNumber = process.env.TWILIO_PHONE_NUMBER||"";
 
-    if (!this.sandboxMode) {
-      this.client = Twilio(
-        process.env.TWILIO_ACCOUNT_SID,
-        process.env.TWILIO_AUTH_TOKEN,
-      );
-    }
+    this.client = Twilio(
+      process.env.TWILIO_ACCOUNT_SID,
+      process.env.TWILIO_AUTH_TOKEN,
+    );
+    
   }
 
   // -----------------------------
@@ -46,22 +43,15 @@ export class OtpService {
       data: { phone, code, expiresAt, userId: user.id },
     });
 
-    if (!this.sandboxMode) {
-      console.log(`SANDBOX OTP for ${phone}: ${code}`);
-    } else {
-      // Send SMS via Twilio
-      await this.client.messages.create({
+    await this.client.messages.create({
         body: `Your OTP is ${code}`,
         from: this.twilioNumber,
         to: phone,
       });
-    }
 
     return {
-      message: this.sandboxMode
-        ? 'OTP generated (sandbox mode)'
-        : 'OTP sent via SMS',
-      testOtp: this.sandboxMode ? code : undefined,
+      message: 'OTP sent via SMS',
+      code: code,
     };
   }
 
@@ -90,7 +80,7 @@ export class OtpService {
     // Remove OTP after success
     await this.prisma.otp.deleteMany({ where: { phone } });
 
-    return { message: 'Password reset successful' };
+    return { message: 'Password reset successfully!' };
   }
 
   // -----------------------------
@@ -102,5 +92,37 @@ export class OtpService {
       where: { expiresAt: { lt: new Date() } },
     });
     console.log('Expired OTPs cleaned');
+  }
+
+  async validateOtp(phone: string, code: string) {
+
+    const user = await this.prisma.user.findFirst({ where: { phone } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const otp = await this.prisma.otp.findFirst({
+      where: { phone, code },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otp) throw new BadRequestException('Invalid OTP');
+    if (otp.expiresAt < new Date()) throw new BadRequestException('OTP expired');
+
+
+    const hashedPassword = await bcrypt.hash(code, 10);
+
+    await this.prisma.user.update({
+      where:{
+        id:user.id
+      },
+      data:{
+        firstPassword:code,
+        password:hashedPassword
+      }
+    });
+
+    await this.prisma.otp.deleteMany({ where: { phone } });
+    
+
+    return { valid: true, message: 'OTP verified, proceed to change password.' };
   }
 }

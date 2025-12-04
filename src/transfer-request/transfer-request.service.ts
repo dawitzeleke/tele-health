@@ -340,11 +340,11 @@ export class TransferService {
            rootFolders:true
          }
     } }});
-    if (!request) throw new NotFoundException('jjjInvalid transfer request!'+requestId);
+    if (!request) throw new NotFoundException('Invalid transfer request!'+requestId);
     if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state for central admin');
     if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this approval task!');
 
-    const oldOwnerFolder= await this.prisma.requestDetail.findUnique({
+    const oldOwnerFolder= await this.prisma.ownerFolder.findUnique({
       where:{
         id:request.ownerFolderId
       }
@@ -352,7 +352,7 @@ export class TransferService {
 
     if(!oldOwnerFolder)
     {
-      throw new NotFoundException('Invalid change request!')
+      throw new NotFoundException('Old owner folder is not found!')
     }
     
    
