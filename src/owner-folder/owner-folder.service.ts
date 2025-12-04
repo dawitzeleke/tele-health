@@ -1206,14 +1206,35 @@ export class OwnerFolderService {
     categoryId: string;
     page: number;
     limit: number;
+    search?: string;
   }) {
-    const { woredaId, categoryId, page, limit } = params;
+    const { woredaId, categoryId, page, limit, search } = params;
 
     const skip = (page - 1) * limit;
 
-    const [data, total] = await Promise.all([
-      this.prisma.owner.findMany({
-        where: {
+    // Search conditions (Prisma safe)
+    const searchCondition = search
+      ? {
+          OR: [
+            {
+              name: {
+                contains: search,
+                mode: 'insensitive' as const,
+              },
+            },
+            {
+              ownerIdNumber: {
+                contains: search,
+                mode: 'insensitive' as const,
+              },
+            },
+          ],
+        }
+      : {};
+
+    const where: any = {
+      AND: [
+        {
           ownerFolders: {
             some: {
               woredaId,
@@ -1221,31 +1242,31 @@ export class OwnerFolderService {
             },
           },
         },
+        searchCondition,
+      ],
+    };
+
+    const [items, total] = await Promise.all([
+      this.prisma.owner.findMany({
+        where,
         orderBy: { name: 'asc' },
         skip,
         take: limit,
       }),
-      this.prisma.owner.count({
-        where: {
-          ownerFolders: {
-            some: {
-              woredaId,
-              documentCategoryId: categoryId,
-            },
-          },
-        },
-      }),
+
+      this.prisma.owner.count({ where }),
     ]);
 
     return {
-      data,
-      meta: {
-        total,
-        page,
-        lastPage: Math.ceil(total / limit),
-      },
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      items,
     };
   }
+
+
 
 
   async getWoredaCategoryOwnerships(

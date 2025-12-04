@@ -390,14 +390,16 @@ export class OwnerFolderController {
   // Controller
   @Get(':woreda_id/:category_id')
   @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder with pagination' })
+  @ApiOperation({ summary: 'Get owner folder with pagination & search' })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiQuery({ name: 'search', required: false, type: String, example: 'Abebe' })
   async getWoredaCategoryOwners(
     @Param('woreda_id') woredaId: string,
     @Param('category_id') categoryId: string,
     @Query('page') page = 1,
     @Query('limit') limit = 20,
+    @Query('search') search = '',
   ) {
     page = Number(page);
     limit = Number(limit);
@@ -407,6 +409,7 @@ export class OwnerFolderController {
       categoryId,
       page,
       limit,
+      search,
     });
   }
 
