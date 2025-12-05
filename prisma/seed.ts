@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { OwnerIdType, OwnerType, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
-
+import { faker } from '@faker-js/faker';
 async function main() {
 
 
@@ -44,26 +44,26 @@ async function main() {
     {name:'view-all-owner-requests',group:'view-all-owner-requests',type:'admin'},  
    
     {name:'view-owner-folder',group:'Owner Folder Management',type:'all'}, 
-    {name:'view-all-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
+    //{name:'view-all-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
     {name:'create-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
     {name:'verify-owner-folder',group:'Owner Folder Management',type:'subcity_admin'}, 
-    {name:'assign-verifier-of-owner-folder',group:'Owner Folder Management',type:'subcity_admin'}, 
+    //{name:'assign-verifier-of-owner-folder',group:'Owner Folder Management',type:'subcity_admin'}, 
     {name:'approve-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
-    {name:'assign-approver-for-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
+    //{name:'assign-approver-for-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
 
     {name:'view-change-request',group:'Change File Management',type:'all'}, 
     {name:'create-change-request',group:'Change File Management',type:'encoder'}, 
     {name:'verify-change-request',group:'Change File Management',type:'subcity_admin'}, 
-    {name:'assign-verifier-of-change-request',group:'Change File Management',type:'subcity_admin'}, 
+    //{name:'assign-verifier-of-change-request',group:'Change File Management',type:'subcity_admin'}, 
     {name:'approve-change-request',group:'Change File Management',type:'central_admin'}, 
-    {name:'assign-approver-of-change-request',group:'Change File Management',type:'central_admin'}, 
+    //{name:'assign-approver-of-change-request',group:'Change File Management',type:'central_admin'}, 
 
     {name:'view-transfer-request',group:'Transfer Management',type:'all'}, 
     {name:'create-transfer-request',group:'Transfer Management',type:'encoder'}, 
     {name:'verify-transfer-request',group:'Transfer Management',type:'subcity_admin'}, 
-    {name:'assign-verifier-of-transfer-request',group:'Transfer Management',type:'subcity_admin'}, 
+    //{name:'assign-verifier-of-transfer-request',group:'Transfer Management',type:'subcity_admin'}, 
     {name:'approve-transfer-request',group:'Transfer Management',type:'central_admin'},
-    {name:'assign-approver-of-transfer-request',group:'Transfer Management',type:'central_admin'} 
+    //{name:'assign-approver-of-transfer-request',group:'Transfer Management',type:'central_admin'} 
 
   ];
   
@@ -103,14 +103,14 @@ async function main() {
   }
 
 
-  const admin=await prisma.user.findFirst({
+  let admin=await prisma.user.findFirst({
     where:{
       phone:'0911111111'
     }
   });
 
   if (!admin) {
-  await prisma.user.create({
+  admin =await prisma.user.create({
     data: {
       name: "admin",
       phone: "0911111111",
@@ -120,7 +120,379 @@ async function main() {
   });
 }
 
-}
+
+
+  const rolesWithPermissions = {
+    "CENTRAL ADMIN": [
+      "view-owner-folder",
+      "approve-owner-folder",
+      "view-change-request",
+      "approve-change-request",
+      "view-transfer-request",
+      "approve-transfer-request"
+    ],
+
+    "SUBCITY ADMIN": [
+      "view-owner-folder",
+      "verify-owner-folder",
+      "view-change-request",
+      "verify-change-request",
+      "view-transfer-request",
+      "verify-transfer-request"
+    ],
+
+    "ENCODER": [
+      "view-owner-folder",
+      "create-owner-folder",
+      "view-change-request",
+      "create-change-request",
+      "view-transfer-request",
+      "create-transfer-request"
+    ]
+  };
+
+
+  for (const [roleName, permissionNames] of Object.entries(rolesWithPermissions)) {
+
+    // 1) Create or find role
+    let role = await prisma.role.findUnique({
+      where: { name: roleName }
+    });
+
+    if (!role) {
+      role = await prisma.role.create({
+        data: { name: roleName }
+      });
+      console.log(`✔ Role created: ${roleName}`);
+    }
+
+    await prisma.roleHasPermission.deleteMany({
+      where:{
+        roleId:role.id
+      }
+    });
+
+    // 2) Process each permission for this role
+    for (const permName of permissionNames) {
+      // Find or create permission
+      let permission = await prisma.permission.findUnique({
+        where: { name: permName }
+      });
+
+      if (!permission) {
+        continue;
+      }
+
+      // 3) Link role ↔ permission (check existence first)
+      const existingLink = await prisma.roleHasPermission.findFirst({
+        where: {
+          roleId: role.id,
+          permissionId: permission.id,
+        }
+      });
+
+      if (!existingLink) {
+        await prisma.roleHasPermission.create({
+          data: {
+            roleId: role.id,
+            permissionId: permission.id,
+          }
+        });
+        console.log(`    ✔ Linked: ${roleName} -> ${permName}`);
+      }
+    }
+
+
+
+    const addisSubcities = [
+  {
+    name: "Addis Ketema",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
+  },
+  {
+    name: "Akaki Kality",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+  },
+  {
+    name: "Arada",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+  },
+  {
+    name: "Bole",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+  },
+  {
+    name: "Gullele",
+    woredas: ["01", "02", "03", "04", "05", "06", "07"]
+  },
+  {
+    name: "Kirkos",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13"]
+  },
+  {
+    name: "Kolfe Keranio",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"]
+  },
+  {
+    name: "Lideta",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09"]
+  },
+  {
+    name: "Nifas Silk Lafto",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
+  },
+  {
+    name: "Yeka",
+    woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"]
+  }
+];
+
+  for (const subcityData of addisSubcities) {
+    // Check if subcity exists
+    let subcity = await prisma.subcity.findFirst({
+      where: { name: subcityData.name },
+    });
+
+    if (!subcity) {
+      subcity = await prisma.subcity.create({
+        data: {
+          name: subcityData.name,
+          createdById:admin.id
+        },
+      });
+      console.log(`✔ Subcity created: ${subcity.name}`);
+    }
+
+    // Add woredas
+    for (const woredaName of subcityData.woredas) {
+      const existingWoreda = await prisma.woreda.findFirst({
+        where: {
+          name: woredaName,
+          subcityId: subcity.id,
+        },
+      });
+
+      if (!existingWoreda) {
+        await prisma.woreda.create({
+          data: {
+            name: woredaName,
+            subcityId: subcity.id,
+            createdById: admin.id, // Replace with a valid userId if needed
+          },
+        });
+        console.log(`  ✔ Woreda created: ${woredaName} in ${subcity.name}`);
+      }
+    }
+  }
+
+
+
+
+  console.log("🎉 Addis Abeba subcities & woredas seeded successfully!");
+  const maleNames = [
+    'Abebe', 'Bekele', 'Kebede', 'Haile', 'Meles', 'Getachew', 'Teshome', 'Alemayehu',
+    'Yohannes', 'Tewodros', 'Mekonnen', 'Tesfaye', 'Biniyam', 'Samuel', 'Dawit'
+  ];
+
+  const generatedNames = new Set<string>();
+  const usedIdNumbers = new Set<string>();
+
+  for (let i = 0; i < 50; i++) {
+    // Generate unique Ethiopian full name
+    let fullName = '';
+    do {
+      const first = faker.name.firstName();
+      const second = maleNames[Math.floor(Math.random() * maleNames.length)];
+      const third = maleNames[Math.floor(Math.random() * maleNames.length)];
+      fullName = `${first} ${second} ${third}`;
+    } while (generatedNames.has(fullName));
+    generatedNames.add(fullName);
+
+    // Select random individual ID type
+    const idType = faker.helpers.arrayElement([
+      OwnerIdType.FAYDA,
+      OwnerIdType.RESIDENCE,
+      OwnerIdType.DRIVING_LICENSE,
+      OwnerIdType.TIN
+    ]);
+
+    // Generate ID number based on type
+   let idNumber = '';
+  do {
+    if (idType === OwnerIdType.TIN) {
+      idNumber = faker.number.int({ min: 1000000000, max: 9999999999 }).toString(); // 10-digit
+    } else if (idType === OwnerIdType.FAYDA) {
+      idNumber = faker.number.int({ min: 100000000000, max: 999999999999 }).toString(); // 12-digit
+    } else if (idType === OwnerIdType.RESIDENCE) {
+      const letters = faker.string.alpha({ length: 2, casing: 'upper' });
+      const part1 = faker.number.int({ min: 10, max: 99 });
+      const part2 = faker.number.int({ min: 10000, max: 99999 });
+      const part3 = faker.number.int({ min: 10, max: 99 });
+      idNumber = `${letters}/${part1}/${part2}/${part3}`;
+    } else if (idType === OwnerIdType.DRIVING_LICENSE) {
+      const partA = faker.number.int({ min: 10, max: 99 });
+      const partB = faker.number.int({ min: 10, max: 99 });
+      const partC = faker.number.int({ min: 100000, max: 999999 });
+      idNumber = `${partA}/${partB}/${partC}`;
+    }
+  } while (usedIdNumbers.has(idNumber));
+
+
+    usedIdNumbers.add(idNumber);
+
+    await prisma.owner.create({
+      data: {
+        name: fullName,
+        ownerIdType: idType,
+        ownerIdNumber: idNumber,
+        ownerType: OwnerType.INDIVIDUAL,
+        phone: `09${faker.string.numeric(8)}`,
+        email: faker.internet.email(),
+        address: faker.address.streetAddress(),
+        createdById: admin.id,
+      },
+    });
+    console.log(`Created owner: ${fullName} (${idType} - ${idNumber})`);
+  }
+
+  for (let i = 0; i < 20; i++) {
+    let companyName = '';
+    do {
+      companyName = faker.company.name();
+    } while (generatedNames.has(companyName));
+    generatedNames.add(companyName);
+
+    let idNumber = '';
+    do {
+      idNumber = faker.number.int({ min: 1000000000, max: 9999999999 }).toString();
+ // TIN 10 digits
+    } while (usedIdNumbers.has(idNumber));
+    usedIdNumbers.add(idNumber);
+
+    await prisma.owner.create({
+      data: {
+        name: companyName,
+        ownerIdType: OwnerIdType.TIN,
+        ownerIdNumber: idNumber,
+        ownerType: OwnerType.ORGANIZATION,
+        phone: `09${faker.string.numeric(8)}`,
+        email: faker.internet.email(),
+        address: faker.address.streetAddress(),
+        createdById: admin.id,
+      },
+    });
+    console.log(`Created organization: ${companyName} (TIN - ${idNumber})`);
+
+
+  }
+    // ==========================
+    //  CREATE CENTRAL ADMINS
+    // ==========================
+
+    const centralAdminRole = await prisma.role.findUnique({
+      where: { name: "CENTRAL ADMIN" }
+    });
+
+    if (!centralAdminRole) throw new Error("CENTRAL ADMIN role missing!");
+
+    for (let i = 0; i < 5; i++) {
+      const phone = `09000${faker.string.numeric(5)}`;
+
+      const exists = await prisma.user.findFirst({ where: { phone } });
+      if (exists) continue;
+
+      await prisma.user.create({
+        data: {
+          name: faker.person.fullName(),
+          phone,
+          password: await bcrypt.hash("12345678", 10),
+          roleId: centralAdminRole.id,
+          subcityId: null,
+          createdById: admin.id
+        }
+      });
+
+      console.log(`✔ Central Admin created: ${phone}`);
+    }
+
+
+
+    // ==========================
+    //  CREATE SUBCITY ADMINS + ENCODERS FOR EACH SUBCITY
+    // ==========================
+
+    const subcityAdminRole = await prisma.role.findUnique({
+      where: { name: "SUBCITY ADMIN" }
+    });
+    const encoderRole = await prisma.role.findUnique({
+      where: { name: "ENCODER" }
+    });
+
+    if (!subcityAdminRole) throw new Error("SUBCITY ADMIN role missing!");
+    if (!encoderRole) throw new Error("ENCODER role missing!");
+
+    const allSubcities = await prisma.subcity.findMany();
+
+    for (const subcity of allSubcities) {
+      console.log(`\n➡ Seeding users for Subcity: ${subcity.name}`);
+
+      // --- 2 SUBCITY ADMINS ---
+      for (let i = 0; i < 2; i++) {
+        const phone = `0911${faker.string.numeric(6)}`;
+
+        const exists = await prisma.user.findFirst({ where: { phone } });
+        if (exists) continue;
+
+        await prisma.user.create({
+          data: {
+            name: faker.person.fullName(),
+            phone,
+            password: await bcrypt.hash("12345678", 10),
+            roleId: subcityAdminRole.id,
+            subcityId: subcity.id,
+            createdById: admin.id
+          }
+        });
+
+        console.log(`  ✔ Subcity Admin created for ${subcity.name}: ${phone}`);
+      }
+
+      // --- 2 ENCODERS ---
+      for (let i = 0; i < 2; i++) {
+        const phone = `0922${faker.string.numeric(6)}`;
+
+        const exists = await prisma.user.findFirst({ where: { phone } });
+        if (exists) continue;
+
+        await prisma.user.create({
+          data: {
+            name: faker.person.fullName(),
+            phone,
+            password: await bcrypt.hash("12345678", 10),
+            roleId: encoderRole.id,
+            subcityId: subcity.id,
+            createdById: admin.id
+          }
+        });
+
+        console.log(`  ✔ Encoder created for ${subcity.name}: ${phone}`);
+      }
+    }
+
+    console.log("🎉 Central Admins, Subcity Admins & Encoders created successfully!");
+
+    }
+
+    console.log('✅ Owner seeding completed!');
+
+  }
+
+
+  
+
+
+
+
 
 main()
   .catch(e => console.error(e))

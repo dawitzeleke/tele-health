@@ -358,8 +358,6 @@ model Document {
   transferRequests TransferRequest[]
 }
 
-
-
 model DocumentVersion {
   id              String            @id @default(uuid())
   documentId      String

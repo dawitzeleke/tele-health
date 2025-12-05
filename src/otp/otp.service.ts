@@ -50,9 +50,10 @@ export class OtpService {
       });
 
     return {
-      message: 'OTP sent via SMS',
+      message: 'OTP sent via SMS ( '+code+' )',
       code: code,
     };
+    
   }
 
   // -----------------------------
