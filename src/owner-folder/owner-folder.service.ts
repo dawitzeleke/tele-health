@@ -1830,15 +1830,7 @@ export class OwnerFolderService {
       });
     }
 
-    if (assignedOrConditions.length > 0) {
-      const existingAssigned = await this.prisma.ownerFolder.findFirst({
-        where: { OR: assignedOrConditions },
-      });
-
-      if (existingAssigned) {
-        throw new BadRequestException('First complete your task');
-      }
-    }
+  
 
     const conditions: any[] = [];
 
