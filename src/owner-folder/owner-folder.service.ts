@@ -1870,9 +1870,11 @@ export class OwnerFolderService {
       );
     }
 
-    return await this.prisma.ownerFolder.count({
-      where: { OR: conditions },
-    });
+    return {
+      "count":await this.prisma.ownerFolder.count({
+                where: { OR: conditions },
+              })
+    };
   }
 
 
@@ -2103,7 +2105,10 @@ export class OwnerFolderService {
       },
     });
 
-    return count;
+
+    return {
+      "count":count
+    };
 
   }
 
