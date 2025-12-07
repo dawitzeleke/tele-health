@@ -153,58 +153,38 @@ async function main() {
 
 
   for (const [roleName, permissionNames] of Object.entries(rolesWithPermissions)) {
-
-    // 1) Create or find role
-    let role = await prisma.role.findUnique({
-      where: { name: roleName }
-    });
-
-    if (!role) {
-      role = await prisma.role.create({
-        data: { name: roleName }
-      });
-      console.log(`✔ Role created: ${roleName}`);
-    }
-
-    await prisma.roleHasPermission.deleteMany({
-      where:{
-        roleId:role.id
-      }
-    });
-
-    // 2) Process each permission for this role
-    for (const permName of permissionNames) {
-      // Find or create permission
-      let permission = await prisma.permission.findUnique({
-        where: { name: permName }
-      });
-
-      if (!permission) {
-        continue;
+    try {
+      let _role = await prisma.role.findFirst({ where: { name: roleName } });
+    
+      if (!_role) {
+        _role = await prisma.role.create({ data: { name: roleName } });
       }
 
-      // 3) Link role ↔ permission (check existence first)
-      const existingLink = await prisma.roleHasPermission.findFirst({
-        where: {
-          roleId: role.id,
-          permissionId: permission.id,
-        }
-      });
+      console.log(`✔ Role ensured: ${_role.name}`);
 
-      if (!existingLink) {
-        await prisma.roleHasPermission.create({
-          data: {
-            roleId: role.id,
-            permissionId: permission.id,
-          }
+      await prisma.roleHasPermission.deleteMany({ where: { roleId: _role.id } });
+
+      for (const permName of permissionNames) {
+        const permission = await prisma.permission.findUnique({ where: { name: permName } });
+        if (!permission) continue;
+
+        await prisma.roleHasPermission.upsert({
+          where: { roleId_permissionId: { roleId: _role.id, permissionId: permission.id } },
+          update: {},
+          create: { roleId: _role.id, permissionId: permission.id },
         });
-        console.log(`    ✔ Linked: ${roleName} -> ${permName}`);
+        console.log(`    ✔ Linked: ${_role.name} -> ${permName}`);
       }
+    } catch (err) {
+      console.error(`❌ Failed to process role "${roleName}":`, err);
     }
+  }
 
 
 
-    const addisSubcities = [
+
+
+  const addisSubcities = [
   {
     name: "Addis Ketema",
     woredas: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]
@@ -416,6 +396,8 @@ async function main() {
     }
 
 
+    const allRoles = await prisma.role.findMany();
+console.log(allRoles.map(r => r.name));
 
     // ==========================
     //  CREATE SUBCITY ADMINS + ENCODERS FOR EACH SUBCITY
@@ -480,12 +462,13 @@ async function main() {
     }
 
     console.log("🎉 Central Admins, Subcity Admins & Encoders created successfully!");
+    console.log('✅ Owner seeding completed!');
 
     }
 
-    console.log('✅ Owner seeding completed!');
+    
 
-  }
+  
 
 
   

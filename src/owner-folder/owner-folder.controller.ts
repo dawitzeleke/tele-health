@@ -361,22 +361,26 @@ export class OwnerFolderController {
 
   @Get()
   @Permissions('view-owner-folder')
-  @ApiOperation({
-    summary: 'List visible owner folders (pagination via query)',
-  })
+  @ApiOperation({ summary: 'List visible owner folders (pagination via query)' })
   @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
   @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiQuery({ name: 'search', required: false, type: String })
   async list(
     @Req() req: any,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
+    @Query('search') search?: string,
   ) {
-    const q = { page: Number(page), limit: Number(limit) };
     return this.service.findVisible(
-      { id: req.user.id, permissions: req.user.permissions,subcity_id:req.user.subcity_id },
-      q,
+      {
+        id: req.user.id,
+        permissions: req.user.permissions,
+        subcity_id: req.user.subcity_id,
+      },
+      { page: Number(page), limit: Number(limit), search },
     );
   }
+
 
 
   

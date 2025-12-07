@@ -997,83 +997,104 @@ export class OwnerFolderService {
 
   async findVisible(
   user: { id: string; permissions: string[]; subcity_id?: string },
-  query?: { page?: number; limit?: number },
-  ) 
-  {
+  query?: { page?: number; limit?: number; search?: string },
+) {
+  const thisUser = await this.prisma.user.findUnique({
+    where: { id: user.id },
+  });
 
-    const thisUser=await this.prisma.user.findUnique({
-      where:{
-        id:user.id
-      }
-    });
+  if (!thisUser) throw new BadRequestException('Invalid attempt!');
 
-    if(!thisUser)
-    {
-       throw new BadRequestException("Invalid attempt!");
-    }
+  const page = query?.page ?? 1;
+  const limit = query?.limit ?? 20;
+  const skip = (page - 1) * limit;
 
-    const page = query?.page ?? 1;
-    const limit = query?.limit ?? 20;
-    const skip = (page - 1) * limit;
+  const canViewAll = false;
+  const canVerify = user.permissions?.includes('verify-owner-folder') || false;
+  const canApprove = user.permissions?.includes('approve-owner-folder') || false;
 
-    //const canViewAll  = user.permissions?.includes('view-all-owner-folder') || false;
-    const canViewAll  = false;
-    const canVerify   = user.permissions?.includes('verify-owner-folder') || false;
-    const canApprove  = user.permissions?.includes('approve-owner-folder') || false;
+  let where: any = { isDeleted: false };
 
-    let where: any = { isDeleted: false };
+  // --------------------------------------
+  // Restrict to user's subcity if available
+  // --------------------------------------
+  if (thisUser.subcityId) {
+    where.woreda = { subcityId: thisUser.subcityId };
+  }
 
-    // --------------------------------------
-    // RULE: Always filter within subcity if user has subcity_id
-    // --------------------------------------
+  // --------------------------------------
+  // SEARCH FILTER
+  // --------------------------------------
+  if (query?.search && query.search.trim() !== '') {
+    const term = query.search.trim();
 
-    if (thisUser.subcityId) {
-      where.woreda = { subcityId: thisUser.subcityId };
-    }
-
-    // --------------------------------------
-    // RULE: If user can view all → return all (inside subcity if any)
-    // --------------------------------------
-
-    if (canViewAll) {
-      return this.fetchResult(where, skip, limit, page);
-    }
-
-    // --------------------------------------
-    // DEFAULT visibility
-    // --------------------------------------
-    where.OR = [
-      { createdById: user.id },
-      { subcityAdminId: user.id },
-      { centralAdminId: user.id },
+    const validCategoryTypes = ['LEGALIZED', 'UNLEGALIZED'];
+    const validStatuses = [
+      'CREATED',
+      'SUBMITTED',
+      'VERIFIED',
+      'APPROVED',
+      'DELETED',
+      'DISABLED',
+      'REJECTED_BY_SUBCITY_ADMIN',
+      'REJECTED_BY_CENTRAL_ADMIN',
+      'APPROVED_SUBCITY',
+      'APPROVED_CENTRAL',
     ];
 
-    // --------------------------------------
-    // Subcity Admin (VERIFY)
-    // --------------------------------------
-    if (canVerify) {
-      where.OR.push({
-        AND: [
-          { subcityAdminId: null },
-          { status: 'SUBMITTED' },
-        ],
+    const searchConditions: any[] = [
+      { owner: { name: { contains: term, mode: 'insensitive' } } },
+      { serialNum: { contains: term, mode: 'insensitive' } },
+      { titleDeedNum: { contains: term, mode: 'insensitive' } },
+      { woreda: { name: { contains: term, mode: 'insensitive' } } },
+      { woreda: { subcity: { name: { contains: term, mode: 'insensitive' } } } },
+      { documentCategory: { name: { contains: term, mode: 'insensitive' } } },
+    ];
+
+    // Only search by enum if valid
+    if (validCategoryTypes.includes(term.toUpperCase())) {
+      searchConditions.push({
+        documentCategory: { categoryType: term.toUpperCase() as any },
       });
     }
 
-    // --------------------------------------
-    // Central Admin (APPROVE)
-    // --------------------------------------
-    if (canApprove) {
-      where.OR.push({
-        AND: [
-          { centralAdminId: null },
-          { status: 'VERIFIED' },
-        ],
-      });
+    if (validStatuses.includes(term.toUpperCase())) {
+      searchConditions.push({ status: term.toUpperCase() as any });
     }
 
+    where.AND = [{ OR: searchConditions }];
+  }
+
+  // --------------------------------------
+  // If user can view all → return all
+  // --------------------------------------
+  if (canViewAll) {
     return this.fetchResult(where, skip, limit, page);
   }
+
+  // --------------------------------------
+  // DEFAULT visibility rules
+  // --------------------------------------
+  where.OR = [
+    { createdById: user.id },
+    { subcityAdminId: user.id },
+    { centralAdminId: user.id },
+  ];
+
+  // Subcity Admin can VERIFY
+  if (canVerify) {
+    where.OR.push({ AND: [{ subcityAdminId: null }, { status: 'SUBMITTED' }] });
+  }
+
+  // Central Admin can APPROVE
+  if (canApprove) {
+    where.OR.push({ AND: [{ centralAdminId: null }, { status: 'VERIFIED' }] });
+  }
+
+  return this.fetchResult(where, skip, limit, page);
+}
+
+
 
   private async fetchResult(
     where: any,

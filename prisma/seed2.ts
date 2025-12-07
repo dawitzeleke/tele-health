@@ -17,6 +17,8 @@ async function main() {
     'Mitik',
   ];
 
+  
+
   // Helper function to insert without duplication
   async function createCategoryIfNotExists(name: string, categoryType: CategoryType) {
     const exists = await prisma.documentCategory.findFirst({
@@ -31,11 +33,23 @@ async function main() {
       return;
     }
 
+    const admin=await prisma.user.findFirst({
+    where:{
+      phone:'0911111111'
+    }
+  });
+
+  if(!admin)
+  {
+    console.log(`Admin not found!`);
+    return;
+  }
+
     await prisma.documentCategory.create({
       data: {
         name,
         categoryType,
-        createdById: 'SYSTEM', // change as needed
+        createdById: admin.id
       },
     });
 
@@ -53,6 +67,11 @@ async function main() {
   }
 
   console.log('Seeding completed!');
+
+
+
+
+
 
 }
 
