@@ -63,9 +63,45 @@ export class UsersService {
     });
   }
 
-  async getUsers() {
-    return this.prisma.user.findMany({ include: { role: true } });
+  async getUsers(page: number = 1, limit: number = 10, search: string = '') {
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (search && search.trim() !== '') {
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+        { phone: { contains: search, mode: 'insensitive' } },
+        {
+          role: {
+            name: { contains: search, mode: 'insensitive' },
+          },
+        },
+      ];
+    }
+
+    const [items, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: limit,
+        include: { role: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      items,
+    };
   }
+
+
 
   async getUser(id:string) {
     return this.prisma.user.findFirst({ where:{id:id},include: { role: true } });

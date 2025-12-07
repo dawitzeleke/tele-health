@@ -13,16 +13,15 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Get()
-  @ApiBearerAuth('JWT')
-  @UseGuards(AuthGuard('jwt'))
   @ApiQuery({ name: 'subcityId', required: false })
   @ApiQuery({ name: 'woredaId', required: false })
   async getDashboard(
-    @Req() req: any,
+    @Req() req: any,  // <- make sure this is decorated properly
     @Query('subcityId') subcityId?: string,
     @Query('woredaId') woredaId?: string
-    
   ) {
-    return this.dashboardService.getDashboard(req.user.id,subcityId, woredaId);
+    console.log('REQ USER:', req.user);  // Add this to debug
+    return this.dashboardService.getDashboard(req.user?.id, subcityId, woredaId);
   }
+
 }

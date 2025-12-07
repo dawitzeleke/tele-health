@@ -53,12 +53,13 @@ export class OtpService {
       message: 'OTP sent via SMS ( '+code+' )',
       code: code,
     };
-    
+
   }
 
   // -----------------------------
-  // VERIFY OTP & RESET PASSWORD
+  //  VERIFY OTP & RESET PASSWORD
   // -----------------------------
+
   async verifyOtpAndResetPassword(phone: string, code: string, newPassword: string) {
     const otp = await this.prisma.otp.findFirst({
       where: { phone, code },
@@ -95,7 +96,25 @@ export class OtpService {
     console.log('Expired OTPs cleaned');
   }
 
+
+
+  
   async validateOtp(phone: string, code: string) {
+    const otp = await this.prisma.otp.findFirst({
+      where: { phone, code },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otp) throw new BadRequestException('Invalid OTP');
+    if (otp.expiresAt < new Date()) throw new BadRequestException('OTP expired');
+
+    return { valid: true, message: 'OTP verified, proceed to change password.' };
+  }
+
+
+
+
+  /*async validateOtp(phone: string, code: string) {
 
     const user = await this.prisma.user.findFirst({ where: { phone } });
     if (!user) throw new NotFoundException('User not found');
@@ -125,5 +144,5 @@ export class OtpService {
     
 
     return { valid: true, message: 'OTP verified, proceed to change password.' };
-  }
+  }*/
 }

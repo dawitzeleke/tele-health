@@ -30,24 +30,27 @@ export class AuthController {
   }
 
   @ApiBearerAuth('JWT')
-@UseGuards(AuthGuard('jwt'))
-@Post('logout')
-async logout(@Req() req) {
-  return this.authService.logout(req.user.sub);
-}
+  @UseGuards(AuthGuard('jwt'))
+  @Post('logout')
+  async logout(@Req() req) {
+    const authHeader = req.headers['authorization']; // "Bearer eyJhbGciOi..."
+    const accessToken = authHeader?.split(' ')[1];   // extract token
 
-@ApiBearerAuth('JWT')
-@UseGuards(AuthGuard('jwt'))
-@Post('change-password')
-async changePassword(
-  @Req() req: AuthenticatedRequest,
-  @Body() body: AuthChangePasswordDto
-) {
-  return this.authService.changePassword(
-    req.user.id,
-    body.currentPassword,
-    body.newPassword
-  );
-}
+    return this.authService.logout(req.user.id, accessToken);
+  }
+
+  @ApiBearerAuth('JWT')
+  @UseGuards(AuthGuard('jwt'))
+  @Post('change-password')
+  async changePassword(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: AuthChangePasswordDto
+  ) {
+    return this.authService.changePassword(
+      req.user.id,
+      body.currentPassword,
+      body.newPassword
+    );
+  }
 
 }

@@ -22,7 +22,7 @@ export class OtpController {
     return this.otpService.validateOtp(dto.phone, dto.code);
   }
 
-  /*@Post('verify')
+  @Post('verify')
   @ApiOperation({ summary: 'Verify OTP and reset password' })
   verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.otpService.verifyOtpAndResetPassword(
@@ -30,7 +30,7 @@ export class OtpController {
       dto.code,
       dto.newPassword,
     );
-  }*/
+  }
 
  
 

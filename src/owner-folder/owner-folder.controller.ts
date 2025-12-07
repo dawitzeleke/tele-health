@@ -378,6 +378,9 @@ export class OwnerFolderController {
     );
   }
 
+
+  
+
   @Get('owner-folder/:ownerFolderId/getOwnerFoldersAndDocuments')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get owner folder' })

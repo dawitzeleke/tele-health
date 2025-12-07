@@ -55,7 +55,7 @@ export class DashboardService {
 
         if(woreda.subcityId != subcityId)
         {
-          throw new BadRequestException("Invalid woreda!");
+          throw new BadRequestException("This !");
         }
 
       }

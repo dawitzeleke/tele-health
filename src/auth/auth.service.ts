@@ -1,15 +1,15 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
-
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-    private config: ConfigService,
+    private config: ConfigService
+    
   ) {}
 
   async login(phone: string, password: string) {
@@ -152,13 +152,17 @@ export class AuthService {
     };
   }
 
-  async logout(userId: string) {
+  async logout(userId: string, accessToken: string) {
     await this.prisma.user.update({
       where: { id: userId },
       data: { hashedRefreshToken: null },
     });
+
+   
     return { message: 'Logged out' };
   }
+
+
 
 
 
@@ -187,13 +191,13 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     return this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        password: hashedPassword,
-        firstPassword: null
-      },
-    });
-  }
+        where: { id: userId },
+        data: {
+          password: hashedPassword,
+          firstPassword: null
+        },
+      });
+    }
 
 
 

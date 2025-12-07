@@ -644,8 +644,10 @@ export class OwnerFolderService {
         data: { status: 'CREATED' },
       });
 
+
+      
       await tx.document.updateMany({
-        where: { ownerFolderId: ownerFolderId },
+        where: { ownerFolderId: ownerFolderId,status:DocumentStatus.SUBMITTED },
         data: { status: 'CREATED' },
       });
 
@@ -890,6 +892,10 @@ export class OwnerFolderService {
         'There is some documnet which is not approved yet!',
       );
     }
+
+    
+
+    
     return this.prisma.$transaction(async (tx) => {
 
       await tx.actions.create({
@@ -909,10 +915,39 @@ export class OwnerFolderService {
 
       return await tx.ownerFolder.update({
         where: { id: ownerFolderId },
-        data: { status: 'APPROVED' },
+        data: { status: 'APPROVED' ,refNo:await  this.getOwnerFoldeUniqueRefrenceNumber()},
+        
       });
     });
   }
+
+
+  async getOwnerFoldeUniqueRefrenceNumber(): Promise<string> {
+    const year = new Date().getFullYear().toString().slice(-2);
+
+    let refNo: string;
+
+    while (true) {
+      // generate random 8-digit number (10000000 - 99999999)
+      const randomNum = Math.floor(10000000 + Math.random() * 90000000);
+
+      refNo = `DAMS/${randomNum}/${year}`;
+
+      // check if already exists
+      const exists = await this.prisma.ownerFolder.findFirst({
+        where: { refNo },
+        select: { id: true },
+      });
+
+      if (!exists) {
+        // unique found
+        break;
+      }
+    }
+
+    return refNo;
+  }
+
 
   async rejectOwnerShipByCentral(
     ownerFolderId: string,
@@ -937,7 +972,7 @@ export class OwnerFolderService {
       });
 
       await tx.document.updateMany({
-        where: { ownerFolderId: ownerFolderId },
+        where: { ownerFolderId: ownerFolderId,status:DocumentStatus.VERIFIED},
         data: { status: 'SUBMITTED' },
       });
 

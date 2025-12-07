@@ -203,8 +203,6 @@ model Woreda {
 }
 
 
-
-
 model DocumentCategory {
   id            String         @id @default(uuid())
   name          String
@@ -255,7 +253,7 @@ model Owner {
 
 model OwnerFolder {
   id                 String   @id @default(uuid())
-  serialNum          String  @unique
+  serialNum          String
   titleDeedNum       String?  @unique
   ownerId            String
   owner              Owner    @relation(fields: [ownerId], references: [id])
@@ -272,6 +270,7 @@ model OwnerFolder {
   firstPointX        Float?
   firstPointY        Float?
   oldTitleDeedNum    String?
+  refNo              String?  @unique
 
   subcityAdmin       User?     @relation("OwnerFolderSubcityAdmin",fields: [subcityAdminId], references: [id])
   centralAdmin       User?     @relation("OwnerFolderCetralAdmin",fields: [centralAdminId], references: [id])

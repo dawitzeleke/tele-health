@@ -7,7 +7,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
 import { JwtRefreshStrategy } from './jwt-refresh.strategy';
 import { PrismaService } from '../prisma/prisma.service';
-
 @Module({
   imports: [
     PassportModule,
@@ -36,7 +35,7 @@ JwtModule.registerAsync({
     AuthService,
     PrismaService,
     JwtStrategy,
-    JwtRefreshStrategy,
+    JwtRefreshStrategy
   ],
   exports: [AuthService],
 })

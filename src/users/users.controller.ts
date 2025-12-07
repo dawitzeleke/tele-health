@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Param, Put, Delete, UseGuards, UseInterceptors, Req } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Put, Delete, UseGuards, UseInterceptors, Req, Query } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -33,13 +33,22 @@ export class UsersController {
   }
 
 
-  @ApiOperation({ summary: 'Get one user' })
-  @ApiResponse({ status: 200, description: 'Return one user by ID' })
+  @ApiOperation({ summary: 'Get all users (paginated + searchable)' })
+  @ApiResponse({ status: 200, description: 'Return paginated users list' })
   @Permissions('view-user')
-  @Get('getOneUser/:id')
-  getOne(@Param('id') id: string) {
-    return this.usersService.getUser(id);
+  @Get()
+  getAllUsers(
+    @Query('page') page: string,
+    @Query('limit') limit: string,
+    @Query('search') search: string,
+  ) {
+    return this.usersService.getUsers(
+      Number(page) || 1,
+      Number(limit) || 10,
+      search || '',
+    );
   }
+
 
 
   @ApiOperation({ summary: 'Update a user' })
