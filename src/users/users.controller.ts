@@ -8,6 +8,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { AssignRoleDto } from './dto/assign-role.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
+import { SearchUserDto } from './dto/searchUser.dto';
 
 @ApiTags('users')
 @ApiBearerAuth('JWT')
@@ -25,36 +26,17 @@ export class UsersController {
     return this.usersService.createUser(createUserDto, req.user.id);
   }
 
-  @ApiOperation({ summary: 'Get all users' })
-  @ApiResponse({ status: 200, description: 'Return list of users' })
-  @Get()
-  findAll() {
-    return this.usersService.getUsers();
-  }
-
+  
 
 
   @ApiOperation({ summary: 'Get all users (paginated + searchable)' })
   @ApiResponse({ status: 200, description: 'Return paginated users list' })
   @Permissions('view-user')
   @Get()
-  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
-  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
-  @ApiQuery({ name: 'search', required: false, type: String, example: 'John' })
-  getAllUsers(
-    @Query('page') page: string = '1',
-    @Query('limit') limit: string = '10',
-    @Query('search') search: string = '',
-  ) {
-    return this.usersService.getUsers(
-      Number(page),
-      Number(limit),
-      search,
-    );
+  findAllUsers(@Query() query: SearchUserDto) {
+    return this.usersService.getUsers(query);
   }
 
-
-  
 
 
 

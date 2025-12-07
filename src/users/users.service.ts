@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { SearchUserDto } from './dto/searchUser.dto';
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
@@ -63,21 +64,27 @@ export class UsersService {
     });
   }
 
-  async getUsers(page: number = 1, limit: number = 10, search: string = '') {
+  async getUsers(query: SearchUserDto) {
+    const page = Number(query.page) || 1;
+    const limit = Number(query.limit) || 10;
     const skip = (page - 1) * limit;
 
     const where: any = {};
 
-    if (search && search.trim() !== '') {
+    if (query.search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search, mode: 'insensitive' } },
+        { name: { contains: query.search, mode: 'insensitive' } },
+        { phone: { contains: query.search, mode: 'insensitive' } },
         {
           role: {
-            name: { contains: search, mode: 'insensitive' },
+            name: { contains: query.search, mode: 'insensitive' },
           },
         },
+        {
+          subcity: {
+            name: { contains: query.search, mode: 'insensitive' },
+          },
+        }
       ];
     }
 
@@ -100,6 +107,7 @@ export class UsersService {
       items,
     };
   }
+
 
 
 
