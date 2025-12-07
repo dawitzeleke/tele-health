@@ -6,7 +6,7 @@ import { Permissions } from '../auth/permissions.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { AssignRoleDto } from './dto/assign-role.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
 
 @ApiTags('users')
@@ -33,21 +33,28 @@ export class UsersController {
   }
 
 
+
   @ApiOperation({ summary: 'Get all users (paginated + searchable)' })
   @ApiResponse({ status: 200, description: 'Return paginated users list' })
   @Permissions('view-user')
   @Get()
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 10 })
+  @ApiQuery({ name: 'search', required: false, type: String, example: 'John' })
   getAllUsers(
-    @Query('page') page: string,
-    @Query('limit') limit: string,
-    @Query('search') search: string,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10',
+    @Query('search') search: string = '',
   ) {
     return this.usersService.getUsers(
-      Number(page) || 1,
-      Number(limit) || 10,
-      search || '',
+      Number(page),
+      Number(limit),
+      search,
     );
   }
+
+
+  
 
 
 
