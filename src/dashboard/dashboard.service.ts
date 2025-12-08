@@ -16,48 +16,40 @@ export class DashboardService {
   private makeEmptyStatusCounter(): Record<string, number> {
     const keys = this.getStatusKeys();
     const obj: Record<string, number> = {};
-    keys.forEach(k => (obj[k] = 0));
+    keys.forEach((k) => (obj[k] = 0));
     return obj;
   }
 
   /** public entry */
-  async getDashboard(userId:string,subcityId?: string, woredaId?: string) {
-
-    const user=await this.prisma.user.findUnique({
-      where:{
-        id:userId
-      }
+  async getDashboard(userId: string, subcityId?: string, woredaId?: string) {
+    const user = await this.prisma.user.findUnique({
+      where: {
+        id: userId,
+      },
     });
 
-    if(!user)
-    {
-      throw new BadRequestException("Invalid user!");
+    if (!user) {
+      throw new BadRequestException('Invalid user!');
     }
 
-    if(user.subcityId)
-    {
-      if(user.subcityId != subcityId)
-      {
-        throw new BadRequestException("Invalid subcity!");
+    if (user.subcityId && subcityId) {
+      if (user.subcityId != subcityId) {
+        throw new BadRequestException('Invalid subcity!');
       }
-      if(woredaId)
-      {
-        const woreda=await this.prisma.woreda.findUnique({
-          where:{
-            id:woredaId
-          }
+      if (woredaId) {
+        const woreda = await this.prisma.woreda.findUnique({
+          where: {
+            id: woredaId,
+          },
         });
 
-        if(!woreda)
-        {
-          throw new BadRequestException("Invalid woreda!");
+        if (!woreda) {
+          throw new BadRequestException('Invalid woreda!');
         }
 
-        if(woreda.subcityId != subcityId)
-        {
-          throw new BadRequestException("This !");
+        if (woreda.subcityId != subcityId) {
+          throw new BadRequestException('This !');
         }
-
       }
     }
 
@@ -79,7 +71,10 @@ export class DashboardService {
     const resultTemplate = () => ({
       count: 0,
       statuses: this.makeEmptyStatusCounter(),
-      categories: {} as Record<string, { count: number; statuses: Record<string, number> }>,
+      categories: {} as Record<
+        string,
+        { count: number; statuses: Record<string, number> }
+      >,
     });
 
     const legalized = resultTemplate();
@@ -93,7 +88,11 @@ export class DashboardService {
         statuses: Record<string, number>;
         byCategoryType: Record<
           string,
-          { count: number; statuses: Record<string, number>; categories: Record<string, number> }
+          {
+            count: number;
+            statuses: Record<string, number>;
+            categories: Record<string, number>;
+          }
         >;
       }
     > = {};
@@ -104,18 +103,25 @@ export class DashboardService {
       const status = f.status as string;
       if (globalStatus[status] !== undefined) globalStatus[status]++;
 
-      const cat = f.documentCategory ?? { name: 'Unknown', categoryType: CategoryType.UNLEGALIZED };
+      const cat = f.documentCategory ?? {
+        name: 'Unknown',
+        categoryType: CategoryType.UNLEGALIZED,
+      };
       const catName = cat.name ?? 'Unknown';
       const catType = (cat.categoryType ?? CategoryType.UNLEGALIZED) as string; // "LEGALIZED" | "UNLEGALIZED"
 
       // choose parent (LEGALIZED/UNLEGALIZED)
-      const parent = catType === CategoryType.LEGALIZED ? legalized : unlegalized;
+      const parent =
+        catType === CategoryType.LEGALIZED ? legalized : unlegalized;
       parent.count++;
       if (parent.statuses[status] !== undefined) parent.statuses[status]++;
 
       // category entry
       if (!parent.categories[catName]) {
-        parent.categories[catName] = { count: 0, statuses: this.makeEmptyStatusCounter() };
+        parent.categories[catName] = {
+          count: 0,
+          statuses: this.makeEmptyStatusCounter(),
+        };
       }
       parent.categories[catName].count++;
       if (parent.categories[catName].statuses[status] !== undefined)
@@ -131,7 +137,8 @@ export class DashboardService {
         };
       }
       perYear[year].count++;
-      if (perYear[year].statuses[status] !== undefined) perYear[year].statuses[status]++;
+      if (perYear[year].statuses[status] !== undefined)
+        perYear[year].statuses[status]++;
 
       if (!perYear[year].byCategoryType[catType]) {
         perYear[year].byCategoryType[catType] = {
@@ -150,7 +157,9 @@ export class DashboardService {
     }
 
     // convert category maps to arrays (optional) or keep as objects; here I provide objects with counts + statuses
-    const finalizeCategories = (map: Record<string, { count: number; statuses: Record<string, number> }>) => {
+    const finalizeCategories = (
+      map: Record<string, { count: number; statuses: Record<string, number> }>,
+    ) => {
       // keep as object keyed by categoryName (user requested key:value)
       return map;
     };
