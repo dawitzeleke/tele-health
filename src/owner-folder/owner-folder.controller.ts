@@ -28,16 +28,17 @@ import {
   ApiResponse,
   ApiQuery,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UpdateFolderDto } from './dto/update-folder.dto';
 import { CommentDocumentDto } from './dto/comment-document.dto';
 import { CreateOwnerFolderDtoSwagger } from './dto/createownerTtitledeed.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('OwnerFolder')
 @ApiBearerAuth('JWT')
-@UseGuards(JwtAuthGuard) // add PermissionsGuard as needed
+@UseGuards(AuthGuard('jwt-cookie')) // add PermissionsGuard as needed
 @Controller('owner-folders')
 export class OwnerFolderController {
   constructor(private readonly service: OwnerFolderService) {}
@@ -113,7 +114,7 @@ export class OwnerFolderController {
   }
 
 
-  @Delete(':id/submit')
+  @Delete(':id/delete')
   @Permissions('create-owner-folder')
   @ApiOperation({
     summary:
@@ -139,7 +140,7 @@ export class OwnerFolderController {
   }
 
   @Put(':id/updatefolder')
-  @Permissions('update-owner-folder')
+  @Permissions('add-owner-folder')
   @ApiOperation({
     summary: 'Update a subfolder (only when OwnerFolder is CREATED)',
   })
@@ -160,7 +161,7 @@ export class OwnerFolderController {
     return this.service.deleteFolder(id, req.user.id);
   }
 
-   @Get('titleDeed/:id/get-title-deed-url')
+  @Get('titleDeed/:id/get-title-deed-url')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get real title deed file URL!' })
   @ApiParam({
@@ -211,6 +212,22 @@ export class OwnerFolderController {
   }
 
 
+  
+  @Put(':id/updateDocument')
+  @Permissions('add-owner-folder')
+  @ApiOperation({
+    summary: 'Update a document',
+  })
+  updateDocument(
+    @Param('id') id: string,
+    @Body() dto: UpdateDocumentDto,
+    @Req() req: any,
+  ) {
+    return this.service.updateDocument(id, dto, req.user.id);
+  }
+
+
+
   @Delete(':id/deleteDocument')
   @Permissions('add-owner-folder')
   @ApiOperation({
@@ -219,6 +236,9 @@ export class OwnerFolderController {
   deleteDocument(@Param('id') id: string, @Req() req: any) {
     return this.service.deleteDocument(id, req.user.id);
   }
+
+
+
 
   @Post(':id/submit')
   @Permissions('create-owner-folder')

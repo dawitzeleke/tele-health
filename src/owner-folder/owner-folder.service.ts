@@ -18,6 +18,7 @@ import {
   RequestStatus,
 } from '@prisma/client';
 import { CommentDocumentDto } from './dto/comment-document.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 
 @Injectable()
 export class OwnerFolderService {
@@ -1214,7 +1215,7 @@ export class OwnerFolderService {
       }
     }
 
-    throw new ForbiddenException('Not allowed to view this OwnerFolder');
+    throw new ForbiddenException('Not allowed to view this Owner folder');
   }
 
   async addDocument(
@@ -1261,6 +1262,52 @@ export class OwnerFolderService {
         folderId: dto.folderId || null,
         createdById: userId,
         storageKey: key, // <— save in DB
+      },
+    });
+  }
+
+
+   async updateDocument(docId: string, dto: UpdateDocumentDto, userId: string) {
+    const document = await this.prisma.document.findFirst({
+      where: {
+        id: docId,
+      },
+      include: {
+        ownerFolder: true,
+      },
+    });
+
+    if (!document) {
+      throw new NotFoundException('Invalid document ID!');
+    }
+
+    if (document.status != DocumentStatus.CREATED) {
+      throw new NotFoundException('You can not update submitted document name!');
+    }
+
+    const duplicatedDocument = await this.prisma.document.findFirst({
+      where: {
+        ownerFolderId: document.ownerFolderId,
+        name: dto.name,
+        folderId: document.folderId,
+        NOT: {
+          id: docId,
+        },
+      },
+    });
+
+    if (duplicatedDocument) {
+      throw new NotFoundException('Duplicated document name not allowed!');
+    }
+
+    if (document.createdById != userId) {
+      throw new NotFoundException('This document is not created by you!');
+    }
+
+    return await this.prisma.document.update({
+      where: { id: docId },
+      data: {
+        name: dto.name,
       },
     });
   }
@@ -1502,7 +1549,7 @@ export class OwnerFolderService {
       // --------------------------------------
       // Fetch filtered results
       // --------------------------------------
-      results = await this.prisma.ownerFolder.findMany({ where });
+      results = await this.prisma.ownerFolder.findMany({ where,include:{owner:true} });
     }
 
     // --------------------------------------

@@ -14,14 +14,14 @@ import { WoredaService } from './woreda.service';
 import { CreateWoredaDto } from './dto/create-woreda.dto';
 import { UpdateWoredaDto } from './dto/update-woreda.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
 import { Permissions } from 'src/auth/permissions.decorator';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('Woreda')
 @ApiBearerAuth('JWT')
 @UseInterceptors(PrismaUserInterceptor)
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt-cookie'))
 @Controller('woreda')
 export class WoredaController {
   constructor(private readonly service: WoredaService) {}

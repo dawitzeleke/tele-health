@@ -152,7 +152,7 @@ export class AuthService {
     };
   }
 
-  async logout(userId: string, accessToken: string) {
+  async logout(userId: string) {
     await this.prisma.user.update({
       where: { id: userId },
       data: { hashedRefreshToken: null },
@@ -161,6 +161,33 @@ export class AuthService {
    
     return { message: 'Logged out' };
   }
+
+
+async getMyProfile(userId: string) {
+  return await this.prisma.user.findFirst({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      isActive: true,
+      createdAt: true,
+      subcity: {
+        select: {
+          id: true,
+          name: true,     // subcityName
+        }
+      },
+      role: {
+        select: {
+          id: true,
+          name: true,     // roleName
+        }
+      }
+    }
+  });
+}
+
 
 
 

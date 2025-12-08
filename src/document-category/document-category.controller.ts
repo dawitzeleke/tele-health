@@ -3,14 +3,14 @@ import { DocumentCategoryService } from './document-category.service';
 import { CreateDocumentCategoryDto } from './dto/create-document-category.dto';
 import { UpdateDocumentCategoryDto } from './dto/update-document-category.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from 'src/auth/permissions.decorator';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('DocumentCategory')
 @ApiBearerAuth('JWT')
 @UseInterceptors(PrismaUserInterceptor)
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt-cookie'))
 @Controller('document-category')
 export class DocumentCategoryController {
   constructor(private readonly service: DocumentCategoryService) {}

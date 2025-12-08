@@ -25,14 +25,14 @@ import {
   ApiBody,
   ApiQuery,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ChangingOwnerFolderType } from '@prisma/client';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('OwnerFolderModification')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt-cookie'))
 @Controller('owner-folder-modification')
 export class OwnerFolderModificationController {
   constructor(private readonly service: OwnerFolderModificationService) {}

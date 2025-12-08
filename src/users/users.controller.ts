@@ -1,6 +1,5 @@
 import { Controller, Post, Body, Get, Param, Put, Delete, UseGuards, UseInterceptors, Req, Query } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Permissions } from '../auth/permissions.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -9,12 +8,13 @@ import { AssignRoleDto } from './dto/assign-role.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
 import { SearchUserDto } from './dto/searchUser.dto';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('users')
 @ApiBearerAuth('JWT')
 @UseInterceptors(PrismaUserInterceptor)
 @Controller('users')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(AuthGuard('jwt-cookie'), RolesGuard)
 export class UsersController {
   constructor(private usersService: UsersService) {}
 

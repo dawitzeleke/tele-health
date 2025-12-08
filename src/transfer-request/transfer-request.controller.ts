@@ -1,17 +1,16 @@
 import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete, UploadedFiles, Query, HttpStatus, HttpException } from '@nestjs/common';
 import { TransferService } from './transfer-request.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
-import { VerifyRequestDto } from './dto/verify-transfer-request.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody, ApiQuery } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Permissions } from '../auth/permissions.decorator';
-import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
-import { ChangingOwnerFolderType, TransferType } from '@prisma/client';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import {  TransferType } from '@prisma/client';
 import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('Transferring Owner Folder')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt-cookie'))
 @Controller('transferring-request')
 export class tranferController {
   constructor(private readonly service: TransferService) {}

@@ -1,19 +1,17 @@
 import { Controller, Post, Get, Put, Delete, Body, Param, Query, UseGuards, Req, UseInterceptors } from '@nestjs/common';
 import { OwnerService } from './owner.service';
 import { CreateOwnerDto } from './dto/create-owner.dto';
-import { UpdateOwnerDto } from './dto/update-owner.dto';
 import { SearchOwnerDto } from './dto/search-owner.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
 import { Permissions } from 'src/auth/permissions.decorator';
-import { OwnerIdType } from '@prisma/client';
 import { ValidateOwnerId } from './dto/validateOwnerId.dto';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('Owner')
 @ApiBearerAuth('JWT')
 @UseInterceptors(PrismaUserInterceptor)
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt-cookie'))
 @Controller('owner')
 export class OwnerController {
   constructor(private readonly service: OwnerService) {}

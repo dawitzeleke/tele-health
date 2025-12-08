@@ -4,13 +4,13 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { AssignPermissionsDto } from './dto/assign-permissions.dto';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UpdateRoleDto } from './dto/update-role.dto';
-import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/roles.guard';
 import { Permissions } from '../auth/permissions.decorator';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('Role-Permission')
 @ApiBearerAuth('JWT')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(AuthGuard('jwt-cookie'), RolesGuard)
 @Controller('role-permission')
 export class RolePermissionController {
   constructor(private readonly service: RolePermissionService) {}

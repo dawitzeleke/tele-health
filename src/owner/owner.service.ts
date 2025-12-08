@@ -116,7 +116,6 @@ export class OwnerService {
       throw new NotFoundException(`This owner have already approved folder!`);
     }
 
-
     const duplicatedOwner=await this.prisma.owner.findFirst({
       where:{
         ownerIdNumber:dto.ownerIdNumber,
@@ -140,7 +139,8 @@ export class OwnerService {
           updateById: userId,
         },
       });
-    }
+
+  }
 
   async delete(id: string) {
     const owner=await this.prisma.owner.findFirst({
@@ -154,12 +154,12 @@ export class OwnerService {
 
     if(!owner)
     {
-       throw new NotFoundException(`Invalid owner to delete`);
+      throw new NotFoundException(`Invalid owner to delete`);
     }
 
     if(owner.ownerFolders.length>0)
     {
-       throw new NotFoundException(`There are some ownership created under some woreda for this owner. So you can not delete it!`);
+      throw new NotFoundException(`There are some ownership created under some woreda for this owner. So you can not delete it!`);
     }
 
     return this.prisma.owner.delete({ where: { id } });
@@ -171,7 +171,7 @@ export class OwnerService {
     if (ownerIdType === OwnerIdType.FAYDA) {
       return {name:this.generateRandomHabeshaName()};
     } else if (ownerIdType === OwnerIdType.RESIDENCE) {
-       return {name:this.generateRandomHabeshaName()};
+      return {name:this.generateRandomHabeshaName()};
     } else if (ownerIdType === OwnerIdType.TIN) {
       const url = `http://196.188.240.67/gateway/mor/tax_payerInfo?tin=${id}`;
 
@@ -208,7 +208,7 @@ export class OwnerService {
 
 
     } else {
-       return {name:this.generateRandomHabeshaName()};
+      return {name:this.generateRandomHabeshaName()};
       if (!regionCode || !licenseGrade) {
         throw new HttpException(
           'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
