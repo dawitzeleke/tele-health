@@ -77,7 +77,7 @@ export class AuthController {
     @Req() req,
     @Res({ passthrough: true }) res: Response
   ) {
-    await this.authService.logout(req.user.sub);
+    await this.authService.logout(req.user.id);
 
     res.clearCookie('access_token');
     res.clearCookie('refresh_token');
