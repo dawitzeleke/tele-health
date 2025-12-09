@@ -86,14 +86,14 @@ export class AuthController {
   }
 
   @ApiBearerAuth('JWT')
-  @UseGuards(JwtCookieGuard)
+  @UseGuards(AuthGuard('jwt-cookie'))
   @Get('myProfile')
   async getMyProfile(@Req() req) {
     return this.authService.getMyProfile(req.user.id);
   }
 
   @ApiBearerAuth('JWT')
-  @UseGuards(JwtCookieGuard)
+  @UseGuards(AuthGuard('jwt-cookie'))
   @Post('change-password')
   async changePassword(
     @Req() req: AuthenticatedRequest,
