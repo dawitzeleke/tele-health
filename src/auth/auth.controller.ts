@@ -37,7 +37,7 @@ export class AuthController {
       maxAge: 1000 * 60 * 60 * 24 * 7,
     });
 
-    return result.user;
+    return {"message":"You are logged in successfully!"};
   }
 
   @ApiOperation({ summary: 'Refresh access token using refresh token' })

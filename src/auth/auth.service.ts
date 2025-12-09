@@ -70,7 +70,6 @@ export class AuthService {
     data: { hashedRefreshToken },
   });
 
-  // Return tokens and user info
   return {
     access_token: accessToken,
     refresh_token: refreshToken, // frontend stores this
@@ -85,6 +84,7 @@ export class AuthService {
       firstPassword:user.firstPassword
     },
   };
+
 }
 
   async refreshTokens(userId: string, refreshToken: string) {
@@ -163,30 +163,59 @@ export class AuthService {
   }
 
 
-async getMyProfile(userId: string) {
-  return await this.prisma.user.findFirst({
-    where: { id: userId },
-    select: {
-      id: true,
-      name: true,
-      phone: true,
-      isActive: true,
-      createdAt: true,
-      subcity: {
-        select: {
-          id: true,
-          name: true,     // subcityName
-        }
-      },
-      role: {
-        select: {
-          id: true,
-          name: true,     // roleName
+  async getMyProfile(userId: string) {
+
+    
+    const user= await this.prisma.user.findFirst({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+        firstPassword:true,
+        subcityId:true,
+        subcity: {
+          select: {
+            id: true,
+            name: true,     // subcityName
+          }
+        },
+        role: {
+          include: {
+            permissions: {
+              include: { permission: true }
+            }
+          }
         }
       }
+    });
+
+    if(!user)
+    {
+      return new NotFoundException("You are not exist on this system!");
     }
-  });
-}
+
+    const userPermissions = user.role
+    ? user.role.permissions.map(p => p.permission.name)
+    : [];
+
+
+    return {
+      id: user.id,
+      name:user.name,
+      subcity_id:user.subcityId,
+      subcity:user.subcity?.name,
+      phone: user.phone,
+      role: user.role?.name ?? null,
+      permissions: userPermissions,
+      firstPassword:user.firstPassword
+    };
+
+
+
+  }
 
 
 
