@@ -17,11 +17,12 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PrismaUserInterceptor } from 'src/prisma/prisma-user.interceptor';
 import { Permissions } from 'src/auth/permissions.decorator';
+import { AuthGuard } from '@nestjs/passport';
 
 @ApiTags('Subcity')
 @ApiBearerAuth('JWT')
 @UseInterceptors(PrismaUserInterceptor)
-@UseGuards(JwtAuthGuard)
+@UseGuards(AuthGuard('jwt-cookie'))
 @Controller('subcity')
 export class SubcityController {
   constructor(private readonly service: SubcityService) {}
