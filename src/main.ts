@@ -10,9 +10,16 @@ async function bootstrap() {
   app.use(cookieParser()); // <-- now works
 
   app.enableCors({
-    origin: 'http://localhost:3001',
+    origin: (origin, callback) => {
+      if (!origin || origin.startsWith('http://localhost')) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
   });
+
 
   const config = new DocumentBuilder()
     .setTitle('Land Dams API')
