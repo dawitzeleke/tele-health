@@ -25,14 +25,14 @@ export class AuthController {
 
     res.cookie('access_token', result.access_token, {
       httpOnly: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       secure: false,
       maxAge: 1000 * 60 * 15,
     });
 
     res.cookie('refresh_token', result.refresh_token, {
       httpOnly: true,
-      sameSite: 'strict',
+      sameSite: 'lax',
       secure: false,
       maxAge: 1000 * 60 * 60 * 24 * 7,
     });
@@ -56,14 +56,14 @@ export class AuthController {
     res.cookie('access_token', tokens.access_token, {
       httpOnly: true,
       secure: false,
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 15 * 60 * 1000,
     });
 
     res.cookie('refresh_token', tokens.refresh_token, {
       httpOnly: true,
       secure: false,
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
