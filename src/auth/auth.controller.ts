@@ -49,7 +49,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response
   ) {
     const refreshToken = req.cookies['refresh_token'];
-    const userId = req.user?.sub;
+    const userId = req.user?.id;
 
     const tokens = await this.authService.refreshTokens(userId, refreshToken);
 
