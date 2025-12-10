@@ -509,7 +509,6 @@ export class TransferService {
             storageKey: doc.storageKey, // 🔥 keep same URL
             status: doc.status,
             createdById: doc.createdById,
-            previousVersionId: doc.id, // optional
           },
         });
       }
