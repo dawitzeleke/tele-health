@@ -26,5 +26,12 @@ export class CreateTranferRequestDto {
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsString()
   description?: string;
- 
+
+
+  @ApiProperty({ example: 'title deed purpose-uuid' })
+  @IsUUID()
+  @IsNotEmpty()
+  titleDeedPurposeId: string;
+
+  
 }

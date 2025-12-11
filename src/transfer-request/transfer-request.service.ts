@@ -112,6 +112,7 @@ export class TransferService {
         newTitleDeedFile:titleDeedKey,
         description: dto.description,
         attachmentUrl:key==''? key:null,
+        purposeId:dto.titleDeedPurposeId
       },
     });
 
@@ -231,6 +232,7 @@ export class TransferService {
         newTitleDeedFile: newTitleDeedKey,
         description: dto.description,
         attachmentUrl: attachmentKey,
+        purposeId:dto.titleDeedPurposeId
       },
     });
   }
@@ -391,6 +393,8 @@ export class TransferService {
           previousOwnerFolderId: request.ownerFolderId,
           titleDeedFile: request.newTitleDeedFile,
           titleDeedNum: request.newTitleDeedNum,
+          purposeId:request.purposeId,
+          transferType:request.transferType
         },
       });
 

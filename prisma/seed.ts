@@ -41,7 +41,12 @@ async function main() {
     {name:'create-owner',group:'Owner Management',type:'admin'}, 
     {name:'update-owner',group:'Owner Management',type:'admin'}, 
     {name:'delete-owner',group:'Owner Management',type:'admin'},
-    {name:'view-all-owner-requests',group:'view-all-owner-requests',type:'admin'},  
+    {name:'view-all-owner-requests',group:'view-all-owner-requests',type:'admin'},
+    
+    {name:'view-title-deed-purpose',group:'Title Deed Purpose Management',type:'admin'}, 
+    {name:'create-title-deed-purpose',group:'Title Deed Purpose Management',type:'admin'}, 
+    {name:'update-title-deed-purpose',group:'Title Deed Purpose Management',type:'admin'}, 
+    {name:'delete-title-deed-purpose',group:'Title Deed Purpose Management',type:'admin'},
    
     {name:'view-owner-folder',group:'Owner Folder Management',type:'all'}, 
     //{name:'view-all-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
@@ -462,9 +467,62 @@ console.log(allRoles.map(r => r.name));
     }
 
     console.log("🎉 Central Admins, Subcity Admins & Encoders created successfully!");
+
+
+
+    
+      const purposes = [
+        "Farmer Residence",
+        "Farmer Grazing",
+        "Farmer Cultivation",
+        "Farmer Commerce",
+        "Residence",
+        "Mixed",
+        "Religious Institute",
+        "Educational Institute",
+        "Health Institute",
+        "Social Service",
+        "Industry",
+        "Parking",
+        "Hotel",
+        "Apartment",
+        "Mall",
+        "Hotel And Apartment",
+        "Hotel And Mall",
+        "Apartment And Mall",
+        "Office",
+        "Edir",
+        "Commerce",
+        "Business",
+        "Hospital",
+        "Police Station",
+        "Stock",
+        "Storage",
+        "Police Department"
+      ];
+    
+        console.log("Seeding title deed purpose ...");
+    
+        for (const name of purposes) {
+          await prisma.titleDeedPurpose.upsert({
+            where: { name },
+            update: {},
+            create: { name }
+          });
+        }
+    
+        console.log("TitleDeedPurpose seeding completed.");
+      
+
+        
     console.log('✅ Owner seeding completed!');
 
+
     }
+
+
+
+
 
     
 

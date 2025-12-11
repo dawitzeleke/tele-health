@@ -43,6 +43,15 @@ import { AuthGuard } from '@nestjs/passport';
 export class OwnerFolderController {
   constructor(private readonly service: OwnerFolderService) {}
 
+  
+  @Get(':ownerFolderid/transferHistory')
+  @Permissions('view-owner-folder')
+  @ApiOperation({ summary: 'Get transfer history' })
+  getTransferHistory(@Param('ownerFolderid') id: string) {
+    return this.service.getTransferHistory(id);
+  }
+
+  
   @Get('owner-folder/task')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get next owner folder task (verify/approve)' })
@@ -464,15 +473,20 @@ export class OwnerFolderController {
   }
 
 
-  @Get(':id')
-  @Permissions('view-owner-folder')
-  @ApiOperation({ summary: 'Get owner folder' })
-  getOne(@Param('id') id: string, @Req() req: any) {
-    return this.service.findOneVisible(id, {
-      id: req.user.id,
-      permissions: req.user.permissions,
-    });
-  }
+@Get(':id')
+@Permissions('view-owner-folder')
+@ApiOperation({ summary: 'Get owner folder' })
+getOne(@Param('id') id: string, @Req() req: any) {
+  return this.service.findOneVisible(id, {
+    id: req.user.id,
+    permissions: req.user.permissions,
+  });
+}
+
+
+
+  
+
 
   @Put(':ownerFolderId/:assignedTo/AssignOwnerFolderVerifier')
   @Permissions('assign-verifier-of-owner-folder')
@@ -506,6 +520,8 @@ export class OwnerFolderController {
     return this.service.getDocumentComents(id);
   }
 
+
+  
 
 
 

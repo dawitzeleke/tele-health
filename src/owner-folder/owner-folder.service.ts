@@ -16,6 +16,7 @@ import {
   DocumentStatus,
   OwnerFolderStatus,
   RequestStatus,
+  TransferType,
 } from '@prisma/client';
 import { CommentDocumentDto } from './dto/comment-document.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
@@ -91,7 +92,11 @@ export class OwnerFolderService {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
       }
 
-      if(!dto.titleDeedPurpose)
+      if(!await this.prisma.titleDeedPurpose.findFirst({
+        where:{
+          id:dto.titleDeedPurposeId
+        }
+      }))
       {
         throw new BadRequestException('Purpose of title deed is required!');
       }
@@ -139,7 +144,7 @@ export class OwnerFolderService {
         oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
         firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
         firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null,
-        purpose:dto.titleDeedPurpose
+        purposeId:dto.titleDeedPurposeId
       },
     });
 
@@ -225,11 +230,14 @@ export class OwnerFolderService {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
       }
 
-      if(!dto.titleDeedPurpose)
+      if(!await this.prisma.titleDeedPurpose.findFirst({
+        where:{
+          id:dto.titleDeedPurposeId
+        }
+      }))
       {
         throw new BadRequestException('Purpose of title deed is required!');
       }
-
 
       const duplicatedTitleDeedNum = await this.prisma.ownerFolder.findFirst({
         where: {
@@ -282,7 +290,7 @@ export class OwnerFolderService {
         oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
         firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
         firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null,
-        purpose:dto.titleDeedPurpose
+        purposeId:dto.titleDeedPurposeId
       }
     });
 
@@ -1593,41 +1601,102 @@ export class OwnerFolderService {
 
   
 
-  return results.map((item) => {
+  const transferResults = await Promise.all(
+      results.map(async (item) => {
+        // Get transferredAt safely
+        
 
-    const transferHistory=[{
-      "ownerName":item.Owner.name,
-      "FirstOwner":item.previousOwnerFolder?item.previousOwnerFolder.owner.name:null,
-      //"approvedAt":item.previousOwnerFolder?item.createdAt:
-    }];
+        // Compute permissions
+        let status = item.status;
+        const canSubmit  = status === 'CREATED'   && item.requestedById === userId;
+        const canVerify  = status === 'SUBMITTED' && item.subcityAdminId === userId;
+        const canApprove = status === 'VERIFIED'  && item.centralAdminId === userId;
 
+        if (item.status === 'CREATED' && item.VerificationComment != null) {
+          status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
+        }
 
-    let status = item.status;
+        if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
+          status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
+        }
 
-    const canSubmit  = status === 'CREATED'   && item.requestedById === userId;
-    const canVerify  = status === 'SUBMITTED' && item.subcityAdminId === userId;
-    const canApprove = status === 'VERIFIED'  && item.centralAdminId === userId;
+        return {
+          ...item,
+          status,
+          canSubmit,
+          canVerify,
+          canApprove,
+          actions: groupedActions[item.id] ?? []
+        };
+      })
+    );
 
-    if (item.status === 'CREATED' && item.VerificationComment != null) {
-      status = OwnerFolderStatus.REJECTED_BY_SUBCITY_ADMIN;
-    }
-
-    if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
-      status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
-    }
-
-    return {
-      ...item,
-      status,
-      canSubmit,
-      canVerify,
-      canApprove,
-      actions: groupedActions[item.id] ?? [],
-      transferHistory
-    };
-  });
+    return transferResults;
 
   }
+
+
+  async getTransferHistory(id: string) {
+    const ownerFolder = await this.prisma.ownerFolder.findFirst({
+      where: { id },
+      include: {
+        owner: true,
+        previousOwnerFolder: { include: { owner: true } },
+      },
+    });
+
+    if (!ownerFolder) {
+      throw new BadRequestException("Invalid owner folder to view transaction history!");
+    }
+
+    const transferHistory: {
+      ownerName: string;
+      TransferredFrom: string | null;
+      transferredAt: Date | null;
+      isCurrent: boolean;
+      transferType:TransferType
+    }[] = [];
+
+    // Start with the current owner folder
+    let loopOwnerFolder: any = ownerFolder;
+    let isCurrent = true;
+
+    while (loopOwnerFolder) {
+      // Find action if no previous owner
+      const action = loopOwnerFolder.previousOwnerFolder
+        ? null
+        : await this.prisma.actions.findFirst({
+            where: {
+              action: "APPROVED BY CENTRAL",
+              modelName: "OwnerFolder",
+              rowId: loopOwnerFolder.id,
+            },
+          });
+
+      transferHistory.push({
+        ownerName: loopOwnerFolder.owner.name,
+        TransferredFrom: loopOwnerFolder.previousOwnerFolder?.owner?.name ?? null,
+        transferredAt: loopOwnerFolder.previousOwnerFolder
+          ? loopOwnerFolder.createdAt
+          : action?.createdAt ?? null,
+        isCurrent,
+        transferType:loopOwnerFolder.transferType
+      });
+
+      // Move to previous owner folder
+      loopOwnerFolder = loopOwnerFolder.previousOwnerFolder
+        ? await this.prisma.ownerFolder.findFirst({
+            where: { id: loopOwnerFolder.previousOwnerFolder.id },
+            include: { owner: true, previousOwnerFolder: { include: { owner: true } } },
+          })
+        : null;
+
+      isCurrent = false;
+    }
+
+    return transferHistory;
+  }
+
 
   async getOwnerFoldersAndDocuments(params: {
     ownerFolderId: string;

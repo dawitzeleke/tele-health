@@ -26,10 +26,11 @@ export class CreateOwnerFolderDto {
   firstPointY?: number;
 
   
-  @ApiProperty({ enum: TitleDeedPurpose, example: TitleDeedPurpose.RELIGION })
-  @IsEnum(TitleDeedPurpose)
+  @ApiProperty({ example: 'title deed purpose-uuid' })
+  @IsUUID()
+  @IsNotEmpty()
   @IsOptional()
-  titleDeedPurpose?: TitleDeedPurpose;
+  titleDeedPurposeId?: string;
 
   @ApiProperty({ example: 'owner-uuid' })
   @IsUUID()
@@ -45,4 +46,5 @@ export class CreateOwnerFolderDto {
   @IsUUID()
   @IsNotEmpty()
   woredaId: string;
+  
 }

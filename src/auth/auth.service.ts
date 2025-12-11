@@ -55,7 +55,7 @@ export class AuthService {
   // Generate access and refresh tokens
   const accessToken = await this.jwtService.signAsync(payload, {
     secret: accessSecret,
-    expiresIn: '15s',
+    expiresIn: '15m',
   });
 
   const refreshToken = await this.jwtService.signAsync(payload, {

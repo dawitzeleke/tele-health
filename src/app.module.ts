@@ -18,6 +18,7 @@ import { TransferModule } from './transfer-request/transfer-request.module';
 import { OtpModule } from './otp/otp.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { TitleDeedPurposeModule } from './title-deed-purpose/title-deed-purpose.module';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
@@ -30,6 +31,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     SubcityModule,
     WoredaModule,
     DocumentCategoryModule,
+    TitleDeedPurposeModule,
     OwnerModule,
     OwnerFolderModule,
     TransferModule,

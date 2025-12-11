@@ -33,11 +33,6 @@ enum DocumentStatus {
 }
 
 
-enum TitleDeedPurpose {
-  RELIGION
-  INDIVIDUAL
-  ORGANIZATION
-}
 
 enum CategoryType {
   LEGALIZED
@@ -133,6 +128,7 @@ model User {
   roleHasPermissions RoleHasPermission[] @relation("createdBy")
   ownerFolderComments   Actions[]
   otps Otp[]
+  titleDeedPurposes TitleDeedPurpose[]
 }
 
 model Role {
@@ -258,6 +254,20 @@ model Owner {
   @@index([createdAt])
 }
 
+
+model TitleDeedPurpose{
+  id                 String   @id @default(uuid())
+  name               String   @unique
+  createdById        String?
+  createdBy          User?     @relation(fields: [createdById], references: [id])
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  ownerFolders OwnerFolder[]
+
+  transferRequests TransferRequest[]
+}
+
 model OwnerFolder {
   id                 String   @id @default(uuid())
   serialNum          String
@@ -271,7 +281,9 @@ model OwnerFolder {
   woreda             Woreda    @relation(fields: [woredaId], references: [id])
   rootFolders        Folder[]
   createdById        String
-  purpose            TitleDeedPurpose? 
+  purposeId          String? 
+  purpose            TitleDeedPurpose?    @relation(fields: [purposeId], references: [id])
+  transferType       TransferType?
   createdBy          User     @relation(fields: [createdById], references: [id])
   subcityAdminId     String?
   centralAdminId     String?
@@ -471,6 +483,8 @@ model TransferRequest {
   subcityAdminId String?
   centralAdminId String?
   description    String?
+  purposeId          String
+  purpose            TitleDeedPurpose    @relation(fields: [purposeId], references: [id])
   status         RequestStatus  @default(CREATED)
   ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
   attachmentUrl  String?
@@ -536,4 +550,7 @@ model Otp {
 
   @@index([phone])
 }
+
+
+
 

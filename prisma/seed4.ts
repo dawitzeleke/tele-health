@@ -141,7 +141,9 @@ async function main() {
 
         const newTitleDeedNum = `TitleDeed${pad(Math.floor(Math.random() * 9999999))}`;
 
-        // create transfer request
+        const allPurposes = await prisma.titleDeedPurpose.findMany();
+        const randomPurpose = allPurposes[Math.floor(Math.random() * allPurposes.length)];
+
         const tr = await prisma.transferRequest.create({
           data: {
             requestedById,
@@ -154,7 +156,9 @@ async function main() {
             description: faker.lorem.sentence(),
             status: status === OwnerFolderStatus.APPROVED ? RequestStatus.APPROVED_SUBCITY : RequestStatus.CREATED,
             subcityAdminId,
-            centralAdminId
+            centralAdminId,
+            purposeId:randomPurpose.id
+
           }
         });
 
@@ -185,6 +189,8 @@ async function main() {
                 previousOwnerFolderId: oldOwnerFolder.id,
                 titleDeedFile: 'TitleDeed.pdf',
                 titleDeedNum: newTitleDeedNum,
+                purposeId:randomPurpose.id,
+                transferType:transferType
               }
             });
 
@@ -202,6 +208,8 @@ async function main() {
   if (skippedWoredas.length) {
     console.log('Skipped woredas due to missing admins/encoders:', [...new Set(skippedWoredas)].join(', '));
   }
+
+
 }
 
 async function copyFolderTree(

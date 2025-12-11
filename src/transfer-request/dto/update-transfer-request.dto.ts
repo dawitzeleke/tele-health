@@ -1,5 +1,5 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsEnum, IsString, IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsEnum, IsString, IsUUID, IsNotEmpty } from 'class-validator';
 import { TransferType } from '@prisma/client';
 
 export class UpdateTranferRequestDto {
@@ -23,4 +23,10 @@ export class UpdateTranferRequestDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  
+    @ApiProperty({ example: 'title deed purpose-uuid' })
+    @IsUUID()
+    @IsNotEmpty()
+    titleDeedPurposeId: string;
 }
