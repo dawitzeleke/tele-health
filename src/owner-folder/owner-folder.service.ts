@@ -91,6 +91,11 @@ export class OwnerFolderService {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
       }
 
+      if(!dto.titleDeedPurpose)
+      {
+        throw new BadRequestException('Purpose of title deed is required!');
+      }
+
       const duplicatedTitleDeedNum = await this.prisma.ownerFolder.findFirst({
         where: {
           titleDeedNum: dto.titleDeedNum,
@@ -133,7 +138,8 @@ export class OwnerFolderService {
         titleDeedFile:storageUrl==''?null:storageUrl,
         oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
         firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
-        firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null
+        firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null,
+        purpose:dto.titleDeedPurpose
       },
     });
 
@@ -219,6 +225,12 @@ export class OwnerFolderService {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
       }
 
+      if(!dto.titleDeedPurpose)
+      {
+        throw new BadRequestException('Purpose of title deed is required!');
+      }
+
+
       const duplicatedTitleDeedNum = await this.prisma.ownerFolder.findFirst({
         where: {
           titleDeedNum: dto.titleDeedNum,
@@ -269,7 +281,8 @@ export class OwnerFolderService {
         titleDeedFile:storageUrl==''?ownerFolder.titleDeedFile:storageUrl,
         oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
         firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
-        firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null
+        firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null,
+        purpose:dto.titleDeedPurpose
       }
     });
 
@@ -1122,6 +1135,7 @@ export class OwnerFolderService {
       ownerFolderId: item.id,
       serialNum: item.serialNum,
       titleDeedNum: item.titleDeedNum,
+      refrenceNum: item.refNo,
       ownerId: item.ownerId,
       ownerName: item.owner?.name ?? null,
 
@@ -1505,7 +1519,7 @@ export class OwnerFolderService {
     let results:any;
 
     if (canViewAll) {
-        results= await this.prisma.ownerFolder.findMany({ where });
+        results= await this.prisma.ownerFolder.findMany({ where ,include:{owner:true,previousOwnerFolder:{include:{owner:true}}}});
        
     }
     else{
@@ -1549,7 +1563,7 @@ export class OwnerFolderService {
       // --------------------------------------
       // Fetch filtered results
       // --------------------------------------
-      results = await this.prisma.ownerFolder.findMany({ where,include:{owner:true} });
+      results = await this.prisma.ownerFolder.findMany({ where,include:{owner:true,previousOwnerFolder:{include:{owner:true}}} });
     }
 
     // --------------------------------------
@@ -1577,7 +1591,17 @@ export class OwnerFolderService {
     groupedActions[act.rowId].push(act);
   }
 
+  
+
   return results.map((item) => {
+
+    const transferHistory=[{
+      "ownerName":item.Owner.name,
+      "FirstOwner":item.previousOwnerFolder?item.previousOwnerFolder.owner.name:null,
+      //"approvedAt":item.previousOwnerFolder?item.createdAt:
+    }];
+
+
     let status = item.status;
 
     const canSubmit  = status === 'CREATED'   && item.requestedById === userId;
@@ -1598,7 +1622,8 @@ export class OwnerFolderService {
       canSubmit,
       canVerify,
       canApprove,
-      actions: groupedActions[item.id] ?? []
+      actions: groupedActions[item.id] ?? [],
+      transferHistory
     };
   });
 

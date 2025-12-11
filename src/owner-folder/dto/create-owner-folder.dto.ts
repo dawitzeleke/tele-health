@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsOptional, IsUUID, IsEmpty } from 'class-validator';
+import { TitleDeedPurpose } from '@prisma/client';
+import { IsNotEmpty, IsString, IsOptional, IsUUID, IsEmpty, IsEnum } from 'class-validator';
 export class CreateOwnerFolderDto {
   @ApiProperty({ example: '' })
   @IsString()
@@ -23,6 +24,12 @@ export class CreateOwnerFolderDto {
   @ApiPropertyOptional({ example: 'First point y-axis' })
   @IsOptional()
   firstPointY?: number;
+
+  
+  @ApiProperty({ enum: TitleDeedPurpose, example: TitleDeedPurpose.RELIGION })
+  @IsEnum(TitleDeedPurpose)
+  @IsOptional()
+  titleDeedPurpose?: TitleDeedPurpose;
 
   @ApiProperty({ example: 'owner-uuid' })
   @IsUUID()

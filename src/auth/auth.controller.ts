@@ -5,6 +5,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { AuthChangePasswordDto, LoginDto } from './dto/login.dto';
 import type { Response } from 'express';
 import { JwtCookieGuard } from './jwt-cookie.guard';
+import { JwtService } from '@nestjs/jwt';
 interface AuthenticatedRequest extends Request {
   user: { id: string; user_name: string };
 }
@@ -12,7 +13,7 @@ interface AuthenticatedRequest extends Request {
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService,private readonly jwtService: JwtService) {}
 
   @ApiOperation({ summary: 'Login with your phone number and password' })
   @Post('login')
@@ -34,21 +35,32 @@ export class AuthController {
       httpOnly: true,
       sameSite: 'lax',
       secure: false,
-      maxAge: 1000 * 60 * 60 * 24 * 7,
+      maxAge: 1000 * 60 * 60 * 24 * 1,
     });
 
     return {"message":"You are logged in successfully!"};
   }
 
   @ApiOperation({ summary: 'Refresh access token using refresh token' })
-  @UseGuards(AuthGuard('jwt-cookie'))
   @Post('refresh')
   async refresh(
     @Req() req,
     @Res({ passthrough: true }) res: Response
   ) {
     const refreshToken = req.cookies['refresh_token'];
-    const userId = req.user?.id;
+
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token missing');
+    }
+
+    // extract userId from refresh token
+    const decoded: any = this.jwtService.decode(refreshToken);
+
+    if (!decoded?.sub) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const userId = decoded.sub;
 
     const tokens = await this.authService.refreshTokens(userId, refreshToken);
 
@@ -56,14 +68,14 @@ export class AuthController {
       httpOnly: true,
       secure: false,
       sameSite: 'lax',
-      maxAge: 15 * 60 * 1000,
+      maxAge: 1000 * 60 * 15,
     });
 
     res.cookie('refresh_token', tokens.refresh_token, {
       httpOnly: true,
       secure: false,
       sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 1000 * 60 * 60 * 24 * 1,
     });
 
     return { success: true };
