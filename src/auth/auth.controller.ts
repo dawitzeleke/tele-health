@@ -41,7 +41,6 @@ export class AuthController {
   }
 
   @ApiOperation({ summary: 'Refresh access token using refresh token' })
-  @ApiBody({ schema: { type: 'object', properties: { refreshToken: { type: 'string' } }, required: ['refreshToken'] } })
   @UseGuards(AuthGuard('jwt-cookie'))
   @Post('refresh')
   async refresh(
