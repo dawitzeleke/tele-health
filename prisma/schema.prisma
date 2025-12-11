@@ -32,6 +32,13 @@ enum DocumentStatus {
   DELETED
 }
 
+
+enum TitleDeedPurpose {
+  RELIGION
+  INDIVIDUAL
+  ORGANIZATION
+}
+
 enum CategoryType {
   LEGALIZED
   UNLEGALIZED
@@ -264,6 +271,7 @@ model OwnerFolder {
   woreda             Woreda    @relation(fields: [woredaId], references: [id])
   rootFolders        Folder[]
   createdById        String
+  purpose            TitleDeedPurpose? 
   createdBy          User     @relation(fields: [createdById], references: [id])
   subcityAdminId     String?
   centralAdminId     String?
