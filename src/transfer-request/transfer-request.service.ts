@@ -85,14 +85,7 @@ export class TransferService {
     }
 
 
-    let key='';
-
-    if(file)
-    {
-      key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
-      await this.obs.uploadObject(file.buffer, key, file.mimetype);
-    }    
-
+    
   
     // Generate storage key
     const titleDeedKey = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${newTitleDeed.originalname}`;
@@ -102,19 +95,27 @@ export class TransferService {
 
 
    
+    let key = '';
+
+    if (file) {
+      key = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${file.originalname}`;
+      await this.obs.uploadObject(file.buffer, key, file.mimetype);
+    }
+
     return await this.prisma.transferRequest.create({
       data: {
         requestedById: userId,
         ownerFolderId: dto.ownerFolderId,
-        transferType:dto.transferType,
-        transferTo:dto.transferTo,
-        newTitleDeedNum:dto.newTitleDeedNum,
-        newTitleDeedFile:titleDeedKey,
+        transferType: dto.transferType,
+        transferTo: dto.transferTo,
+        newTitleDeedNum: dto.newTitleDeedNum,
+        newTitleDeedFile: titleDeedKey,
         description: dto.description,
-        attachmentUrl:key==''? key:null,
-        purposeId:dto.titleDeedPurposeId
+        attachmentUrl: key || null,   // ✅ FIXED
+        purposeId: dto.titleDeedPurposeId,
       },
     });
+
 
   }
 
@@ -212,7 +213,10 @@ export class TransferService {
     if (file) {
       attachmentKey = `owner-folders/${request.ownerFolderId}/${Date.now()}-${file.originalname}`;
       await this.obs.uploadObject(file.buffer, attachmentKey, file.mimetype);
+     
     }
+
+    
 
     // Upload NEW TITLE DEED (optional)
     let newTitleDeedKey = request.newTitleDeedFile;
@@ -437,8 +441,8 @@ export class TransferService {
       transferTo: item.transferTo,
       transferType: item.transferType,
       newTitleDeedNum: item.newTitleDeedNum,
-      attachmentUrl: item.attachmentUrl?this.obs.getObjectUrl(item.attachmentUrl):null,
-      newTitleDeedFile: item.newTitleDeedFile?this.obs.getObjectUrl(item.newTitleDeedFile):null,
+      attachmentUrl: item.attachmentUrl?await this.obs.getObjectUrl(item.attachmentUrl):null,
+      newTitleDeedFile: item.newTitleDeedFile? await this.obs.getObjectUrl(item.newTitleDeedFile):null,
       status: item.status,
       subcityAdminId: item.subcityAdminId,
       centralAdminId: item.centralAdminId,

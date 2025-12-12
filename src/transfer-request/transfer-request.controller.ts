@@ -77,12 +77,13 @@ export class tranferController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['ownerFolderId', 'transferType'],
+      required: ['ownerFolderId', 'transferType','transferTo','newTitleDeedNum','titleDeedPurposeId','titleDeed'],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         transferTo: { type: 'string', example: 'new-owner-id' },
         transferType: { type: 'string', enum: Object.values(TransferType) },
         newTitleDeedNum: { type: 'string', example: 'Title deed 001' },
+        titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
         description: { type: 'string', nullable: true },
         titleDeed: { type: 'string', format: 'binary' },
         file: { type: 'string', format: 'binary', nullable: true },
@@ -90,13 +91,13 @@ export class tranferController {
     },
   })
   create(
-    @Body() dto: CreateTranferRequestDto,
-    @Req() req: any,
     @UploadedFiles()
     files: {
       titleDeed?: Express.Multer.File[];
       file?: Express.Multer.File[];
     },
+    @Body() dto: CreateTranferRequestDto,
+    @Req() req: any,
   ) {
     return this.service.createTransferRequest(
       dto,
@@ -127,6 +128,7 @@ export class tranferController {
         transferTo: { type: 'string', example: 'new-owner-id' },
         newTitleDeedNum: { type: 'string', example: 'New Title Deed 001' },
         description: { type: 'string', nullable: true },
+        titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
 
         // Optional file uploads
         titleDeed: { type: 'string', format: 'binary', nullable: true },
@@ -151,6 +153,14 @@ export class tranferController {
       files?.titleDeed?.[0], // new title deed file
       files?.file?.[0],      // other attachment
     );
+  }
+
+  @Delete(':requestId/submit')
+  @ApiBearerAuth('JWT')
+  @Permissions('submit_change_request')
+  @ApiOperation({ summary: 'Delete transferrin request' })
+  delete(@Param('requestId') requestId: string, @Req() req: any) {
+    return this.service.deleteTransferRequest(requestId, req.user.id);
   }
 
   @Post(':requestId/submit')
