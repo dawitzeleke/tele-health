@@ -272,8 +272,9 @@ model TitleDeedPurpose{
 
 model OwnerFolder {
   id                 String   @id @default(uuid())
-  serialNum          String
+  serialNum          String?  @unique
   titleDeedNum       String?  @unique
+  name               String? 
   ownerId            String
   owner              Owner    @relation(fields: [ownerId], references: [id])
   documentCategoryId String

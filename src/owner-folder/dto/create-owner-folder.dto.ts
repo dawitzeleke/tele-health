@@ -4,8 +4,13 @@ import { IsNotEmpty, IsString, IsOptional, IsUUID, IsEmpty, IsEnum } from 'class
 export class CreateOwnerFolderDto {
   @ApiProperty({ example: '' })
   @IsString()
-  @IsNotEmpty()
-  serialNum: string;
+  @IsOptional()
+  serialNum?: string;
+
+  @ApiProperty({ example: '' })
+  @IsString()
+  @IsOptional()
+  name?: string;
 
   @ApiPropertyOptional({ example: 'TitleDeed0001' })
   @IsString()

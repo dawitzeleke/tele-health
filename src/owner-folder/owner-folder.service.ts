@@ -72,21 +72,30 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document category selected!');
     }
 
-    const duplicatedSerialNum = await this.prisma.ownerFolder.findFirst({
-      where: {
-        serialNum: dto.serialNum,
-      },
-    });
-
-    if (duplicatedSerialNum) {
-      throw new BadRequestException('Duplicated serial number!');
-    }
-
+    
     let titleDeedNum='';
     let storageUrl='';
 
     if(category.categoryType == CategoryType.LEGALIZED)
     {
+
+      if(!dto.serialNum)
+      {
+        throw new BadRequestException('Serial number required!');
+      }
+
+      const duplicatedSerialNum = await this.prisma.ownerFolder.findFirst({
+        where: {
+          serialNum: dto.serialNum,
+        },
+      });
+
+      if (duplicatedSerialNum) {
+        throw new BadRequestException('Duplicated serial number!');
+      }
+
+
+
       if(!dto.titleDeedNum || dto.titleDeedNum=='')
       {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
@@ -128,6 +137,29 @@ export class OwnerFolderService {
 
       titleDeedNum=dto.titleDeedNum;
     }
+    else 
+    {
+       if(!dto.name)
+       {
+        throw new BadRequestException('Name required!');
+       }
+
+       const duplicatedName = await this.prisma.ownerFolder.findFirst({
+          where: {
+            name: dto.name,
+            ownerId:dto.ownerId,
+            woredaId:dto.woredaId,
+            documentCategoryId:dto.documentCategoryId
+          },
+        });
+
+       
+
+      if (duplicatedName) {
+        throw new BadRequestException('Duplicated name is not allowed for this owner under this woreda and document category!!');
+      }
+
+    }
 
     if(me.subcityId && me.subcityId != woreda.subcityId )
     {
@@ -136,7 +168,8 @@ export class OwnerFolderService {
 
     const ownerFolder = await this.prisma.ownerFolder.create({
       data: {
-        serialNum: dto.serialNum,
+        serialNum: category.categoryType == CategoryType.LEGALIZED?dto.serialNum:null,
+        name:  category.categoryType == CategoryType.UNLEGALIZED?dto.name:null,
         titleDeedNum: titleDeedNum==''?null:titleDeedNum,
         ownerId: dto.ownerId,
         documentCategoryId: dto.documentCategoryId,
@@ -279,14 +312,41 @@ export class OwnerFolderService {
         }
       }
     }
+    else 
+    {
+       if(!dto.name)
+       {
+        throw new BadRequestException('Name required!');
+       }
+
+       const duplicatedName = await this.prisma.ownerFolder.findFirst({
+          where: {
+            name: dto.name,
+            ownerId:dto.ownerId,
+            woredaId:dto.woredaId,
+            documentCategoryId:dto.documentCategoryId,
+            NOT:{
+              id:id
+            }
+          },
+        });
+
+       
+
+      if (duplicatedName) {
+        throw new BadRequestException('Duplicated name is not allowed for this owner under this woreda and document category!!');
+      }
+
+    }
 
      return await this.prisma.ownerFolder.update({
       where:{
         id:id
       },
       data: {
-        serialNum: dto.serialNum,
+        serialNum:  category.categoryType == CategoryType.LEGALIZED?dto.serialNum:null,
         titleDeedNum: titleDeedNum==''?null:titleDeedNum,
+        name:  category.categoryType == CategoryType.UNLEGALIZED?dto.name:null,
         ownerId: dto.ownerId,
         documentCategoryId: dto.documentCategoryId,
         woredaId: dto.woredaId,
@@ -1022,104 +1082,104 @@ export class OwnerFolderService {
   }
 
   async findVisible(
-  user: { id: string; permissions: string[]; subcity_id?: string },
-  query?: { page?: number; limit?: number; search?: string },
-) {
-  const thisUser = await this.prisma.user.findUnique({
-    where: { id: user.id },
-  });
+    user: { id: string; permissions: string[]; subcity_id?: string },
+    query?: { page?: number; limit?: number; search?: string },
+  ) {
+    const thisUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+    });
 
-  if (!thisUser) throw new BadRequestException('Invalid attempt!');
+    if (!thisUser) throw new BadRequestException('Invalid attempt!');
 
-  const page = query?.page ?? 1;
-  const limit = query?.limit ?? 20;
-  const skip = (page - 1) * limit;
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const skip = (page - 1) * limit;
 
-  const canViewAll = false;
-  const canVerify = user.permissions?.includes('verify-owner-folder') || false;
-  const canApprove = user.permissions?.includes('approve-owner-folder') || false;
+    const canViewAll = false;
+    const canVerify = user.permissions?.includes('verify-owner-folder') || false;
+    const canApprove = user.permissions?.includes('approve-owner-folder') || false;
 
-  let where: any = { isDeleted: false };
+    let where: any = { isDeleted: false };
 
-  // --------------------------------------
-  // Restrict to user's subcity if available
-  // --------------------------------------
-  if (thisUser.subcityId) {
-    where.woreda = { subcityId: thisUser.subcityId };
-  }
-
-  // --------------------------------------
-  // SEARCH FILTER
-  // --------------------------------------
-  if (query?.search && query.search.trim() !== '') {
-    const term = query.search.trim();
-
-    const validCategoryTypes = ['LEGALIZED', 'UNLEGALIZED'];
-    const validStatuses = [
-      'CREATED',
-      'SUBMITTED',
-      'VERIFIED',
-      'APPROVED',
-      'DELETED',
-      'DISABLED',
-      'REJECTED_BY_SUBCITY_ADMIN',
-      'REJECTED_BY_CENTRAL_ADMIN',
-      'APPROVED_SUBCITY',
-      'APPROVED_CENTRAL',
-      'FREEZED'
-    ];
-
-    const searchConditions: any[] = [
-      { owner: { name: { contains: term, mode: 'insensitive' } } },
-      { serialNum: { contains: term, mode: 'insensitive' } },
-      { titleDeedNum: { contains: term, mode: 'insensitive' } },
-      { woreda: { name: { contains: term, mode: 'insensitive' } } },
-      { woreda: { subcity: { name: { contains: term, mode: 'insensitive' } } } },
-      { documentCategory: { name: { contains: term, mode: 'insensitive' } } },
-    ];
-
-    // Only search by enum if valid
-    if (validCategoryTypes.includes(term.toUpperCase())) {
-      searchConditions.push({
-        documentCategory: { categoryType: term.toUpperCase() as any },
-      });
+    // --------------------------------------
+    // Restrict to user's subcity if available
+    // --------------------------------------
+    if (thisUser.subcityId) {
+      where.woreda = { subcityId: thisUser.subcityId };
     }
 
-    if (validStatuses.includes(term.toUpperCase())) {
-      searchConditions.push({ status: term.toUpperCase() as any });
+    // --------------------------------------
+    // SEARCH FILTER
+    // --------------------------------------
+    if (query?.search && query.search.trim() !== '') {
+      const term = query.search.trim();
+
+      const validCategoryTypes = ['LEGALIZED', 'UNLEGALIZED'];
+      const validStatuses = [
+        'CREATED',
+        'SUBMITTED',
+        'VERIFIED',
+        'APPROVED',
+        'DELETED',
+        'DISABLED',
+        'REJECTED_BY_SUBCITY_ADMIN',
+        'REJECTED_BY_CENTRAL_ADMIN',
+        'APPROVED_SUBCITY',
+        'APPROVED_CENTRAL',
+        'FREEZED'
+      ];
+
+      const searchConditions: any[] = [
+        { owner: { name: { contains: term, mode: 'insensitive' } } },
+        { serialNum: { contains: term, mode: 'insensitive' } },
+        { titleDeedNum: { contains: term, mode: 'insensitive' } },
+        { woreda: { name: { contains: term, mode: 'insensitive' } } },
+        { woreda: { subcity: { name: { contains: term, mode: 'insensitive' } } } },
+        { documentCategory: { name: { contains: term, mode: 'insensitive' } } },
+      ];
+
+      // Only search by enum if valid
+      if (validCategoryTypes.includes(term.toUpperCase())) {
+        searchConditions.push({
+          documentCategory: { categoryType: term.toUpperCase() as any },
+        });
+      }
+
+      if (validStatuses.includes(term.toUpperCase())) {
+        searchConditions.push({ status: term.toUpperCase() as any });
+      }
+
+      where.AND = [{ OR: searchConditions }];
     }
 
-    where.AND = [{ OR: searchConditions }];
-  }
+    // --------------------------------------
+    // If user can view all → return all
+    // --------------------------------------
+    if (canViewAll) {
+      return this.fetchResult(where, skip, limit, page);
+    }
 
-  // --------------------------------------
-  // If user can view all → return all
-  // --------------------------------------
-  if (canViewAll) {
+    // --------------------------------------
+    // DEFAULT visibility rules
+    // --------------------------------------
+    where.OR = [
+      { createdById: user.id },
+      { subcityAdminId: user.id },
+      { centralAdminId: user.id },
+    ];
+
+    // Subcity Admin can VERIFY
+    if (canVerify) {
+      where.OR.push({ AND: [{ subcityAdminId: null }, { status: 'SUBMITTED' }] });
+    }
+
+    // Central Admin can APPROVE
+    if (canApprove) {
+      where.OR.push({ AND: [{ centralAdminId: null }, { status: 'VERIFIED' }] });
+    }
+
     return this.fetchResult(where, skip, limit, page);
   }
-
-  // --------------------------------------
-  // DEFAULT visibility rules
-  // --------------------------------------
-  where.OR = [
-    { createdById: user.id },
-    { subcityAdminId: user.id },
-    { centralAdminId: user.id },
-  ];
-
-  // Subcity Admin can VERIFY
-  if (canVerify) {
-    where.OR.push({ AND: [{ subcityAdminId: null }, { status: 'SUBMITTED' }] });
-  }
-
-  // Central Admin can APPROVE
-  if (canApprove) {
-    where.OR.push({ AND: [{ centralAdminId: null }, { status: 'VERIFIED' }] });
-  }
-
-  return this.fetchResult(where, skip, limit, page);
-}
 
 
 
@@ -1925,6 +1985,11 @@ export class OwnerFolderService {
       conditions.push({
         status: 'VERIFIED',
         centralAdminId: null,
+        woreda: {
+          is: {
+            subcityId: user.subcityId,
+          },
+        }
       });
     }
 
@@ -2080,6 +2145,11 @@ export class OwnerFolderService {
       conditions.push({
         status: 'VERIFIED',
         centralAdminId: null,
+        woreda: {
+          is: {
+            subcityId: user.subcityId,
+          },
+        }
       });
     }
 

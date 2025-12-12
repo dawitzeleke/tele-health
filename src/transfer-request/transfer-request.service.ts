@@ -433,6 +433,17 @@ export class TransferService {
       throw new NotFoundException('Transfer request not found');
     }
 
+    const actions=await this.prisma.actions.findMany({
+      where: {
+        modelName: "TransferRequest",
+        rowId: id
+      },
+      include:{
+        createdBy:true
+      }
+    });
+    
+
     return {
       transferRequestId: item.id,
       ownerFolderId: item.ownerFolderId,
@@ -456,6 +467,7 @@ export class TransferService {
       approveComment: item.approveComment,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
+      actions
     };
   }
 
