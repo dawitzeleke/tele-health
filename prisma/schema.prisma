@@ -58,6 +58,7 @@ enum OwnerFolderStatus {
   DISABLED
   REJECTED_BY_SUBCITY_ADMIN
   REJECTED_BY_CENTRAL_ADMIN
+  FREEZED
 
 }
 
@@ -129,6 +130,7 @@ model User {
   ownerFolderComments   Actions[]
   otps Otp[]
   titleDeedPurposes TitleDeedPurpose[]
+  viewDocumentLogs viewDocumentLog[]
 }
 
 model Role {
@@ -291,6 +293,7 @@ model OwnerFolder {
   firstPointY        Float?
   oldTitleDeedNum    String?
   refNo              String?  @unique
+  isFreezed          Boolean  @default(false)
 
   subcityAdmin       User?     @relation("OwnerFolderSubcityAdmin",fields: [subcityAdminId], references: [id])
   centralAdmin       User?     @relation("OwnerFolderCetralAdmin",fields: [centralAdminId], references: [id])
@@ -375,6 +378,7 @@ model Document {
   @@index([createdById])
   @@index([createdAt])
   transferRequests TransferRequest[]
+  viewDocumentLogs viewDocumentLog[] @relation("Document")
 }
 
 model DocumentVersion {
@@ -549,6 +553,17 @@ model Otp {
   user      User?    @relation(fields: [userId], references: [id])
 
   @@index([phone])
+}
+
+model viewDocumentLog{
+  id        String   @id @default(uuid())
+  viewerName String
+  viewerId   String?
+  DocumentId    String
+  Document      Document      @relation("Document", fields: [DocumentId], references: [id])
+  viewedById   String?     // FK column
+  viewedBy     User?       @relation(fields: [viewedById], references: [id])
+  createdAt DateTime @default(now())
 }
 
 

@@ -92,11 +92,13 @@ export class OwnerFolderService {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
       }
 
-      if(!await this.prisma.titleDeedPurpose.findFirst({
+      const purpose=await this.prisma.titleDeedPurpose.findFirst({
         where:{
           id:dto.titleDeedPurposeId
         }
-      }))
+      });
+
+      if(!purpose)
       {
         throw new BadRequestException('Purpose of title deed is required!');
       }
@@ -230,11 +232,13 @@ export class OwnerFolderService {
         throw new BadRequestException('Title deed number is mandatory for legalized ownership category!');
       }
 
-      if(!await this.prisma.titleDeedPurpose.findFirst({
+      const purpose=await this.prisma.titleDeedPurpose.findFirst({
         where:{
           id:dto.titleDeedPurposeId
         }
-      }))
+      });
+      
+      if(!purpose)
       {
         throw new BadRequestException('Purpose of title deed is required!');
       }
@@ -1062,6 +1066,7 @@ export class OwnerFolderService {
       'REJECTED_BY_CENTRAL_ADMIN',
       'APPROVED_SUBCITY',
       'APPROVED_CENTRAL',
+      'FREEZED'
     ];
 
     const searchConditions: any[] = [
@@ -1334,13 +1339,35 @@ export class OwnerFolderService {
     });
   }
 
-  async getDocumentUrl(documentId: string) {
+  async getDocumentUrl(documentId: string,userId:string) {
     const doc = await this.prisma.document.findUnique({
       where: { id: documentId },
     });
     if (!doc) throw new NotFoundException('Document not found');
 
-    return this.obs.getObjectUrl(doc.storageKey);
+    const url = await this.obs.getObjectUrl(doc.storageKey);
+    
+    const viewer=await this.prisma.user.findFirst({
+      where:{
+        id:userId
+      }
+    });
+
+    if(!viewer)
+    {
+      throw new NotFoundException('You can not view this file!'); 
+    }
+
+    await this.prisma.viewDocumentLog.create({
+      data: {
+        viewerName: viewer.name,
+        viewerId: userId || null,
+        viewedById:userId?userId:null,
+        DocumentId: doc.id,
+      }
+    });
+    
+    return await this.obs.getObjectUrl(doc.storageKey);
   }
 
   async getTitleDeedDocumentUrl(ownerFolderId: string) {
@@ -1618,6 +1645,10 @@ export class OwnerFolderService {
 
         if (item.status === 'SUBMITTED' && item.ApprovalComment != null) {
           status = OwnerFolderStatus.REJECTED_BY_CENTRAL_ADMIN;
+        }
+
+        if (item.status === 'APPROVED' && item.isFreezed ) {
+          status = OwnerFolderStatus.FREEZED;
         }
 
         return {
@@ -2339,7 +2370,35 @@ export class OwnerFolderService {
       throw new NotFoundException('Title deed not found for this ownership!');
     }
 
-    return this.obs.getObjectUrl(ownerFolder.titleDeedFile);
+    return await this.obs.getObjectUrl(ownerFolder.titleDeedFile);
+  }
+
+  async freezeUnfreezeOwnerFolder(ownerFolderId:string,userId:string)
+  {
+    const ownerFolder=await this.prisma.ownerFolder.findFirst({
+      where:{
+        id:ownerFolderId
+      }
+    });
+
+    if(!ownerFolder)
+    {
+      throw new NotFoundException('Invalid owner folder!');
+    }
+
+    if(ownerFolder.status != OwnerFolderStatus.APPROVED)
+    {
+      throw new NotFoundException('Only a owner folder with APPROVED status can be freezed and Unfreezed!');
+    }
+
+    return await this.prisma.ownerFolder.update({
+      where:{
+        id:ownerFolderId
+      },
+      data:{
+        isFreezed:!ownerFolder.isFreezed
+      }
+    });
   }
   
 }

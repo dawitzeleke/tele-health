@@ -19,6 +19,7 @@ import { OtpModule } from './otp/otp.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { TitleDeedPurposeModule } from './title-deed-purpose/title-deed-purpose.module';
+import { ExternalApiModule } from './external-api/external-api.module';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
@@ -36,7 +37,8 @@ import { TitleDeedPurposeModule } from './title-deed-purpose/title-deed-purpose.
     OwnerFolderModule,
     TransferModule,
     OwnerFolderModificationModule,
-    DashboardModule
+    DashboardModule,
+    ExternalApiModule
     
   ],
   controllers: [AppController],

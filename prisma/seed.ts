@@ -54,6 +54,7 @@ async function main() {
     {name:'verify-owner-folder',group:'Owner Folder Management',type:'subcity_admin'}, 
     //{name:'assign-verifier-of-owner-folder',group:'Owner Folder Management',type:'subcity_admin'}, 
     {name:'approve-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
+    {name:'freeze-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
     //{name:'assign-approver-for-owner-folder',group:'Owner Folder Management',type:'central_admin'}, 
 
     {name:'view-change-request',group:'Change File Management',type:'all'}, 

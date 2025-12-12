@@ -307,8 +307,8 @@ export class OwnerFolderController {
     required: true,
     description: 'Document ID',
   })
-  GetDocumentUrl(@Param('id') id: string) {
-    return this.service.getDocumentUrl(id);
+  GetDocumentUrl(@Param('id') id: string, @Req() req: any) {
+    return this.service.getDocumentUrl(id, req.user.id);
   }
 
 
@@ -518,6 +518,15 @@ getOne(@Param('id') id: string, @Req() req: any) {
   })
   getDocumentComents(@Param('id') id: string, @Req() req: any) {
     return this.service.getDocumentComents(id);
+  }
+
+
+  @Post(':id/freeze-unfreeze-ownerfolder')
+  @Permissions('freeze-owner-folder')
+  @ApiOperation({ summary: 'Freezing of owner folder' })
+  @ApiParam({ name: 'id', description: 'Owner folder ID', type: 'string' })
+  freezeUnfreezeOwnerFolder(@Param('id') id: string, @Req() req: any) {
+    return this.service.freezeUnfreezeOwnerFolder(id, req.user.id);
   }
 
 

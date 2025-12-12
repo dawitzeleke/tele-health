@@ -437,7 +437,8 @@ export class TransferService {
       transferTo: item.transferTo,
       transferType: item.transferType,
       newTitleDeedNum: item.newTitleDeedNum,
-      attachmentUrl: item.attachmentUrl,
+      attachmentUrl: item.attachmentUrl?this.obs.getObjectUrl(item.attachmentUrl):null,
+      newTitleDeedFile: item.newTitleDeedFile?this.obs.getObjectUrl(item.newTitleDeedFile):null,
       status: item.status,
       subcityAdminId: item.subcityAdminId,
       centralAdminId: item.centralAdminId,
@@ -645,8 +646,6 @@ export class TransferService {
     };
   }
 
-
-
   
   async getAllUncompletedTransferRequests(userId: string) {
     const requests = await this.prisma.transferRequest.findMany({
@@ -704,7 +703,7 @@ export class TransferService {
       },
     });
 
-    return count;
+    return {count:count};
   }
 
   async getNextTransferVerificationApprovalTask(userId: string) {
@@ -850,7 +849,7 @@ export class TransferService {
 
     if (conditions.length === 0) return 0;
 
-    return await this.prisma.transferRequest.count({ where: { OR: conditions } });
+    return {count:await this.prisma.transferRequest.count({ where: { OR: conditions } })};
   }
 
 }
