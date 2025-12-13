@@ -323,6 +323,7 @@ model OwnerFolder {
   @@index([centralAdminId])
   transferRequests TransferRequest[]
   ownerFolders OwnerFolder[] @relation("PreviousOwnerFolderSubcityAdmin")
+  viewDocumentLogs viewDocumentLog[] @relation("OwnerFolder")
 }
 
 model Folder {
@@ -560,10 +561,12 @@ model viewDocumentLog{
   id        String   @id @default(uuid())
   viewerName String
   viewerId   String?
-  DocumentId    String
-  Document      Document      @relation("Document", fields: [DocumentId], references: [id])
+  DocumentId    String?
+  Document      Document?      @relation("Document", fields: [DocumentId], references: [id])
   viewedById   String?     // FK column
   viewedBy     User?       @relation(fields: [viewedById], references: [id])
+  titleDeedId    String?
+  titleDeed  OwnerFolder?    @relation("OwnerFolder", fields: [titleDeedId], references: [id])
   createdAt DateTime @default(now())
 }
 

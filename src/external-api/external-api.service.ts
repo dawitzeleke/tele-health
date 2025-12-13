@@ -6,7 +6,7 @@ import {
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ObsService } from 'src/obs/obs.service';
 import { ConfigService } from '@nestjs/config';
-import { OwnerFolderStatus, DocumentStatus } from '@prisma/client';
+import { OwnerFolderStatus, DocumentStatus, CategoryType } from '@prisma/client';
 import { ExternalOwnerFolderSearchDto } from './dto/search-owner-folder.dto';
 
 @Injectable()
@@ -37,6 +37,7 @@ async getNestedByOwnerFolderId(id: string) {
         where: { status: DocumentStatus.APPROVED, folderId: null },
         select: { id: true, name: true },
       },
+      documentCategory:true
     },
   });
 
@@ -67,10 +68,20 @@ async getNestedByOwnerFolderId(id: string) {
 
   const nestedFolders = buildHierarchy(null);
 
+  const documents=ownerFolder.Document;
+  if(ownerFolder.documentCategory.categoryType == CategoryType.LEGALIZED)
+  {
+    documents.push({
+      id:ownerFolder.id+"_TITLE_DEED",
+      name:"Title Deed File"
+    });
+  }
+
+
   return {
     id: ownerFolder.id,
     folders: nestedFolders,
-    documents: ownerFolder.Document, // root-level documents here
+    documents: documents // root-level documents here
   };
 }
 
@@ -82,6 +93,7 @@ async getNestedByRefNo(refNo: string) {
         where: { status: DocumentStatus.APPROVED, folderId: null },
         select: { id: true, name: true },
       },
+      documentCategory:true
     },
   });
 
@@ -110,11 +122,24 @@ async getNestedByRefNo(refNo: string) {
 
   const nestedFolders = buildHierarchy(null);
 
+
+  const documents=ownerFolder.Document;
+  if(ownerFolder.documentCategory.categoryType == CategoryType.LEGALIZED)
+  {
+    documents.push({
+      id:ownerFolder.id+"_TITLE_DEED",
+      name:"Title Deed File"
+    });
+  }
+
+
   return {
     id: ownerFolder.id,
     folders: nestedFolders,
-    documents: ownerFolder.Document, // root-level documents here
+    documents: documents // root-level documents here
   };
+
+ 
 }
 
 
@@ -152,6 +177,35 @@ async getNestedByRefNo(refNo: string) {
   // 5) Get document URL (approved only)
   async getApprovedDocumentUrl(documentId: string, viewerName: string, viewerId: string) {
 
+    if (documentId.endsWith("_TITLE_DEED")) {
+        const ownerFolderId = documentId.slice(0, -11);
+        
+        const ownerFolder = await this.prisma.ownerFolder.findFirst({
+            where: { id: ownerFolderId }
+        });
+
+        if (!ownerFolder) {
+            throw new NotFoundException('Invalid title deed!');
+        }
+
+        if (!ownerFolder.titleDeedFile) {
+            throw new NotFoundException('Invalid title deed file!');
+        }
+
+        const url = await this.obs.getObjectUrl(ownerFolder.titleDeedFile);
+
+        await this.prisma.viewDocumentLog.create({
+            data: {
+                viewerName,
+                viewerId: viewerId || null,
+                titleDeedId: ownerFolder.id,
+            }
+        });
+
+        return { realUrl: ownerFolder.titleDeedFile, url };
+    }
+
+    
     if(!viewerName)
     {
       throw new NotFoundException('Viewer name required!');
