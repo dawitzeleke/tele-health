@@ -1,10 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
-export class VerifyRequestDto {
+export class RejectRequestDto {
 
 
-  @ApiPropertyOptional({ example: 'Comment for rejection or approval' })
+  @ApiProperty({ example: 'Comment for rejection' })
   @IsString()
   comment: string;
 }

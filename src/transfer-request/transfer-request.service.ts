@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { VerifyRequestDto } from './dto/verify-transfer-request.dto';
+import { RejectRequestDto } from './dto/verify-transfer-request.dto';
 import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, CategoryType } from '@prisma/client';
 import { ObsService } from 'src/obs/obs.service';
 import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
@@ -339,6 +339,36 @@ export class TransferService {
 
   }
 
+
+  async rejectBySubcity(requestId: string,dto: RejectRequestDto, userId: string) {
+    const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }});
+    if (!request) throw new NotFoundException('Change request not found');
+    if (request.status !== RequestStatus.SUBMITTED) throw new BadRequestException('Request is not in verification state!');
+    if (request.subcityAdminId !== userId) throw new ForbiddenException('You are not assigned to this task!');
+
+    return this.prisma.$transaction(async (tx) => {
+
+      await tx.actions.create({
+        data: { 
+          action: 'REJECTED BY SUBCITY',
+          modelName:'TransferRequest',
+          rowId:request.id,
+          createdById:userId,
+          comment:dto.comment
+        }
+      });
+
+      return await tx.transferRequest.update({
+        where: { id: request.id },
+        data: { status: 'CREATED' },
+      });
+
+    });
+
+
+
+  }
+
   async approveByCentral(requestId: string, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: {
          include:{
@@ -411,6 +441,36 @@ export class TransferService {
 
       return newOwnerFolder;
     });
+  }
+
+
+   async rejectBycentral(requestId: string,dto: RejectRequestDto, userId: string) {
+    const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }});
+    if (!request) throw new NotFoundException('Change request not found');
+    if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state!');
+    if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this task!');
+
+    return this.prisma.$transaction(async (tx) => {
+
+      await tx.actions.create({
+        data: { 
+          action: 'REJECTED BY CENTRAL',
+          modelName:'TransferRequest',
+          rowId:request.id,
+          createdById:userId,
+          comment:dto.comment
+        }
+      });
+
+      return await tx.transferRequest.update({
+        where: { id: request.id },
+        data: { status: 'SUBMITTED' },
+      });
+
+    });
+
+
+
   }
 
 

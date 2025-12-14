@@ -571,5 +571,44 @@ model viewDocumentLog{
 }
 
 
+model RaisedIssue{
+  id             String   @id @default(uuid())
+  issueRaisedBy  String
+  customerName   String
+  subcityName    String
+  woredaName     String
+  titleDeedNum   String?
+  issueDetail    String
+  refNo          String? 
+  createdAt      DateTime @default(now())
+  isNotified     Boolean @default(false)
+}
+
+
+
+model TransferNotification{
+  id                    String   @id @default(uuid())
+  transferredFrom       String
+  subcityName           String
+  woredaName            String
+  oldTitleDeedNum       String
+  refNo                 String? 
+
+  newTitleDeedNumber    String
+  newTitleDeedFile      String
+  transferredTo         String
+  transferredToID       String
+  transferredToIDType   String
+  transferredToPhone    String?
+  transferredToEmail    String?
+  transferredToAddress  String?
+  transferredToPhoto    String?
+  otherInfo             String? 
+
+  createdAt             DateTime @default(now())
+  isNotified            Boolean  @default(false)
+}
+
+
 
 

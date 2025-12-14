@@ -62,6 +62,7 @@ async function main() {
     {name:'verify-change-request',group:'Change File Management',type:'subcity_admin'}, 
     //{name:'assign-verifier-of-change-request',group:'Change File Management',type:'subcity_admin'}, 
     {name:'approve-change-request',group:'Change File Management',type:'central_admin'}, 
+     
     //{name:'assign-approver-of-change-request',group:'Change File Management',type:'central_admin'}, 
 
     {name:'view-transfer-request',group:'Transfer Management',type:'all'}, 
@@ -70,6 +71,10 @@ async function main() {
     //{name:'assign-verifier-of-transfer-request',group:'Transfer Management',type:'subcity_admin'}, 
     {name:'approve-transfer-request',group:'Transfer Management',type:'central_admin'},
     //{name:'assign-approver-of-transfer-request',group:'Transfer Management',type:'central_admin'} 
+
+    {name:'view-raised-issues',group:'Notification Management',type:'subcity_admin'}, 
+    {name:'view-transfer-notification',group:'Notification Management',type:'subcity_admin'}, 
+    
 
   ];
   

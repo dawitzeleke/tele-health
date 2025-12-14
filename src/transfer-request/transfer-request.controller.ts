@@ -1,12 +1,13 @@
 import { Controller, Post, Body, Param, Req, UseGuards, Get, UseInterceptors, UploadedFile, Put, Delete, UploadedFiles, Query, HttpStatus, HttpException } from '@nestjs/common';
 import { TransferService } from './transfer-request.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {  TransferType } from '@prisma/client';
 import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
 import { AuthGuard } from '@nestjs/passport';
+import { RejectRequestDto } from './dto/verify-transfer-request.dto';
 
 @ApiTags('Transferring Owner Folder')
 @ApiBearerAuth()
@@ -222,6 +223,35 @@ export class tranferController {
       },
       query,
     );
+  }
+
+
+  @Post(':id/reject-subcity')
+  @Permissions('verify-transfer-request')
+  @ApiOperation({ summary: 'Subcity admin reject transfer request!' })
+  @ApiParam({ name: 'id', description: 'Transfer request ID', type: 'string' })
+  @ApiBody({ type: RejectRequestDto })
+  rejectOwnerShipBySubcity(
+    @Param('id') id: string,
+    @Body() dto: RejectRequestDto,
+    @Req() req: any,
+  ) {
+    return this.service.rejectBySubcity(id, dto, req.user.id);
+  }
+
+
+
+  @Post(':id/reject-central')
+  @Permissions('approve-transfer-request')
+  @ApiOperation({ summary: 'Subcity admin reject transfer request!' })
+  @ApiParam({ name: 'id', description: 'Transfer request ID', type: 'string' })
+  @ApiBody({ type: RejectRequestDto })
+  rejectOwnerShipByCentral(
+    @Param('id') id: string,
+    @Body() dto: RejectRequestDto,
+    @Req() req: any,
+  ) {
+    return this.service.rejectBycentral(id, dto, req.user.id);
   }
 
 
