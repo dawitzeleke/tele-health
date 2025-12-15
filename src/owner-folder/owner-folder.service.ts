@@ -1452,6 +1452,10 @@ export class OwnerFolderService {
           NOT:{
             status:RequestStatus.APPROVED_CENTRAL
           }
+        },
+        include:{
+          documents:true,
+          folders:true
         }
     });
 
@@ -1464,7 +1468,9 @@ export class OwnerFolderService {
         currentChangeRequest.status === RequestStatus.CREATED &&
         currentChangeRequest.requestedById === user.id
       ) {
-        action = 'MANAGE';
+
+          action = 'MANAGE';
+        
       } 
       else if (
         currentChangeRequest.status === RequestStatus.CREATED &&
