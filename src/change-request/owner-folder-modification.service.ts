@@ -434,5 +434,52 @@ export class OwnerFolderModificationService {
   }
 
 
+  async getChangeRequestEncoder(userId: string) {
+    // get current user's subcity
+    const currentUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { subcityId: true },
+    });
+
+    if (!currentUser?.subcityId) {
+      return [];
+    }
+
+    return this.prisma.user.findMany({
+      where: {
+        id: {
+          not: userId, 
+        },
+        subcityId: currentUser.subcityId, 
+        isDeleted: false,
+        isActive: true,
+        role: {
+          permissions: {
+            some: {
+              permission: {
+                name: 'create-owner-folder',
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        name: 'asc',
+      },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        role: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+  }
+
+
+
 
 }

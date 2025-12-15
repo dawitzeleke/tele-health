@@ -100,6 +100,15 @@ export class OwnerFolderModificationController {
     return this.service.deleteChangeRequest(id, user.id);
   }
 
+
+  @Get('getChangeRequestEncoder')
+  @Permissions('create-change-request')
+  @ApiOperation({ summary: 'Get change request encoder' })
+  getChangeRequestEncoder( @Req() req: any) {
+    const user = this.getUserOrThrow(req);
+    return this.service.getChangeRequestEncoder(user.id);
+  }
+
   
 
   @Post(':requestId/submit')
