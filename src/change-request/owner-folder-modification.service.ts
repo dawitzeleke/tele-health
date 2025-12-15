@@ -477,5 +477,342 @@ export class OwnerFolderModificationService {
 
 
 
+  
+  async findVisible(
+    user: { id: string; permissions: string[]; subcity_id?: string },
+    query?: { page?: number; limit?: number },
+  ) {
+    const thisUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+    });
+
+    if (!thisUser) {
+      throw new BadRequestException('Invalid attempt!');
+    }
+
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const canViewAll = false; // adjust if you have view-all permission
+    const canVerify = user.permissions?.includes('verify-transfer-request') || false;
+    const canApprove = user.permissions?.includes('approve-transfer-request') || false;
+
+    let where: any = {};
+
+    // --------------------------------------
+    // RULE: Always filter within subcity if user has subcity_id
+    // --------------------------------------
+    if (thisUser.subcityId) {
+      where.ownerFolder = { woreda: { subcityId: thisUser.subcityId } };
+    }
+
+    // --------------------------------------
+    // RULE: If user can view all → return all (inside subcity if any)
+    // --------------------------------------
+    if (canViewAll) {
+      return this.fetchResult(where, skip, limit, page);
+    }
+
+    // --------------------------------------
+    // DEFAULT visibility
+    // --------------------------------------
+    where.OR = [
+      { requestedById: user.id },
+      { subcityAdminId: user.id },
+      { centralAdminId: user.id },
+    ];
+
+    // --------------------------------------
+    // Subcity Admin (VERIFY)
+    // --------------------------------------
+    if (canVerify) {
+      where.OR.push({
+        AND: [
+          { subcityAdminId: null },
+          { status: 'SUBMITTED' },
+        ],
+      });
+    }
+
+    // --------------------------------------
+    // Central Admin (APPROVE)
+    // --------------------------------------
+    if (canApprove) {
+      where.OR.push({
+        AND: [
+          { centralAdminId: null },
+          { status: 'APPROVED_SUBCITY' },
+        ],
+      });
+    }
+
+    return this.fetchResult(where, skip, limit, page);
+  }
+
+  private async fetchResult(
+    where: any,
+    skip: number,
+    limit: number,
+    page: number,
+  ) {
+    const [items, total] = await Promise.all([
+      this.prisma.transferRequest.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          ownerFolder: { include: { woreda: { include: { subcity: true } }, owner: true } },
+          document: true,
+        },
+      }),
+      this.prisma.transferRequest.count({ where }),
+    ]);
+
+    const flatItems = items.map((item) => ({
+      transferRequestId: item.id,
+      ownerFolderId: item.ownerFolderId,
+      ownerName: item.ownerFolder.owner?.name ?? null,
+      titleDeedNum: item.ownerFolder.titleDeedNum,
+      transferTo: item.transferTo,
+      transferType: item.transferType,
+      newTitleDeedNum: item.newTitleDeedNum,
+      attachmentUrl: item.attachmentUrl,
+      status: item.status,
+      subcityAdminId: item.subcityAdminId,
+      centralAdminId: item.centralAdminId,
+      subcityId: item.ownerFolder.woreda.subcityId,
+      subcityName: item.ownerFolder.woreda.subcity?.name ?? null,
+      woredaId: item.ownerFolder.woredaId,
+      woredaName: item.ownerFolder.woreda?.name ?? null,
+      documentId: item.documentId,
+      documentName: item.document?.name ?? null,
+      reviewComment: item.reviewComment,
+      approveComment: item.approveComment,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
+
+    return {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      items: flatItems,
+    };
+  }
+
+  
+  async getAllUncompletedChangeRequests(userId: string) {
+    const requests = await this.prisma.transferRequest.findMany({
+      where: {
+        OR: [
+          { subcityAdminId: userId, status: 'SUBMITTED' },
+          { centralAdminId: userId, status: 'APPROVED_SUBCITY' },
+        ],
+      },
+      include: {
+        ownerFolder: {
+          include: {
+            owner: true,
+            woreda: { include: { subcity: true } },
+            documentCategory: true,
+          },
+        },
+        document: true,
+        transferToOwner:true
+        
+      },
+    });
+
+    return requests.map((r) => ({
+      transferRequestId: r.id,
+      ownerFolderId: r.ownerFolderId,
+      serialNum: r.ownerFolder.serialNum,
+      titleDeedNum: r.newTitleDeedNum,
+      ownerId: r.ownerFolder.ownerId,
+      ownerName: r.ownerFolder.owner?.name ?? null,
+
+      woredaId: r.ownerFolder.woredaId,
+      subcityId: r.ownerFolder.woreda?.subcityId ?? null,
+      woredaName: r.ownerFolder.woreda?.name ?? null,
+      subcityName: r.ownerFolder.woreda?.subcity?.name ?? null,
+      newTitleDeedNum: r.newTitleDeedNum,
+      transferTo:r.transferTo,
+
+      categoryId: r.ownerFolder.documentCategoryId,
+      documentCategoryName: r.ownerFolder.documentCategory?.name ?? null,
+      documentCategoryType: r.ownerFolder.documentCategory?.categoryType ?? null,
+
+      status: r.status,
+      subcityAdminId: r.subcityAdminId,
+      centralAdminId: r.centralAdminId,
+      description: r.description,
+      attachmentUrl: r.attachmentUrl,
+      documentId: r.documentId,
+    }));
+  }
+
+  async getAllUncompletedChangeRequestsCount(userId: string) {
+    const count = await this.prisma.transferRequest.count({
+      where: {
+        OR: [
+          { subcityAdminId: userId, status: 'SUBMITTED' },
+          { centralAdminId: userId, status: 'APPROVED_SUBCITY' },
+        ],
+      },
+    });
+
+    return {count:count};
+  }
+
+  async getNextChangeVerificationApprovalTask(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId },
+      include: {
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
+
+    if (!user) throw new BadRequestException('You are invalid user!');
+    if (!user.role) throw new BadRequestException('You do not have any role!');
+
+    const permissionNames = user.role.permissions.map((p) => p.permission.name);
+
+    // Check if user already has assigned task
+    const assignedConditions: any[] = [];
+
+    if (permissionNames.includes('verify-transfer-request')) {
+      assignedConditions.push({ subcityAdminId: userId, status: 'SUBMITTED' });
+    }
+
+    if (permissionNames.includes('approve-transfer-request')) {
+      assignedConditions.push({ centralAdminId: userId, status: 'APPROVED_SUBCITY' });
+    }
+
+    if (assignedConditions.length > 0) {
+      const existingAssigned = await this.prisma.transferRequest.findFirst({
+        where: { OR: assignedConditions },
+      });
+      if (existingAssigned) throw new BadRequestException('First complete your task');
+    }
+
+    const conditions: any[] = [];
+
+    // Verify permission
+    if (permissionNames.includes('verify-transfer-request') && user.subcityId) {
+      conditions.push({
+        status: 'SUBMITTED',
+        subcityAdminId: null,
+        ownerFolder: { is: { woreda: { is: { subcityId: user.subcityId } } } },
+      });
+    }
+
+    // Approve permission
+    if (permissionNames.includes('approve-transfer-request')) {
+      conditions.push({
+        status: 'APPROVED_SUBCITY',
+        centralAdminId: null,
+      });
+    }
+
+    if (conditions.length === 0) throw new BadRequestException("You don't have permission");
+
+    const task = await this.prisma.transferRequest.findFirst({
+      where: { OR: conditions },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        ownerFolder: {
+          include: {
+            owner: true,
+            woreda: { include: { subcity: true } },
+            documentCategory: true,
+          },
+        },
+        document: true,
+      },
+    });
+
+    if (!task) throw new BadRequestException('There is no new available task');
+
+    // Assign the task to the user
+    const updated = await this.prisma.transferRequest.update({
+      where: { id: task.id },
+      data: task.status === 'SUBMITTED'
+        ? { subcityAdminId: userId }
+        : { centralAdminId: userId },
+      include: {
+        ownerFolder: {
+          include: {
+            owner: true,
+            woreda: { include: { subcity: true } },
+            documentCategory: true,
+          },
+        },
+        document: true,
+      },
+    });
+
+    return {
+      transferRequestId: updated.id,
+      ownerFolderId: updated.ownerFolderId,
+      serialNum: updated.ownerFolder.serialNum,
+      titleDeedNum: updated.newTitleDeedNum,
+      ownerId: updated.ownerFolder.ownerId,
+      ownerName: updated.ownerFolder.owner?.name ?? null,
+
+      woredaId: updated.ownerFolder.woredaId,
+      subcityId: updated.ownerFolder.woreda.subcityId,
+      woredaName: updated.ownerFolder.woreda?.name ?? null,
+      subcityName: updated.ownerFolder.woreda?.subcity?.name ?? null,
+
+      categoryId: updated.ownerFolder.documentCategoryId,
+      documentCategoryName: updated.ownerFolder.documentCategory?.name ?? null,
+      documentCategoryType: updated.ownerFolder.documentCategory?.categoryType ?? null,
+      newTitleDeed:updated.newTitleDeedNum,
+      status: updated.status,
+      subcityAdminId: updated.subcityAdminId,
+      centralAdminId: updated.centralAdminId,
+      description: updated.description,
+      attachmentUrl: updated.attachmentUrl,
+      documentId: updated.documentId,
+    };
+  }
+
+  async getNextChangeVerificationApprovalTaskCount(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId },
+      include: {
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
+
+    if (!user || !user.role) return 0;
+
+    const permissionNames = user.role.permissions.map((p) => p.permission.name);
+    const conditions: any[] = [];
+
+    if (permissionNames.includes('verify-transfer-request') && user.subcityId) {
+      conditions.push({
+        status: 'SUBMITTED',
+        subcityAdminId: null,
+        ownerFolder: { is: { woreda: { is: { subcityId: user.subcityId } } } },
+      });
+    }
+
+    if (permissionNames.includes('approve-transfer-request')) {
+      conditions.push({
+        status: 'APPROVED_SUBCITY',
+        centralAdminId: null,
+      });
+    }
+
+    if (conditions.length === 0) return 0;
+
+    return {count:await this.prisma.transferRequest.count({ where: { OR: conditions } })};
+  }
+
+
 
 }
