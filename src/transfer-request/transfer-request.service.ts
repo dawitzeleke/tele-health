@@ -742,6 +742,8 @@ export class TransferService {
           },
         },
         document: true,
+        transferToOwner:true
+        
       },
     });
 
@@ -757,6 +759,8 @@ export class TransferService {
       subcityId: r.ownerFolder.woreda?.subcityId ?? null,
       woredaName: r.ownerFolder.woreda?.name ?? null,
       subcityName: r.ownerFolder.woreda?.subcity?.name ?? null,
+      newTitleDeedNum: r.newTitleDeedNum,
+      transferredTo:r.transferTo,
 
       categoryId: r.ownerFolder.documentCategoryId,
       documentCategoryName: r.ownerFolder.documentCategory?.name ?? null,

@@ -257,6 +257,7 @@ model Owner {
   @@index([createdById])
   @@index([updateById])
   @@index([createdAt])
+  transferRequests TransferRequest[]
 }
 
 
@@ -449,6 +450,7 @@ model TransferRequest {
   requestedById  String
   ownerFolderId  String
   transferTo     String
+  transferToOwner    Owner    @relation(fields: [transferTo], references: [id])
   transferType   TransferType
   newTitleDeedFile  String
   newTitleDeedNum   String

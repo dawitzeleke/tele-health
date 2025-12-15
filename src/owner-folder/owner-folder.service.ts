@@ -1170,7 +1170,7 @@ export class OwnerFolderService {
 
       await tx.document.updateMany({
         where: {
-          NOT:{status: DocumentStatus.VERIFIED},
+          NOT:{status: DocumentStatus.APPROVED},
           ownerFolderId: ownerFolderId,
         },
         data:{
