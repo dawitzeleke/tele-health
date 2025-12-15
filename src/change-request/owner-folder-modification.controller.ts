@@ -51,10 +51,12 @@ export class OwnerFolderModificationController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['requestType', 'ownerFolderId'],
+      required: ['requestType', 'ownerFolderId','assignedTo'],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         description: { type: 'string', example: 'Optional description', nullable: true },
+        assignedTo: { type: 'string', example: 'assigned-to-uuid' },
+        raisedIssueRefNo: { type: 'string', example: 'Optional raised Issue Ref No', nullable: true },
         file: { type: 'string', format: 'binary', nullable: true },
       },
     },

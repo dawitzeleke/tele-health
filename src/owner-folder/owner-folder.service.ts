@@ -2373,7 +2373,6 @@ export class OwnerFolderService {
           currentChangeRequest.requestedById === userId ||
           currentChangeRequest.subcityAdminId === userId ||
           currentChangeRequest.centralAdminId === userId;
-      
     }
 
     const where: any = {
@@ -3067,6 +3066,53 @@ export class OwnerFolderService {
     {
       throw new NotFoundException('Only a owner folder with APPROVED status can be freezed and Unfreezed!');
     }
+
+     await this.prisma.actions.create({
+        data: { 
+          action: 'FREEZED BY CENTRAL',
+          modelName:'OwnerFolder',
+          rowId:ownerFolderId,
+          createdById:userId
+        }
+      });
+
+    return await this.prisma.ownerFolder.update({
+      where:{
+        id:ownerFolderId
+      },
+      data:{
+        isFreezed:!ownerFolder.isFreezed
+      }
+    });
+  }
+
+
+  async freezeUnfreezeDocument(ownerFolderId:string,userId:string)
+  {
+    const ownerFolder=await this.prisma.ownerFolder.findFirst({
+      where:{
+        id:ownerFolderId
+      }
+    });
+
+    if(!ownerFolder)
+    {
+      throw new NotFoundException('Invalid owner folder!');
+    }
+
+    if(ownerFolder.status != OwnerFolderStatus.APPROVED)
+    {
+      throw new NotFoundException('Only a owner folder with APPROVED status can be freezed and Unfreezed!');
+    }
+
+     await this.prisma.actions.create({
+        data: { 
+          action: 'FREEZED BY CENTRAL',
+          modelName:'OwnerFolder',
+          rowId:ownerFolderId,
+          createdById:userId
+        }
+      });
 
     return await this.prisma.ownerFolder.update({
       where:{
