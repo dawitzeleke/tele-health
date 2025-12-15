@@ -233,7 +233,6 @@ async function copyFolderTree(
         createdById: folder.createdById,
         status: folder.status,
         parentId: null,
-        previousVersionId: folder.id
       }
     });
     folderMap.set(folder.id, newFolder.id);

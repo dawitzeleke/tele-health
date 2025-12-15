@@ -11,6 +11,17 @@ export class CreateChangeRequestDto {
   ownerFolderId: string;
 
 
+  @ApiProperty({ example: 'encoder-uuid' })
+  @IsString()
+  @IsNotEmpty()
+  assignedTo: string;
+
+
+  @ApiPropertyOptional({ example: 'Raised issue ref number' })
+  @IsOptional()
+  @IsString()
+  raisedIssueRefNo?: string;
+
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsOptional()
   @IsString()

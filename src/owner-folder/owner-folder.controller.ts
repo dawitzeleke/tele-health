@@ -411,23 +411,24 @@ export class OwnerFolderController {
   }
 
 
-
-  
-
   @Get('owner-folder/:ownerFolderId/getOwnerFoldersAndDocuments')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get owner folder' })
-  getOwnerFoldersAndDocuments(@Param('ownerFolderId') ownerFolderId: string) {
+  getOwnerFoldersAndDocuments(@Req() req: any,@Param('ownerFolderId') ownerFolderId: string) {
     return this.service.getOwnerFoldersAndDocuments({
       ownerFolderId,
-    });
+      permissions: req.user.permissions
+    },req.user.id);
   }
 
   @Get('folder/:folderId/getFolderFoldersAndDocuments')
   @Permissions('view-owner-folder')
   @ApiOperation({ summary: 'Get folder folders and documents' })
-  getFolderFoldersAndDocuments(@Param('folderId') folderId: string) {
-    return this.service.getFolderFoldersAndDocuments(folderId);
+  getFolderFoldersAndDocuments(@Req() req: any,@Param('folderId') folderId: string) {
+    return this.service.getFolderFoldersAndDocuments({
+      folderId,
+      permissions: req.user.permissions
+    },req.user.id);
   }
 
   @Get(':woreda_id/:category_id/:owner_id')

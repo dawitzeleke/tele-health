@@ -102,7 +102,6 @@ model User {
   
   // Relations
   createdOwnerFolders        OwnerFolder[]
-  createdDocumentVersions    DocumentVersion[]
   performedOwnershipChanges  OwnershipChange[]
   audits                     Audit[]
 
@@ -131,6 +130,10 @@ model User {
   otps Otp[]
   titleDeedPurposes TitleDeedPurpose[]
   viewDocumentLogs viewDocumentLog[]
+  changeRequestRequestBys ChangeRequest[] @relation("ChangeRequestRequestedBy")
+  changeRequestAssignedTos ChangeRequest[] @relation("ChangeRequestAssignedTo")
+  changeRequestSubcityAdmins ChangeRequest[] @relation("ChangeRequestSubcityAdmin")
+  changeRequestCentralAdmins ChangeRequest[] @relation("ChangeRequestCentralAdmin")
 }
 
 model Role {
@@ -330,13 +333,12 @@ model Folder {
   id                       String        @id @default(uuid())
   name                     String
   ownerFolderId            String
+  changeRequestId          String?
+  changeRequest            ChangeRequest?           @relation(fields: [changeRequestId], references: [id])
   parentId                 String?
   parent                   Folder?       @relation("FolderHierarchy", fields: [parentId], references: [id])
   children                 Folder[]      @relation("FolderHierarchy")
-  documents                Document[]
-  previousVersionId        String?
-  previousVersion          Folder?       @relation("FolderVersion", fields: [previousVersionId], references: [id])
-  nextVersions             Folder[]      @relation("FolderVersion")
+  documents                Document[]  
   ownerFolder              OwnerFolder   @relation(fields: [ownerFolderId], references: [id])
   createdAt                DateTime      @default(now())
   updatedAt                DateTime      @updatedAt
@@ -346,7 +348,6 @@ model Folder {
 
   @@index([ownerFolderId])
   @@index([parentId])
-  @@index([previousVersionId])
   @@index([createdById])
   @@index([createdAt])
 
@@ -360,19 +361,16 @@ model Document {
   ownerFolder          OwnerFolder       @relation(fields: [ownerFolderId], references: [id])
   folderId             String?
   folder               Folder?           @relation(fields: [folderId], references: [id])
-  versions             DocumentVersion[]
+  changeRequestId      String?
+  changeRequest        ChangeRequest?           @relation(fields: [changeRequestId], references: [id])
   status               DocumentStatus    @default(CREATED)
   storageKey           String  
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   createdById          String
-  VerificationComment     String?
-  ApprovalComment         String?
+  VerificationComment  String?
+  ApprovalComment      String?
   createdBy            User              @relation(fields: [createdById], references: [id])
-  changeRequests       ChangeRequest[]
-
-  targetInRequests     RequestDetail[]   @relation("TargetDocument")
-  changedToInRequests  RequestDetail[]   @relation("ChangeToDocument")
 
   @@index([ownerFolderId])
   @@index([folderId])
@@ -383,30 +381,7 @@ model Document {
   viewDocumentLogs viewDocumentLog[] @relation("Document")
 }
 
-model DocumentVersion {
-  id              String            @id @default(uuid())
-  documentId      String
-  document        Document          @relation(fields: [documentId], references: [id])
-  fileUrl         String
-  mimeType        String?
-  fileSize        Int?
-  version         Int
-  sourceVersionId String?
-  storageKey      String  
-  sourceVersion   DocumentVersion?  @relation("VersionLineage", fields: [sourceVersionId], references: [id])
-  derivedVersions DocumentVersion[] @relation("VersionLineage")
-  createdById     String
-  createdBy       User              @relation(fields: [createdById], references: [id])
-  status          DocumentStatus    @default(CREATED)
-  createdAt       DateTime          @default(now())
 
-  @@index([documentId])
-  @@index([sourceVersionId])
-  @@index([status])
-  @@index([createdById])
-  @@index([createdAt])
-  @@unique([documentId, version])
-}
 
 model OwnershipChange {
   id              String   @id @default(uuid())
@@ -431,51 +406,42 @@ model OwnershipChange {
 
 model ChangeRequest {
   id             String         @id @default(uuid())
+
   requestedById  String
+  requestedBy    User    @relation("ChangeRequestRequestedBy",fields: [requestedById], references: [id])
+
+  assignedToId   String
+  assignedTo     User    @relation("ChangeRequestAssignedTo",fields: [assignedToId], references: [id])
+
   ownerFolderId  String
+  ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
+
   subcityAdminId String?
+  subcityAdmin   User?    @relation("ChangeRequestSubcityAdmin",fields: [subcityAdminId], references: [id])
+
   centralAdminId String?
+  centralAdmin   User?    @relation("ChangeRequestCentralAdmin",fields: [centralAdminId], references: [id])
+
+  raisedIssueId  String?
+  raisedIssue    RaisedIssue?    @relation(fields: [raisedIssueId], references: [id])
+
   description    String?
   status         RequestStatus  @default(CREATED)
-  ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
   attachmentUrl  String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
-  documentId     String?
-  document       Document?      @relation(fields: [documentId], references: [id])
   reviewComment  String?
   approveComment String?
-  RequestDetail  RequestDetail[]
   @@index([requestedById])
   @@index([ownerFolderId])
   @@index([subcityAdminId])
   @@index([centralAdminId])
-  @@index([documentId])
   @@index([status])
   @@index([createdAt])
 
+  folders Folder[]
+  documents Document[]
 }
-
-model RequestDetail {
-    id                  String        @id @default(uuid())
-    requestId           String
-    request             ChangeRequest @relation(fields: [requestId], references: [id])
-    requestType         RequestType 
-    targetDocumentId    String
-    targetDocument      Document      @relation("TargetDocument", fields: [targetDocumentId], references: [id])
-    changeToDocumentId  String?
-    changeToDocument    Document?     @relation("ChangeToDocument", fields: [changeToDocumentId], references: [id])
-    reviewComment       String?
-    approveComment      String?
-    status              RequestStatus @default(CREATED)
-
-    @@index([requestId])
-    @@index([targetDocumentId])
-    @@index([changeToDocumentId])
-    @@index([status])
-
-}
-
 
 
 model TransferRequest {
@@ -573,6 +539,7 @@ model viewDocumentLog{
 
 model RaisedIssue{
   id             String   @id @default(uuid())
+  issueRefNo     String
   issueRaisedBy  String
   customerName   String
   subcityName    String
@@ -582,6 +549,8 @@ model RaisedIssue{
   refNo          String? 
   createdAt      DateTime @default(now())
   isNotified     Boolean @default(false)
+
+  changeRequests ChangeRequest[]
 }
 
 

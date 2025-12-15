@@ -13,6 +13,7 @@ import { UpdateFolderDto } from './dto/update-folder.dto';
 import { ObsService } from 'src/obs/obs.service';
 import {
   CategoryType,
+  ChangeRequest,
   DocumentStatus,
   OwnerFolderStatus,
   RequestStatus,
@@ -365,7 +366,7 @@ export class OwnerFolderService {
   async deleteOwnerFolder(ownerFolderId: string, userId: string) {
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
-      include: { Document: { include: { versions: true } },rootFolders:true },
+      include: { Document:  true  ,rootFolders:true },
     });
 
     if (!of) throw new NotFoundException('Owner folder not found');
@@ -411,13 +412,40 @@ export class OwnerFolderService {
 
     if (!of) throw new NotFoundException('Owner folder not found');
 
-    if (of.status !== 'CREATED')
-      throw new BadRequestException('Cannot add folder after submission');
 
-    if (of.createdById != userId) {
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(of.status === 'CREATED')
+    {
+      if (of.createdById != userId) {
       throw new NotFoundException('This owner folder is not created by you!');
+      }
     }
-
+    else if(of.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:ownerFolderId,
+          NOT:{
+            status:RequestStatus.CREATED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not add folder for this ownerfolder!');
+       }
+       if(currentChangeRequest.assignedToId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+    }
+    else{
+      throw new NotFoundException('You can not add folder for this ownerfolder!');
+    }
+    
+  
     const duplicatedFolder = await this.prisma.folder.findFirst({
       where: {
         ownerFolderId: ownerFolderId,
@@ -448,14 +476,33 @@ export class OwnerFolderService {
       }
     }
 
-    return this.prisma.folder.create({
-      data: {
-        name: dto.name,
-        ownerFolderId,
-        parentId: dto.parentId || null,
-        createdById: userId,
-      },
-    });
+
+    if(!currentChangeRequest)
+    {
+      return this.prisma.folder.create({
+        data: {
+          name: dto.name,
+          ownerFolderId,
+          parentId: dto.parentId || null,
+          createdById: userId,
+        },
+      });
+    }
+    else 
+    {
+      return this.prisma.folder.create({
+        data: {
+          name: dto.name,
+          ownerFolderId,
+          parentId: dto.parentId || null,
+          createdById: userId,
+          changeRequestId:currentChangeRequest.id
+        },
+      });
+    }
+    
+
+
   }
 
   async updateFolder(folderId: string, dto: UpdateFolderDto, userId: string) {
@@ -472,9 +519,59 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid folder ID!');
     }
 
-    if (folder.status != RequestStatus.CREATED) {
-      throw new NotFoundException('You can not update submitted folder name!');
+
+    if (folder.status != DocumentStatus.CREATED) {
+      throw new NotFoundException('This folder is not in created status!');
     }
+    
+
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: folder.ownerFolderId },
+    });
+
+    if (!of) throw new NotFoundException('Owner folder not found');
+
+
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(of.status === 'CREATED')
+    {
+      if (of.createdById != userId) {
+        throw new NotFoundException('This owner folder is not created by you!');
+      }
+    }
+    else if(of.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:folder.ownerFolderId,
+          NOT:{
+            status:RequestStatus.CREATED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not add folder for this ownerfolder!');
+       }
+       if(currentChangeRequest.assignedToId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+
+       if(currentChangeRequest.id != folder.changeRequestId)
+       {
+        throw new NotFoundException('Invalid folder to update!');
+       }
+    }
+    else
+    {
+      throw new NotFoundException('You can not add folder for this ownerfolder!');
+    }
+
+
+
 
     const duplicatedFolder = await this.prisma.folder.findFirst({
       where: {
@@ -489,10 +586,6 @@ export class OwnerFolderService {
 
     if (duplicatedFolder) {
       throw new NotFoundException('Duplicated folder name not allowed!');
-    }
-
-    if (folder.createdById != userId) {
-      throw new NotFoundException('This folder is not created by you!');
     }
 
     return await this.prisma.folder.update({
@@ -524,25 +617,51 @@ export class OwnerFolderService {
       );
     }
 
-    const ownerFolder = await this.prisma.ownerFolder.findFirst({
-      where: {
-        id: folder.ownerFolderId,
-      },
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: folder.ownerFolderId },
     });
 
-    if (!ownerFolder) {
-      throw new NotFoundException('Invalid owner folder!');
+    if (!of) throw new NotFoundException('Owner folder not found');
+
+
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(of.status === 'CREATED')
+    {
+      if (of.createdById != userId) {
+        throw new NotFoundException('This owner folder is not created by you!');
+      }
+    }
+    else if(of.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:folder.ownerFolderId,
+          NOT:{
+            status:RequestStatus.CREATED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not delete folder for this ownerfolder!');
+       }
+       if(currentChangeRequest.assignedToId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+
+       if(currentChangeRequest.id != folder.changeRequestId)
+       {
+        throw new NotFoundException('Invalid folder to delete!');
+       }
+    }
+    else
+    {
+      throw new NotFoundException('You can not delete this folder!');
     }
 
-    if (ownerFolder.status != 'CREATED') {
-      throw new NotFoundException(
-        'You can not delete folder for submitted owner folder!',
-      );
-    }
-
-    if (ownerFolder.createdById != userId) {
-      throw new NotFoundException('This owner folder is not created by you!');
-    }
 
     return await this.prisma.folder.delete({
       where: { id: folderId },
@@ -553,7 +672,7 @@ export class OwnerFolderService {
   async submitOwnerFolder(ownerFolderId: string, userId: string) {
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
-      include: { Document: { include: { versions: true } } },
+      include: { Document: true },
     });
 
     if (!of) throw new NotFoundException('Owner folder not found');
@@ -807,11 +926,52 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document to verify!');
     }
 
-    if (commentingDoc.ownerFolder.subcityAdminId != userId) {
-      throw new NotFoundException(
-        'You are not assigned to the verification of this owner folder!',
-      );
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: commentingDoc.ownerFolderId },
+    });
+    if (!of) throw new NotFoundException('Owner folder not found!');
+
+
+     let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(of.status === 'SUBMITTED')
+    {
+      if (of.subcityAdminId != userId) {
+        throw new NotFoundException('This owner folder is not assigned to you!');
+      }
     }
+    else if(of.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:of.id,
+          NOT:{
+            status:RequestStatus.SUBMITTED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not comment folder for this ownerfolder!');
+       }
+       if(currentChangeRequest.subcityAdminId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+
+       if(currentChangeRequest.id != commentingDoc.changeRequestId)
+       {
+        throw new NotFoundException('Invalid folder to comment!');
+       }
+    }
+    else
+    {
+      throw new NotFoundException('You can not comment this folder!');
+    }
+
+
+
 
     if (commentingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED) {
       throw new NotFoundException(
@@ -926,17 +1086,54 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document to verify!');
     }
 
-    if (commentingDoc.ownerFolder.centralAdminId != userId) {
-      throw new NotFoundException(
-        'You are not assigned to the verification of this owner folder!',
-      );
+    const of = await this.prisma.ownerFolder.findUnique({
+      where: { id: commentingDoc.ownerFolderId },
+    });
+    if (!of) throw new NotFoundException('Owner folder not found!');
+
+
+     let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(of.status === 'VERIFIED')
+    {
+      if (of.centralAdminId != userId) {
+        throw new NotFoundException('This owner folder is not assigned to you!');
+      }
+    }
+    else if(of.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:of.id,
+          NOT:{
+            status:RequestStatus.APPROVED_SUBCITY
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not comment folder for this ownerfolder!');
+       }
+       if(currentChangeRequest.centralAdminId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+
+       if(currentChangeRequest.id != commentingDoc.changeRequestId)
+       {
+        throw new NotFoundException('Invalid folder to comment!');
+       }
+    }
+    else
+    {
+      throw new NotFoundException('You can not comment this folder!');
     }
 
-    if (commentingDoc.ownerFolder.status != OwnerFolderStatus.VERIFIED) {
-      throw new NotFoundException(
-        'Status of this owner folder is not under approval!',
-      );
-    }
+
+
+
+    
 
     await this.prisma.actions.create({
         data: { 
@@ -1181,8 +1378,6 @@ export class OwnerFolderService {
     return this.fetchResult(where, skip, limit, page);
   }
 
-
-
   private async fetchResult(
     where: any,
     skip: number,
@@ -1239,18 +1434,12 @@ export class OwnerFolderService {
     ownerFolderId: string,
     user: { id: string; permissions: string[]; subcity_id?: string },
   ) {
-    const canViewAll =
-      user.permissions?.includes('view-all-owner-requests') || false;
-    const canVerify =
-      user.permissions?.includes('verify-owner-folder') || false;
-    const canApprove =
-      user.permissions?.includes('approve-owner-folder') || false;
 
-    // Fetch folder with relations
+    
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: ownerFolderId },
       include: {
-        Document: { include: { versions: true } },
+        Document: true ,
         woreda: true,
         documentCategory: true,
       },
@@ -1258,51 +1447,60 @@ export class OwnerFolderService {
 
     if (!of) throw new NotFoundException('OwnerFolder not found');
 
-    // ---------------------------------------------------------
-    // 1. Subcity restriction
-    // ---------------------------------------------------------
-    if (user.subcity_id) {
-      if (of.woreda?.subcityId !== user.subcity_id) {
-        throw new ForbiddenException('Not allowed: different subcity');
+
+    const currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:ownerFolderId,
+          NOT:{
+            status:RequestStatus.APPROVED_CENTRAL
+          }
+        }
+    });
+
+
+    let action: string | null = null;
+    let changeRequestId: string | null = null;
+
+    if (currentChangeRequest) {
+      if (
+        currentChangeRequest.status === RequestStatus.CREATED &&
+        currentChangeRequest.requestedById === user.id
+      ) {
+        action = 'MANAGE';
+      } 
+      else if (
+        currentChangeRequest.status === RequestStatus.CREATED &&
+        currentChangeRequest.assignedToId === user.id
+      ) {
+        action = 'SUBMIT';
+      } 
+      else if (
+        currentChangeRequest.status === RequestStatus.SUBMITTED &&
+        currentChangeRequest.subcityAdminId === user.id
+      ) {
+        action = 'VERIFY';
+      } 
+      else if (
+        currentChangeRequest.status === RequestStatus.APPROVED_SUBCITY &&
+        currentChangeRequest.centralAdminId === user.id
+      ) {
+        action = 'APPROVE';
       }
+
+      if (action) {
+        changeRequestId = currentChangeRequest.id;
+      }
+    } 
+    else if (user.permissions.includes('create-change-request')) {
+      action = 'CREATE';
     }
 
-    // ---------------------------------------------------------
-    // 2. Rules for visibility (same as list function)
-    // ---------------------------------------------------------
+    return {
+      ...of,
+      action,
+      changeRequestId,
+    };
 
-    // APPROVED always visible
-    if (of.status === 'APPROVED') return of;
-
-    // Creator sees all their folders
-    if (of.createdById === user.id) return of;
-
-    // Assigned subcity/central admin sees it
-    if (of.subcityAdminId === user.id || of.centralAdminId === user.id)
-      return of;
-
-    // Can view all (global permission)
-    if (canViewAll) return of;
-
-    // verify-owner-folder:
-    //   - subcityAdminId = null
-    //   - subcityAdminId = user.id
-    if (canVerify) {
-      if (of.subcityAdminId === null || of.subcityAdminId === user.id) {
-        return of;
-      }
-    }
-
-    // approve-owner-folder:
-    //   - centralAdminId = null
-    //   - subcityAdminId = user.id (NEW RULE)
-    if (canApprove) {
-      if (of.centralAdminId === null || of.subcityAdminId === user.id) {
-        return of;
-      }
-    }
-
-    throw new ForbiddenException('Not allowed to view this Owner folder');
   }
 
   async addDocument(
@@ -1314,11 +1512,52 @@ export class OwnerFolderService {
       where: { id: dto.ownerFolderId },
     });
     if (!of) throw new NotFoundException('Owner folder not found!');
-    if (of.status !== 'CREATED')
-      throw new BadRequestException('Cannot add document after submission');
+    
 
-    if (of.createdById != userId) {
-      throw new BadRequestException('This owner folder is not created by you!');
+    if(dto.folderId)
+    {
+      const folder=await this.prisma.folder.findFirst({
+        where:{
+          id:dto.folderId
+        }
+      });
+
+      if(!folder)
+      {
+        throw new NotFoundException('Invalid folder Id!');
+      }
+    }
+
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(of.status === 'CREATED')
+    {
+      if (of.createdById != userId) {
+      throw new NotFoundException('This owner folder is not created by you!');
+      }
+    }
+    else if(of.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:dto.ownerFolderId,
+          NOT:{
+            status:RequestStatus.CREATED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not add document for this ownerfolder!');
+       }
+       if(currentChangeRequest.assignedToId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+    }
+    else{
+      throw new NotFoundException('You can not add document for this ownerfolder!');
     }
 
     if (!file) {
@@ -1342,19 +1581,35 @@ export class OwnerFolderService {
     // Upload to OBS
     await this.obs.uploadObject(file.buffer, key, file.mimetype);
 
-    return this.prisma.document.create({
-      data: {
-        name: dto.name,
-        ownerFolderId: dto.ownerFolderId,
-        folderId: dto.folderId || null,
-        createdById: userId,
-        storageKey: key, // <— save in DB
-      },
-    });
+    if(!currentChangeRequest)
+    {
+      return this.prisma.document.create({
+        data: {
+          name: dto.name,
+          ownerFolderId: dto.ownerFolderId,
+          folderId: dto.folderId || null,
+          createdById: userId,
+          storageKey: key, // <— save in DB
+        },
+      });
+    }
+    else 
+    {
+      return this.prisma.document.create({
+        data: {
+          name: dto.name,
+          ownerFolderId: dto.ownerFolderId,
+          folderId: dto.folderId || null,
+          createdById: userId,
+          storageKey: key, // <— save in DB
+          changeRequestId:currentChangeRequest.id
+        },
+      });
+    }
   }
 
 
-   async updateDocument(docId: string, dto: UpdateDocumentDto, userId: string) {
+  async updateDocument(docId: string, dto: UpdateDocumentDto, userId: string) {
     const document = await this.prisma.document.findFirst({
       where: {
         id: docId,
@@ -1372,6 +1627,40 @@ export class OwnerFolderService {
       throw new NotFoundException('You can not update submitted document name!');
     }
 
+
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(document.ownerFolder.status === 'CREATED')
+    {
+      if (document.ownerFolder.createdById != userId) {
+      throw new NotFoundException('This owner folder is not created by you!');
+      }
+    }
+    else if(document.ownerFolder.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:document.ownerFolderId,
+          NOT:{
+            status:RequestStatus.CREATED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not update document for this ownerfolder!');
+       }
+       if(currentChangeRequest.assignedToId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+    }
+    else{
+      throw new NotFoundException('You can not update document for this ownerfolder!');
+    }
+
+
     const duplicatedDocument = await this.prisma.document.findFirst({
       where: {
         ownerFolderId: document.ownerFolderId,
@@ -1385,10 +1674,6 @@ export class OwnerFolderService {
 
     if (duplicatedDocument) {
       throw new NotFoundException('Duplicated document name not allowed!');
-    }
-
-    if (document.createdById != userId) {
-      throw new NotFoundException('This document is not created by you!');
     }
 
     return await this.prisma.document.update({
@@ -1452,15 +1737,43 @@ export class OwnerFolderService {
     });
     if (!doc) throw new NotFoundException('Document not found');
 
-    if(doc.createdById != userId )
-    {
-      throw new NotFoundException('Not created by you!');
-    }
-
     if(doc.ownerFolder.status != 'CREATED')
     {
       throw new NotFoundException('You can not delete!');
     }
+
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(doc.ownerFolder.status === 'CREATED')
+    {
+      if (doc.ownerFolder.createdById != userId) {
+      throw new NotFoundException('This owner folder is not created by you!');
+      }
+    }
+    else if(doc.ownerFolder.status === 'APPROVED')
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+        where:{
+          ownerFolderId:doc.ownerFolderId,
+          NOT:{
+            status:RequestStatus.CREATED
+          }
+        }
+       });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not delete document for this ownerfolder!');
+       }
+       if(currentChangeRequest.assignedToId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to this change request!');
+       }
+    }
+    else{
+      throw new NotFoundException('You can not delete document for this ownerfolder!');
+    }
+
 
     await this.obs.deleteObject(doc.storageKey);
 
@@ -1532,9 +1845,6 @@ export class OwnerFolderService {
       items,
     };
   }
-
-
-
 
   async getWoredaCategoryOwnerships(
     params: { woredaId: string; categoryId: string; ownerId: string },
@@ -1789,11 +2099,36 @@ export class OwnerFolderService {
   }
 
 
+
+  async  getOwnerFolderMyStatus(id: string)
+  {
+
+    const myFolder=await this.prisma.ownerFolder.findFirst({
+      where:{
+        id:id
+      }
+    });
+
+  }
+
   async getOwnerFoldersAndDocuments(params: {
     ownerFolderId: string;
-    parentId?: string;
-  }) {
+    permissions: string[]
+  },userId:string) {
     const { ownerFolderId } = params;
+    const { permissions } = params;
+
+
+    const ownerFolder=await this.prisma.ownerFolder.findFirst({
+      where:{
+        id:ownerFolderId
+      }
+    });
+
+    if(!ownerFolder)
+    {
+      return new BadRequestException("Invalid owner folder ID!");
+    }
 
     // ----------------------------------------------------------
     // Fetch folders + files
@@ -1805,15 +2140,46 @@ export class OwnerFolderService {
       },
       include: {
         children: true,
-      },
+        documents:true
+      }
     });
 
-    const files = await this.prisma.document.findMany({
-      where: {
-        ownerFolderId,
-        folderId: null,
-      },
+    const canFreeze = permissions?.includes('freeze-owner-folder') || false;
+
+
+    let canViewAll = true;
+    
+    const currentChangeRequest=await this.prisma.changeRequest.findFirst({
+      where:{
+        ownerFolderId:ownerFolderId,
+        NOT:{
+          status:RequestStatus.APPROVED_CENTRAL
+        }
+      }
     });
+
+    if (currentChangeRequest) {
+      canViewAll =
+          currentChangeRequest.requestedById === userId ||
+          currentChangeRequest.subcityAdminId === userId ||
+          currentChangeRequest.centralAdminId === userId;
+      
+    }
+
+    const where: any = {
+      ownerFolderId,
+      folderId: null,
+    };
+
+    if ( canViewAll && !canFreeze) {
+      where.NOT = {
+        status: DocumentStatus.DELETED,
+      };
+    } else if(!canViewAll) {
+      where.status = DocumentStatus.APPROVED;
+    }
+
+    const files = await this.prisma.document.findMany({ where });
 
     // ----------------------------------------------------------
     // Fetch ACTIONS for these documents in ONE QUERY
@@ -1845,23 +2211,119 @@ export class OwnerFolderService {
     // ----------------------------------------------------------
     // Attach actions to files
     // ----------------------------------------------------------
-    const finalFiles = files.map((file) => ({
-      ...file,
-      actions: grouped[file.id] ?? [],
-    }));
+    const finalFiles = files.map((file) => {
+      let action = 'VIEW';
+
+      if (file.status === DocumentStatus.DELETED) {
+        action = canFreeze ? 'UNFREEZE' : 'VIEW';
+      } 
+      else if (file.status === DocumentStatus.APPROVED) {
+        action = canFreeze ? 'FREEZE' : 'VIEW';
+      }
+      else if (ownerFolder.status !== OwnerFolderStatus.APPROVED) {
+        if (
+          ownerFolder.status === OwnerFolderStatus.CREATED &&
+          ownerFolder.createdById === userId &&
+          file.status === DocumentStatus.CREATED
+        ) {
+          action = 'ENCODE';
+        } 
+        else if (
+          ownerFolder.status === OwnerFolderStatus.SUBMITTED &&
+          ownerFolder.subcityAdminId === userId
+        ) {
+          action = 'VERIFY';
+        } 
+        else if (
+          ownerFolder.status === OwnerFolderStatus.VERIFIED &&
+          ownerFolder.centralAdminId === userId
+        ) {
+          action = 'APPROVE';
+        }
+      }
+      else if(currentChangeRequest)
+      {
+        if (
+          currentChangeRequest.status === RequestStatus.CREATED &&
+          currentChangeRequest.requestedById === userId &&
+          file.status === DocumentStatus.CREATED
+        ) {
+          action = 'ENCODE';
+        } 
+        else if (
+          currentChangeRequest.status === RequestStatus.SUBMITTED &&
+          currentChangeRequest.subcityAdminId === userId
+        ) {
+          action = 'VERIFY';
+        } 
+        else if (
+          currentChangeRequest.status === RequestStatus.APPROVED_SUBCITY &&
+          currentChangeRequest.centralAdminId === userId
+        ) {
+          action = 'APPROVE';
+        }
+      }
+
+      return {
+        ...file,
+        actions: [...(grouped[file.id] ?? []), action],
+      };
+    });
+
+    const _folders = folders.map((folder) => {
+      let canUpdate = false;
+      let canDelete = false;
+
+      
+      if (ownerFolder.status === OwnerFolderStatus.CREATED && ownerFolder.createdById === userId) {
+        if(folder.status === DocumentStatus.CREATED)
+        {
+           canUpdate = true;
+           if(folder.children.length==0 && folder.documents.length==0)
+           {
+             canDelete = true;
+           }
+        }
+      }
+      else if(currentChangeRequest && currentChangeRequest.assignedToId === userId)
+      {
+        if(folder.status === DocumentStatus.CREATED)
+        {
+           canUpdate = true;
+           if(folder.children.length==0 && folder.documents.length==0)
+           {
+             canDelete = true;
+           }
+        }
+      }
+
+
+      return {
+        ...folder,
+        canUpdate,
+        canDelete
+      };
+
+    });
 
     return {
-      folders,
+      _folders,
       files: finalFiles,
     };
   }
 
 
-  async getFolderFoldersAndDocuments(folderId: string) {
-    // ----------------------------------------------------------
-    // Fetch subfolders + documents
-    // ----------------------------------------------------------
-    const folders = await this.prisma.folder.findMany({
+
+  async getFolderFoldersAndDocuments(params: {
+    folderId: string;
+    permissions: string[]
+  },userId:string) {
+
+    const { folderId } = params;
+    const { permissions } = params;
+
+
+    const folder = await this.prisma.folder.findFirst({
       where: {
         parentId: folderId,
       },
@@ -1870,14 +2332,71 @@ export class OwnerFolderService {
       },
     });
 
-    const files = await this.prisma.document.findMany({
-      where: {
-        folderId,
-      },
+    if(!folder)
+    {
+      return new BadRequestException("Invalid folder ID!");
+    }
+
+
+    const ownerFolder=await this.prisma.ownerFolder.findFirst({
+      where:{
+        id:folder.id
+      }
     });
 
+    if(!ownerFolder)
+    {
+      return new BadRequestException("Invalid owner folder ID!");
+    }
+
+    const folders = await this.prisma.folder.findMany({
+      where: {
+        parentId: folderId,
+      },
+      include: {
+        children: true,
+        documents:true
+      }
+    });
+
+    const canFreeze = permissions?.includes('freeze-owner-folder') || false;
+
+
+    let canViewAll = true;
+    
+    const currentChangeRequest=await this.prisma.changeRequest.findFirst({
+      where:{
+        ownerFolderId:ownerFolder.id,
+        NOT:{
+          status:RequestStatus.APPROVED_CENTRAL
+        }
+      }
+    });
+
+    if (currentChangeRequest) {
+      canViewAll =
+          currentChangeRequest.requestedById === userId ||
+          currentChangeRequest.subcityAdminId === userId ||
+          currentChangeRequest.centralAdminId === userId;
+      
+    }
+
+    const where: any = {
+      folderId: folderId,
+    };
+
+    if ( canViewAll && !canFreeze) {
+      where.NOT = {
+        status: DocumentStatus.DELETED,
+      };
+    } else if(!canViewAll) {
+      where.status = DocumentStatus.APPROVED;
+    }
+
+    const files = await this.prisma.document.findMany({ where });
+
     // ----------------------------------------------------------
-    // Fetch actions for these documents
+    // Fetch ACTIONS for these documents in ONE QUERY
     // ----------------------------------------------------------
     const docIds = files.map((f) => f.id);
 
@@ -1892,7 +2411,7 @@ export class OwnerFolderService {
     });
 
     // ----------------------------------------------------------
-    // Group actions by rowId (documentId)
+    // Group actions by documentId
     // ----------------------------------------------------------
     const grouped = docIds.reduce((acc, id) => {
       acc[id] = [];
@@ -1906,13 +2425,105 @@ export class OwnerFolderService {
     // ----------------------------------------------------------
     // Attach actions to files
     // ----------------------------------------------------------
-    const finalFiles = files.map((file) => ({
-      ...file,
-      actions: grouped[file.id] ?? [],
-    }));
+    const finalFiles = files.map((file) => {
+      let action = 'VIEW';
+
+      if (file.status === DocumentStatus.DELETED) {
+        action = canFreeze ? 'UNFREEZE' : 'VIEW';
+      } 
+      else if (file.status === DocumentStatus.APPROVED) {
+        action = canFreeze ? 'FREEZE' : 'VIEW';
+      }
+      else if (ownerFolder.status !== OwnerFolderStatus.APPROVED) {
+        if (
+          ownerFolder.status === OwnerFolderStatus.CREATED &&
+          ownerFolder.createdById === userId &&
+          file.status === DocumentStatus.CREATED
+        ) {
+          action = 'ENCODE';
+        } 
+        else if (
+          ownerFolder.status === OwnerFolderStatus.SUBMITTED &&
+          ownerFolder.subcityAdminId === userId
+        ) {
+          action = 'VERIFY';
+        } 
+        else if (
+          ownerFolder.status === OwnerFolderStatus.VERIFIED &&
+          ownerFolder.centralAdminId === userId
+        ) {
+          action = 'APPROVE';
+        }
+      }
+      else if(currentChangeRequest)
+      {
+        if (
+          currentChangeRequest.status === RequestStatus.CREATED &&
+          currentChangeRequest.requestedById === userId &&
+          file.status === DocumentStatus.CREATED
+        ) {
+          action = 'ENCODE';
+        } 
+        else if (
+          currentChangeRequest.status === RequestStatus.SUBMITTED &&
+          currentChangeRequest.subcityAdminId === userId
+        ) {
+          action = 'VERIFY';
+        } 
+        else if (
+          currentChangeRequest.status === RequestStatus.APPROVED_SUBCITY &&
+          currentChangeRequest.centralAdminId === userId
+        ) {
+          action = 'APPROVE';
+        }
+      }
+
+      return {
+        ...file,
+        actions: [...(grouped[file.id] ?? []), action],
+      };
+    });
+
+
+    const _folders = folders.map((folder) => {
+      let canUpdate = false;
+      let canDelete = false;
+
+      
+      if (ownerFolder.status === OwnerFolderStatus.CREATED && ownerFolder.createdById === userId) {
+        if(folder.status === DocumentStatus.CREATED)
+        {
+           canUpdate = true;
+           if(folder.children.length==0 && folder.documents.length==0)
+           {
+             canDelete = true;
+           }
+        }
+      }
+      else if(currentChangeRequest && currentChangeRequest.assignedToId === userId)
+      {
+        if(folder.status === DocumentStatus.CREATED)
+        {
+           canUpdate = true;
+           if(folder.children.length==0 && folder.documents.length==0)
+           {
+             canDelete = true;
+           }
+        }
+      }
+
+
+      return {
+        ...folder,
+        canUpdate,
+        canDelete
+      };
+
+    });
+
 
     return {
-      folders,
+      _folders,
       files: finalFiles,
     };
   }

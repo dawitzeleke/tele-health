@@ -6,6 +6,7 @@ import { ObsService } from 'src/obs/obs.service';
 import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
 import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
+import { RejectDto } from 'src/owner-folder/dto/reject.dto';
 
 @Injectable()
 export class TransferService {
@@ -342,7 +343,7 @@ export class TransferService {
 
   async rejectBySubcity(requestId: string,dto: RejectRequestDto, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }});
-    if (!request) throw new NotFoundException('Change request not found');
+    if (!request) throw new NotFoundException('Transfer request not found');
     if (request.status !== RequestStatus.SUBMITTED) throw new BadRequestException('Request is not in verification state!');
     if (request.subcityAdminId !== userId) throw new ForbiddenException('You are not assigned to this task!');
 
@@ -360,7 +361,7 @@ export class TransferService {
 
       return await tx.transferRequest.update({
         where: { id: request.id },
-        data: { status: 'CREATED' },
+        data: { status: 'CREATED',reviewComment:dto.comment },
       });
 
     });
@@ -405,7 +406,7 @@ export class TransferService {
 
       await tx.ownerFolder.update({
         where: { id: request.ownerFolderId },
-        data: { status: OwnerFolderStatus.DISABLED },
+        data: { status: OwnerFolderStatus.DISABLED,serialNum:oldOwnerFolder.serialNum+" Transferred AT "+Date.now() },
       });
 
       await tx.transferRequest.update({
@@ -446,7 +447,7 @@ export class TransferService {
 
    async rejectBycentral(requestId: string,dto: RejectRequestDto, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }});
-    if (!request) throw new NotFoundException('Change request not found');
+    if (!request) throw new NotFoundException('Transfer request not found');
     if (request.status !== RequestStatus.APPROVED_SUBCITY) throw new BadRequestException('Request is not in approval state!');
     if (request.centralAdminId !== userId) throw new ForbiddenException('You are not assigned to this task!');
 
@@ -464,7 +465,8 @@ export class TransferService {
 
       return await tx.transferRequest.update({
         where: { id: request.id },
-        data: { status: 'SUBMITTED' },
+        data: { status: 'SUBMITTED',approveComment:dto.comment },
+
       });
 
     });

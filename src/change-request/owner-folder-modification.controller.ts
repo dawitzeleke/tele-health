@@ -15,20 +15,18 @@ import {
 } from '@nestjs/common';
 import { OwnerFolderModificationService } from './owner-folder-modification.service';
 import { CreateChangeRequestDto } from './dto/create-change-request.dto';
-import { CreateRequestDetailDto } from './dto/create-request-detail.dto';
-import { VerifyRequestDto } from './dto/verify-request.dto';
 import {
   ApiTags,
   ApiBearerAuth,
   ApiOperation,
   ApiConsumes,
   ApiBody,
-  ApiQuery,
+  ApiParam,
 } from '@nestjs/swagger';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ChangingOwnerFolderType } from '@prisma/client';
 import { AuthGuard } from '@nestjs/passport';
+import { RejectRequestDto } from './dto/reject-request.dto';
 
 @ApiTags('OwnerFolderModification')
 @ApiBearerAuth()
@@ -100,26 +98,7 @@ export class OwnerFolderModificationController {
     return this.service.deleteChangeRequest(id, user.id);
   }
 
-  @Post(':requestId/details')
-  @Permissions('add_request_detail')
-  @ApiOperation({ summary: 'Add request detail (documents to add/update/delete)' })
-  @UseInterceptors(FileInterceptor('file'))
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['requestType', 'ownerFolderId'],
-      properties: {
-        requestType: { type: 'string', enum: Object.values(ChangingOwnerFolderType) },
-        ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        file: { type: 'string', format: 'binary', nullable: true },
-      },
-    },
-  })
-  addDetail(@Param('requestId') requestId: string, @Body() dto: CreateRequestDetailDto, @Req() req: any, @UploadedFile() file?: Express.Multer.File) {
-    const user = this.getUserOrThrow(req);
-    return this.service.addRequestDetail(requestId, dto, user.id, file);
-  }
+  
 
   @Post(':requestId/submit')
   @Permissions('submit_change_request')
@@ -132,18 +111,49 @@ export class OwnerFolderModificationController {
   @Post(':requestId/verify-subcity')
   @Permissions('verify_change_request_subcity')
   @ApiOperation({ summary: 'Verify request by subcity admin' })
-  verifySubcity(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
+  verifySubcity(@Param('requestId') requestId: string, @Req() req: any) {
     const user = this.getUserOrThrow(req);
-    return this.service.verifyBySubcity(requestId, dto, user.id);
+    return this.service.verifyBySubcity(requestId, user.id);
   }
 
   @Post(':requestId/approve-central')
   @Permissions('approve_change_request_central')
   @ApiOperation({ summary: 'Approve request by central admin' })
-  approveCentral(@Param('requestId') requestId: string, @Body() dto: VerifyRequestDto, @Req() req: any) {
+  approveCentral(@Param('requestId') requestId: string, @Req() req: any) {
     const user = this.getUserOrThrow(req);
-    return this.service.approveByCentral(requestId, dto, user.id);
+    return this.service.approveByCentral(requestId, user.id);
   }
+
+  
+    @Post(':id/reject-subcity')
+    @Permissions('verify-change-request')
+    @ApiOperation({ summary: 'Subcity admin reject transfer request!' })
+    @ApiParam({ name: 'id', description: 'Transfer request ID', type: 'string' })
+    @ApiBody({ type: RejectRequestDto })
+    rejectOwnerShipBySubcity(
+      @Param('id') id: string,
+      @Body() dto: RejectRequestDto,
+      @Req() req: any,
+    )
+    {
+      return this.service.rejectBySubcity(id, dto, req.user.id);
+    }
+  
+  
+  
+    @Post(':id/reject-central')
+    @Permissions('approve-change-request')
+    @ApiOperation({ summary: 'Subcity admin reject change request!' })
+    @ApiParam({ name: 'id', description: 'Change request ID', type: 'string' })
+    @ApiBody({ type: RejectRequestDto })
+    rejectOwnerShipByCentral(
+      @Param('id') id: string,
+      @Body() dto: RejectRequestDto,
+      @Req() req: any,
+    ) {
+      return this.service.rejectBycentral(id, dto, req.user.id);
+    }
+  
 
 
 }

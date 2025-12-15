@@ -365,19 +365,35 @@ async getNestedByRefNo(refNo: string) {
 
   async raiseIssue(dto: RaiseIssueDto)
   {
+
+      
+      let issueRefNo: string;
+
+      while (true) {
+        issueRefNo = `Issue-${Math.floor(100000000 + Math.random() * 900000000)}`;
+
+        const exists = await this.prisma.raisedIssue.findFirst({
+          where: { issueRefNo },
+        });
+
+        if (!exists) break;
+      }
+
       await this.prisma.raisedIssue.create({
-        data:{
-          issueRaisedBy:dto.issueRaisedBy,
-          customerName:dto.customerName,
-          subcityName:dto.subcityName,
-          woredaName:dto.woredaName,
-          titleDeedNum:dto.titleDeedNum,
-          issueDetail:dto.issueDetail,
-          refNo:dto.refNo
-        }
+        data: {
+          issueRaisedBy: dto.issueRaisedBy,
+          customerName: dto.customerName,
+          subcityName: dto.subcityName,
+          woredaName: dto.woredaName,
+          titleDeedNum: dto.titleDeedNum,
+          issueDetail: dto.issueDetail,
+          refNo: dto.refNo,
+          issueRefNo,
+        },
       });
 
-      return { message:"Submitted successfully!" }
+      return { message: 'Submitted successfully!' };
+
   }
 
   async transferNotification(
