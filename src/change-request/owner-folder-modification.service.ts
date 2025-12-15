@@ -558,20 +558,28 @@ export class OwnerFolderModificationService {
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
-          ownerFolder: { include: { woreda: { include: { subcity: true } }, owner: true } },
+          ownerFolder: { include: { woreda: { include: { subcity: true } },documentCategory:true, owner: true } },
+          assignedTo:true,
+          requestedBy:true
         },
       }),
-      this.prisma.transferRequest.count({ where }),
+      this.prisma.changeRequest.count({ where }),
     ]);
 
     const flatItems = items.map((item) => ({
-      transferRequestId: item.id,
+      changeRequestId: item.id,
       ownerFolderId: item.ownerFolderId,
       ownerName: item.ownerFolder.owner?.name ?? null,
       titleDeedNum: item.ownerFolder.titleDeedNum,
-      transferTo: item.assignedToId,
+      serialNum: item.ownerFolder.serialNum,
+      name: item.ownerFolder.name,
+
+      assignedTo: item.assignedToId,
+
+      assignedToName:item.assignedTo.name,
       attachmentUrl: item.attachmentUrl,
       requestedById:item.requestedById,
+      requestedByName:item.requestedBy.name,
       
       status: item.status,
       subcityAdminId: item.subcityAdminId,
@@ -580,6 +588,9 @@ export class OwnerFolderModificationService {
       subcityName: item.ownerFolder.woreda.subcity?.name ?? null,
       woredaId: item.ownerFolder.woredaId,
       woredaName: item.ownerFolder.woreda?.name ?? null,
+      categoryId: item.ownerFolder.documentCategoryId,
+      categoryName: item.ownerFolder.documentCategory.name,
+      ownerId: item.ownerFolder.ownerId,
       reviewComment: item.reviewComment,
       approveComment: item.approveComment,
       createdAt: item.createdAt,
