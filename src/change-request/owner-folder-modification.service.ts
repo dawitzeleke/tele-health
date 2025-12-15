@@ -557,14 +557,13 @@ export class OwnerFolderModificationService {
     page: number,
   ) {
     const [items, total] = await Promise.all([
-      this.prisma.transferRequest.findMany({
+      this.prisma.changeRequest.findMany({
         where,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
           ownerFolder: { include: { woreda: { include: { subcity: true } }, owner: true } },
-          document: true,
         },
       }),
       this.prisma.transferRequest.count({ where }),
@@ -575,10 +574,10 @@ export class OwnerFolderModificationService {
       ownerFolderId: item.ownerFolderId,
       ownerName: item.ownerFolder.owner?.name ?? null,
       titleDeedNum: item.ownerFolder.titleDeedNum,
-      transferTo: item.transferTo,
-      transferType: item.transferType,
-      newTitleDeedNum: item.newTitleDeedNum,
+      transferTo: item.assignedToId,
       attachmentUrl: item.attachmentUrl,
+      requestedById:item.requestedById,
+      
       status: item.status,
       subcityAdminId: item.subcityAdminId,
       centralAdminId: item.centralAdminId,
@@ -586,8 +585,6 @@ export class OwnerFolderModificationService {
       subcityName: item.ownerFolder.woreda.subcity?.name ?? null,
       woredaId: item.ownerFolder.woredaId,
       woredaName: item.ownerFolder.woreda?.name ?? null,
-      documentId: item.documentId,
-      documentName: item.document?.name ?? null,
       reviewComment: item.reviewComment,
       approveComment: item.approveComment,
       createdAt: item.createdAt,
