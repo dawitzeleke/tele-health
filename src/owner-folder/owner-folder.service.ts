@@ -1400,6 +1400,7 @@ export class OwnerFolderService {
       ownerFolderId: item.id,
       serialNum: item.serialNum,
       titleDeedNum: item.titleDeedNum,
+      name:item.name,
       refrenceNum: item.refNo,
       ownerId: item.ownerId,
       ownerName: item.owner?.name ?? null,
@@ -2965,6 +2966,7 @@ export class OwnerFolderService {
     const result = ownerFolders.map((updated) => ({
       ownerFolderId: updated.id,
       serialNum: updated.serialNum,
+      name:updated.name,
       titleDeedNum: updated.titleDeedNum,
       ownerId: updated.ownerId,
       ownerName: updated.owner?.name ?? null,
