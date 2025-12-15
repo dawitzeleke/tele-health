@@ -533,8 +533,8 @@ getOne(@Param('id') id: string, @Req() req: any) {
 
 
   @Post(':id/freeze-document')
-  @Permissions('approve-owner-folder')
-  @ApiOperation({ summary: 'Central admin freeze unfreeze document!' })
+  @Permissions('freeze-owner-folder')
+  @ApiOperation({ summary: 'Central admin freeze and unfreeze document!' })
   @ApiParam({ name: 'id', description: 'Document ID', type: 'string' })
   FreezeDocument(
     @Param('id') id,

@@ -3127,9 +3127,10 @@ export class OwnerFolderService {
       throw new NotFoundException('Only a owner folder with APPROVED status can be freezed and Unfreezed!');
     }
 
+
      await this.prisma.actions.create({
         data: { 
-          action: 'FREEZED BY CENTRAL',
+          action: ownerFolder.isFreezed?'UNFREEZED BY CENTRAL':'FREEZED BY CENTRAL',
           modelName:'OwnerFolder',
           rowId:ownerFolderId,
           createdById:userId
@@ -3147,39 +3148,47 @@ export class OwnerFolderService {
   }
 
 
-  async freezeUnfreezeDocument(ownerFolderId:string,userId:string)
+  async freezeUnfreezeDocument(docId:string,userId:string)
   {
-    const ownerFolder=await this.prisma.ownerFolder.findFirst({
+    const document=await this.prisma.document.findFirst({
       where:{
-        id:ownerFolderId
+        id:docId
+      },
+      include:{
+        ownerFolder:true
       }
     });
 
-    if(!ownerFolder)
+    if(!document)
     {
-      throw new NotFoundException('Invalid owner folder!');
+      throw new NotFoundException('Invalid document!');
     }
 
-    if(ownerFolder.status != OwnerFolderStatus.APPROVED)
+    if(document.status != DocumentStatus.APPROVED && document.status != DocumentStatus.DELETED)
     {
-      throw new NotFoundException('Only a owner folder with APPROVED status can be freezed and Unfreezed!');
+      throw new NotFoundException('You can not freeze and unfreeze this document!');
+    }
+
+    if(document.ownerFolder.status != OwnerFolderStatus.APPROVED)
+    {
+      throw new NotFoundException('You can not freeze and unfreeze document IN THIS ownerfolder!');
     }
 
      await this.prisma.actions.create({
         data: { 
-          action: 'FREEZED BY CENTRAL',
+          action: document.status == DocumentStatus.DELETED?'UNFREEZED BY CENTRAL':'FREEZED BY CENTRAL',
           modelName:'OwnerFolder',
-          rowId:ownerFolderId,
+          rowId:docId,
           createdById:userId
         }
       });
 
-    return await this.prisma.ownerFolder.update({
+    return await this.prisma.document.update({
       where:{
-        id:ownerFolderId
+        id:docId
       },
       data:{
-        isFreezed:!ownerFolder.isFreezed
+        status:document.status == DocumentStatus.DELETED?DocumentStatus.APPROVED:DocumentStatus.DELETED
       }
     });
   }
