@@ -18,7 +18,7 @@ export class tranferController {
 
   @Get('transfer-request/task')
   @ApiBearerAuth('JWT')
-  @Permissions('view-owner-folder')
+  @Permissions('view-transfer-request')
   @ApiOperation({ summary: 'Get next transfer request task (verify/approve)' })
   getTransferringRequestTask(@Req() req: any) {
     return this.service.getNextTransferVerificationApprovalTask(req.user.id);
@@ -26,7 +26,7 @@ export class tranferController {
 
   @Get('transfer-request/task-count')
   @ApiBearerAuth('JWT')
-  @Permissions('view-owner-folder')
+  @Permissions('view-transfer-request')
   @ApiOperation({ summary: 'Get count of pending transferring request tasks' })
   getTransferringRequestTaskCount(@Req() req: any) {
     return this.service.getNextTransferVerificationApprovalTaskCount(req.user.id);
@@ -34,7 +34,7 @@ export class tranferController {
 
   @Get('transfer-request/getAllUncompletedTasksCount')
   @ApiBearerAuth('JWT')
-  @Permissions('view-owner-folder')
+  @Permissions('view-transfer-request')
   @ApiOperation({
     summary:
       'Get all count of uncompleted tasks of transferring request verification and approval',
@@ -45,7 +45,7 @@ export class tranferController {
 
   @Get('transfer-request/getAllUncompletedTasks')
   @ApiBearerAuth('JWT')
-  @Permissions('view-owner-folder')
+  @Permissions('view-transfer-request')
   @ApiOperation({
     summary:
       'Get all uncompleted tasks of transferring request verification and approval',
@@ -199,10 +199,7 @@ export class tranferController {
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '20',
   ) {
-    // DEBUG: log user info to ensure JWT and permissions are working
-    console.log('Authenticated User:', req.user);
-
-    // Ensure req.user exists
+   
     if (!req.user) {
       throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
     }

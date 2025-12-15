@@ -12,6 +12,7 @@ import {
   Delete,
   HttpException,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import { OwnerFolderModificationService } from './owner-folder-modification.service';
 import { CreateChangeRequestDto } from './dto/create-change-request.dto';
@@ -22,6 +23,7 @@ import {
   ApiConsumes,
   ApiBody,
   ApiParam,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { Permissions } from '../auth/permissions.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -42,6 +44,85 @@ export class OwnerFolderModificationController {
     }
     return req.user;
   }
+
+
+
+
+  @Get('change-request/task')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-change-request')
+  @ApiOperation({ summary: 'Get next change request task (verify/approve)' })
+  getTransferringRequestTask(@Req() req: any) {
+    return this.service.getNextChangeVerificationApprovalTask(req.user.id);
+  }
+
+  @Get('change-request/task-count')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-change-request')
+  @ApiOperation({ summary: 'Get count of pending change request tasks' })
+  getTransferringRequestTaskCount(@Req() req: any) {
+    return this.service.getNextChangeVerificationApprovalTaskCount(req.user.id);
+  }
+
+  @Get('change-request/getAllUncompletedTasksCount')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-change-request')
+  @ApiOperation({
+    summary:
+      'Get all count of uncompleted tasks of change request verification and approval',
+  })
+  getAllUncompletedChangeRequestsCount(@Req() req: any) {
+    return this.service.getAllUncompletedChangeRequestsCount(req.user.id);
+  }
+
+  @Get('change-request/getAllUncompletedTasks')
+  @ApiBearerAuth('JWT')
+  @Permissions('view-change-request')
+  @ApiOperation({
+    summary:
+      'Get all uncompleted tasks of change request verification and approval',
+  })
+  getAllUncompletedTasks(@Req() req: any) {
+    return this.service.getAllUncompletedChangeRequests(req.user.id);
+  }
+
+
+   @Get()
+    @ApiBearerAuth('JWT') // <-- method-level for Swagger
+    @Permissions('view-change-request')
+    @ApiOperation({ summary: 'List visible change requests ( pagination via query )' })
+    @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+    async listChangeRequests(
+      @Req() req: any,
+      @Query('page') page: string = '1',
+      @Query('limit') limit: string = '20',
+    ) {
+ 
+      if (!req.user) {
+        throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      }
+  
+      // Parse pagination params
+      const pageNumber = Number(page) || 1;
+      const limitNumber = Number(limit) || 20;
+  
+      // Build query object
+      const query = { page: pageNumber, limit: limitNumber };
+  
+      // Call service
+      return this.service.findVisible(
+        {
+          id: req.user.id,
+          permissions: req.user.permissions,
+          subcity_id: req.user.subcity_id,
+        },
+        query,
+      );
+    }
+  
+    
+
 
   @Post()
   @Permissions('create-change-request')

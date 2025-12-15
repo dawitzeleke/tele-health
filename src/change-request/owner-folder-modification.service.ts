@@ -442,7 +442,7 @@ export class OwnerFolderModificationService {
     });
 
     if (!currentUser?.subcityId) {
-      return [];
+      return [userId];
     }
 
     return this.prisma.user.findMany({
@@ -469,12 +469,8 @@ export class OwnerFolderModificationService {
       select: {
         id: true,
         name: true,
-        phone: true,
-        role: {
-          select: {
-            name: true,
-          },
-        },
+        phone: true
+      
       },
     });
   }
