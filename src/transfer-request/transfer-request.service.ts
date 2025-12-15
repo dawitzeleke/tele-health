@@ -527,6 +527,8 @@ export class TransferService {
       documentName: item.document?.name ?? null,
       reviewComment: item.reviewComment,
       approveComment: item.approveComment,
+      description:item.description,
+      titleDeedPurposeId:item.purposeId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
       actions
