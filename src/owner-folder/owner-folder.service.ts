@@ -2305,7 +2305,7 @@ export class OwnerFolderService {
     });
 
     return {
-      _folders,
+      folders:_folders,
       files: finalFiles,
     };
   }
@@ -2521,7 +2521,7 @@ export class OwnerFolderService {
 
 
     return {
-      _folders,
+      folders:_folders,
       files: finalFiles,
     };
   }
