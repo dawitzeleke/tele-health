@@ -494,7 +494,6 @@ export class OwnerFolderModificationService {
     const limit = query?.limit ?? 20;
     const skip = (page - 1) * limit;
 
-    const canViewAll = false; // adjust if you have view-all permission
     const canVerify = user.permissions?.includes('verify-transfer-request') || false;
     const canApprove = user.permissions?.includes('approve-transfer-request') || false;
 

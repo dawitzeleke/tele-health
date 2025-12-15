@@ -2159,6 +2159,7 @@ export class OwnerFolderService {
     if (currentChangeRequest) {
       canViewAll =
           currentChangeRequest.requestedById === userId ||
+          currentChangeRequest.assignedToId === userId ||
           currentChangeRequest.subcityAdminId === userId ||
           currentChangeRequest.centralAdminId === userId;
       
@@ -2173,7 +2174,8 @@ export class OwnerFolderService {
       where.NOT = {
         status: DocumentStatus.DELETED,
       };
-    } else if(!canViewAll) {
+    } 
+    else if(!canViewAll) {
       where.status = DocumentStatus.APPROVED;
     }
 
@@ -2371,6 +2373,7 @@ export class OwnerFolderService {
     if (currentChangeRequest) {
       canViewAll =
           currentChangeRequest.requestedById === userId ||
+          currentChangeRequest.assignedToId === userId ||
           currentChangeRequest.subcityAdminId === userId ||
           currentChangeRequest.centralAdminId === userId;
     }
