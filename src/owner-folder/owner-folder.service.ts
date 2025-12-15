@@ -427,9 +427,8 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:ownerFolderId,
-          NOT:{
-            status:RequestStatus.CREATED
-          }
+          status:RequestStatus.CREATED
+          
         }
        });
        if(!currentChangeRequest)
@@ -546,9 +545,8 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:folder.ownerFolderId,
-          NOT:{
-            status:RequestStatus.CREATED
-          }
+          status:RequestStatus.CREATED
+          
         }
        });
        if(!currentChangeRequest)
@@ -638,9 +636,8 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:folder.ownerFolderId,
-          NOT:{
-            status:RequestStatus.CREATED
-          }
+          status:RequestStatus.CREATED
+          
         }
        });
        if(!currentChangeRequest)
@@ -1546,9 +1543,8 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:dto.ownerFolderId,
-          NOT:{
-            status:RequestStatus.CREATED
-          }
+          status:RequestStatus.CREATED
+          
         }
        });
        if(!currentChangeRequest)
@@ -1646,9 +1642,8 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:document.ownerFolderId,
-          NOT:{
-            status:RequestStatus.CREATED
-          }
+          status:RequestStatus.CREATED
+          
         }
        });
        if(!currentChangeRequest)
@@ -1760,9 +1755,8 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:doc.ownerFolderId,
-          NOT:{
-            status:RequestStatus.CREATED
-          }
+          status:RequestStatus.CREATED
+          
         }
        });
        if(!currentChangeRequest)
