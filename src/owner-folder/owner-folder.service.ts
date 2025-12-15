@@ -875,17 +875,48 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document to verify!');
     }
 
-    if (verifyingDoc.ownerFolder.subcityAdminId != userId) {
-      throw new NotFoundException(
-        'You are not assigned to the verification of this owner folder!',
-      );
-    }
 
-    if (verifyingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED) {
-      throw new NotFoundException(
-        'Status of this owner folder is not under review!',
-      );
+
+
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(verifyingDoc.ownerFolder.status !== 'APPROVED')
+    {
+      if (verifyingDoc.ownerFolder.subcityAdminId != userId) {
+        throw new NotFoundException(
+          'You are not assigned to the verification of this owner folder!',
+        );
+      }
+
+      if (verifyingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED) {
+        throw new NotFoundException(
+          'Status of this owner folder is not under review!',
+        );
+      }
     }
+    else
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+          where:{
+            ownerFolderId:verifyingDoc.ownerFolderId,
+            status:RequestStatus.SUBMITTED
+            
+          }
+        });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not verify document for this ownerfolder!');
+       }
+       if(currentChangeRequest.subcityAdminId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to verify document for this change request!');
+       }
+
+    
+    }
+    
+    
 
 
     await this.prisma.actions.create({
