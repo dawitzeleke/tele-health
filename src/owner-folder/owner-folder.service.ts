@@ -1163,23 +1163,20 @@ export class OwnerFolderService {
     if (of.centralAdminId !== userId)
       throw new ForbiddenException('Not assigned central admin');
 
-    const unApprovedDocument = await this.prisma.document.findFirst({
-      where: {
-        status: DocumentStatus.VERIFIED,
-        ownerFolderId: ownerFolderId,
-      },
-    });
-
-    if (unApprovedDocument) {
-      throw new NotFoundException(
-        'There is some documnet which is not approved yet!',
-      );
-    }
-
     
 
     
     return this.prisma.$transaction(async (tx) => {
+
+      await tx.document.updateMany({
+        where: {
+          NOT:{status: DocumentStatus.VERIFIED},
+          ownerFolderId: ownerFolderId,
+        },
+        data:{
+          status: DocumentStatus.APPROVED
+        }
+      });
 
       await tx.actions.create({
         data: { 
@@ -2100,7 +2097,7 @@ export class OwnerFolderService {
 
 
 
-  async  getOwnerFolderMyStatus(id: string)
+  async getOwnerFolderMyStatus(id: string)
   {
 
     const myFolder=await this.prisma.ownerFolder.findFirst({

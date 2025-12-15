@@ -887,7 +887,7 @@ export class TransferService {
       categoryId: updated.ownerFolder.documentCategoryId,
       documentCategoryName: updated.ownerFolder.documentCategory?.name ?? null,
       documentCategoryType: updated.ownerFolder.documentCategory?.categoryType ?? null,
-
+      newTitleDeed:updated.newTitleDeedNum,
       status: updated.status,
       subcityAdminId: updated.subcityAdminId,
       centralAdminId: updated.centralAdminId,
