@@ -1489,7 +1489,7 @@ export class OwnerFolderService {
         changeRequestId = currentChangeRequest.id;
       }
     } 
-    else if (user.permissions.includes('create-change-request')) {
+    else if (user.permissions.includes('create-change-request') && of.status==OwnerFolderStatus.APPROVED) {
       action = 'CREATE';
     }
 
