@@ -507,18 +507,14 @@ export class OwnerFolderModificationService {
       where.ownerFolder = { woreda: { subcityId: thisUser.subcityId } };
     }
 
-    // --------------------------------------
-    // RULE: If user can view all → return all (inside subcity if any)
-    // --------------------------------------
-    if (canViewAll) {
-      return this.fetchResult(where, skip, limit, page);
-    }
+    
 
     // --------------------------------------
     // DEFAULT visibility
     // --------------------------------------
     where.OR = [
       { requestedById: user.id },
+      { assignedToId: user.id },
       { subcityAdminId: user.id },
       { centralAdminId: user.id },
     ];
