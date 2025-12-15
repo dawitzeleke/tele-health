@@ -2158,7 +2158,7 @@ export class OwnerFolderService {
 
     if (currentChangeRequest) {
       canViewAll =
-          currentChangeRequest.requestedById === userId ||
+          (currentChangeRequest.requestedById === userId && currentChangeRequest.status!=RequestStatus.CREATED) ||
           currentChangeRequest.assignedToId === userId ||
           currentChangeRequest.subcityAdminId === userId ||
           currentChangeRequest.centralAdminId === userId;
@@ -2372,7 +2372,7 @@ export class OwnerFolderService {
 
     if (currentChangeRequest) {
       canViewAll =
-          currentChangeRequest.requestedById === userId ||
+          (currentChangeRequest.requestedById === userId && currentChangeRequest.status!=RequestStatus.CREATED) ||
           currentChangeRequest.assignedToId === userId ||
           currentChangeRequest.subcityAdminId === userId ||
           currentChangeRequest.centralAdminId === userId;
