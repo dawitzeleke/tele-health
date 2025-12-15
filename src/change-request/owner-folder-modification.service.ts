@@ -608,11 +608,12 @@ export class OwnerFolderModificationService {
 
   
   async getAllUncompletedChangeRequests(userId: string) {
-    const requests = await this.prisma.transferRequest.findMany({
+    const requests = await this.prisma.changeRequest.findMany({
       where: {
         OR: [
           { subcityAdminId: userId, status: 'SUBMITTED' },
           { centralAdminId: userId, status: 'APPROVED_SUBCITY' },
+          { assignedToId: userId, status: 'CREATED' },
         ],
       },
       include: {
@@ -622,9 +623,7 @@ export class OwnerFolderModificationService {
             woreda: { include: { subcity: true } },
             documentCategory: true,
           },
-        },
-        document: true,
-        transferToOwner:true
+        }
         
       },
     });
@@ -633,7 +632,6 @@ export class OwnerFolderModificationService {
       transferRequestId: r.id,
       ownerFolderId: r.ownerFolderId,
       serialNum: r.ownerFolder.serialNum,
-      titleDeedNum: r.newTitleDeedNum,
       ownerId: r.ownerFolder.ownerId,
       ownerName: r.ownerFolder.owner?.name ?? null,
 
@@ -641,8 +639,6 @@ export class OwnerFolderModificationService {
       subcityId: r.ownerFolder.woreda?.subcityId ?? null,
       woredaName: r.ownerFolder.woreda?.name ?? null,
       subcityName: r.ownerFolder.woreda?.subcity?.name ?? null,
-      newTitleDeedNum: r.newTitleDeedNum,
-      transferTo:r.transferTo,
 
       categoryId: r.ownerFolder.documentCategoryId,
       documentCategoryName: r.ownerFolder.documentCategory?.name ?? null,
@@ -653,16 +649,16 @@ export class OwnerFolderModificationService {
       centralAdminId: r.centralAdminId,
       description: r.description,
       attachmentUrl: r.attachmentUrl,
-      documentId: r.documentId,
     }));
   }
 
   async getAllUncompletedChangeRequestsCount(userId: string) {
-    const count = await this.prisma.transferRequest.count({
+    const count = await this.prisma.changeRequest.count({
       where: {
         OR: [
           { subcityAdminId: userId, status: 'SUBMITTED' },
           { centralAdminId: userId, status: 'APPROVED_SUBCITY' },
+          { assignedToId: userId, status: 'CREATED' },
         ],
       },
     });
@@ -686,16 +682,16 @@ export class OwnerFolderModificationService {
     // Check if user already has assigned task
     const assignedConditions: any[] = [];
 
-    if (permissionNames.includes('verify-transfer-request')) {
+    if (permissionNames.includes('verify-change-request')) {
       assignedConditions.push({ subcityAdminId: userId, status: 'SUBMITTED' });
     }
 
-    if (permissionNames.includes('approve-transfer-request')) {
+    if (permissionNames.includes('approve-change-request')) {
       assignedConditions.push({ centralAdminId: userId, status: 'APPROVED_SUBCITY' });
     }
 
     if (assignedConditions.length > 0) {
-      const existingAssigned = await this.prisma.transferRequest.findFirst({
+      const existingAssigned = await this.prisma.changeRequest.findFirst({
         where: { OR: assignedConditions },
       });
       if (existingAssigned) throw new BadRequestException('First complete your task');
@@ -722,7 +718,7 @@ export class OwnerFolderModificationService {
 
     if (conditions.length === 0) throw new BadRequestException("You don't have permission");
 
-    const task = await this.prisma.transferRequest.findFirst({
+    const task = await this.prisma.changeRequest.findFirst({
       where: { OR: conditions },
       orderBy: { createdAt: 'asc' },
       include: {
@@ -732,15 +728,14 @@ export class OwnerFolderModificationService {
             woreda: { include: { subcity: true } },
             documentCategory: true,
           },
-        },
-        document: true,
+        }
       },
     });
 
     if (!task) throw new BadRequestException('There is no new available task');
 
     // Assign the task to the user
-    const updated = await this.prisma.transferRequest.update({
+    const updated = await this.prisma.changeRequest.update({
       where: { id: task.id },
       data: task.status === 'SUBMITTED'
         ? { subcityAdminId: userId }
@@ -752,8 +747,7 @@ export class OwnerFolderModificationService {
             woreda: { include: { subcity: true } },
             documentCategory: true,
           },
-        },
-        document: true,
+        }
       },
     });
 
@@ -761,7 +755,7 @@ export class OwnerFolderModificationService {
       transferRequestId: updated.id,
       ownerFolderId: updated.ownerFolderId,
       serialNum: updated.ownerFolder.serialNum,
-      titleDeedNum: updated.newTitleDeedNum,
+      titleDeedNum: updated.ownerFolder.titleDeedNum,
       ownerId: updated.ownerFolder.ownerId,
       ownerName: updated.ownerFolder.owner?.name ?? null,
 
@@ -773,13 +767,11 @@ export class OwnerFolderModificationService {
       categoryId: updated.ownerFolder.documentCategoryId,
       documentCategoryName: updated.ownerFolder.documentCategory?.name ?? null,
       documentCategoryType: updated.ownerFolder.documentCategory?.categoryType ?? null,
-      newTitleDeed:updated.newTitleDeedNum,
       status: updated.status,
       subcityAdminId: updated.subcityAdminId,
       centralAdminId: updated.centralAdminId,
       description: updated.description,
       attachmentUrl: updated.attachmentUrl,
-      documentId: updated.documentId,
     };
   }
 
@@ -796,7 +788,7 @@ export class OwnerFolderModificationService {
     const permissionNames = user.role.permissions.map((p) => p.permission.name);
     const conditions: any[] = [];
 
-    if (permissionNames.includes('verify-transfer-request') && user.subcityId) {
+    if (permissionNames.includes('verify-change-request') && user.subcityId) {
       conditions.push({
         status: 'SUBMITTED',
         subcityAdminId: null,
@@ -804,7 +796,7 @@ export class OwnerFolderModificationService {
       });
     }
 
-    if (permissionNames.includes('approve-transfer-request')) {
+    if (permissionNames.includes('approve-change-request')) {
       conditions.push({
         status: 'APPROVED_SUBCITY',
         centralAdminId: null,
@@ -813,7 +805,7 @@ export class OwnerFolderModificationService {
 
     if (conditions.length === 0) return 0;
 
-    return {count:await this.prisma.transferRequest.count({ where: { OR: conditions } })};
+    return {count:await this.prisma.changeRequest.count({ where: { OR: conditions } })};
   }
 
 
