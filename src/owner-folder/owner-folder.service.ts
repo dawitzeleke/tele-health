@@ -2335,7 +2335,7 @@ export class OwnerFolderService {
 
     const ownerFolder=await this.prisma.ownerFolder.findFirst({
       where:{
-        id:folder.id
+        id:folder.ownerFolderId
       }
     });
 
