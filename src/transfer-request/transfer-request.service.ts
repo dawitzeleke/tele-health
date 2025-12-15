@@ -936,4 +936,44 @@ export class TransferService {
     return {count:await this.prisma.transferRequest.count({ where: { OR: conditions } })};
   }
 
+
+  
+  async findTransferNotification(
+      user: { id: string; permissions: string[]; subcity_id?: string },
+      query?: { page?: number; limit?: number },
+    ) {
+      const thisUser = await this.prisma.user.findUnique({
+        where: { id: user.id },
+      });
+
+      if (!thisUser) {
+        throw new BadRequestException('Invalid attempt!');
+      }
+
+      const page = query?.page ?? 1;
+      const limit = query?.limit ?? 20;
+      const skip = (page - 1) * limit;
+
+
+      const items= await this.prisma.transferNotification.findMany({
+          skip,
+          take: limit,
+          orderBy: { createdAt: 'desc' },
+          
+      });
+
+      const total = await this.prisma.transferNotification.count();
+
+      return {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        items,
+      };
+
+  }
+
+
+
 }

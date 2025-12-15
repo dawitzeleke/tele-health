@@ -248,4 +248,41 @@ export class OwnerFolderModificationController {
   
 
 
+
+    @Get("findRaisedIssue")
+    @ApiBearerAuth('JWT') // <-- method-level for Swagger
+    @Permissions('view-raised-issues')
+    @ApiOperation({ summary: 'List visible raised issue ( pagination via query )' })
+    @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+    @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+    async FindRaisedIssue(
+      @Req() req: any,
+      @Query('page') page: string = '1',
+      @Query('limit') limit: string = '20',
+    ) {
+ 
+      if (!req.user) {
+        throw new HttpException('Unauthorized', HttpStatus.UNAUTHORIZED);
+      }
+  
+      // Parse pagination params
+      const pageNumber = Number(page) || 1;
+      const limitNumber = Number(limit) || 20;
+  
+      // Build query object
+      const query = { page: pageNumber, limit: limitNumber };
+  
+      // Call service
+      return this.service.findRaisedIssue(
+        {
+          id: req.user.id,
+          permissions: req.user.permissions,
+          subcity_id: req.user.subcity_id,
+        },
+        query,
+      );
+    }
+  
+
+
 }

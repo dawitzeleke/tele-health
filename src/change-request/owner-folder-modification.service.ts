@@ -475,9 +475,6 @@ export class OwnerFolderModificationService {
     });
   }
 
-
-
-  
   async findVisible(
     user: { id: string; permissions: string[]; subcity_id?: string },
     query?: { page?: number; limit?: number },
@@ -590,6 +587,7 @@ export class OwnerFolderModificationService {
       woredaName: item.ownerFolder.woreda?.name ?? null,
       categoryId: item.ownerFolder.documentCategoryId,
       categoryName: item.ownerFolder.documentCategory.name,
+      categoryType: item.ownerFolder.documentCategory.categoryType,
       ownerId: item.ownerFolder.ownerId,
       reviewComment: item.reviewComment,
       approveComment: item.approveComment,
@@ -605,7 +603,6 @@ export class OwnerFolderModificationService {
       items: flatItems,
     };
   }
-
   
   async getAllUncompletedChangeRequests(userId: string) {
     const requests = await this.prisma.changeRequest.findMany({
@@ -807,6 +804,45 @@ export class OwnerFolderModificationService {
 
     return {count:await this.prisma.changeRequest.count({ where: { OR: conditions } })};
   }
+
+
+  async findRaisedIssue(
+    user: { id: string; permissions: string[]; subcity_id?: string },
+    query?: { page?: number; limit?: number },
+  ) {
+    const thisUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+    });
+
+    if (!thisUser) {
+      throw new BadRequestException('Invalid attempt!');
+    }
+
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+
+    const items= await this.prisma.raisedIssue.findMany({
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        
+    });
+
+    const total = await this.prisma.raisedIssue.count();
+
+    return {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+      items,
+    };
+
+  }
+
+
 
 
 
