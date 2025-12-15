@@ -2323,11 +2323,8 @@ export class OwnerFolderService {
 
     const folder = await this.prisma.folder.findFirst({
       where: {
-        parentId: folderId,
-      },
-      include: {
-        children: true,
-      },
+        id: folderId,
+      }
     });
 
     if(!folder)
