@@ -760,7 +760,7 @@ export class TransferService {
       woredaName: r.ownerFolder.woreda?.name ?? null,
       subcityName: r.ownerFolder.woreda?.subcity?.name ?? null,
       newTitleDeedNum: r.newTitleDeedNum,
-      transferredTo:r.transferTo,
+      transferTo:r.transferTo,
 
       categoryId: r.ownerFolder.documentCategoryId,
       documentCategoryName: r.ownerFolder.documentCategory?.name ?? null,
