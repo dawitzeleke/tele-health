@@ -822,6 +822,10 @@ export class OwnerFolderService {
       where: { id: ownerFolderId },
     });
     if (!of) throw new NotFoundException('OwnerFolder not found');
+
+
+    
+
     if (of.status !== 'SUBMITTED')
       throw new BadRequestException('Owner folder not in SUBMITTED state');
     if (of.subcityAdminId !== userId)
@@ -906,7 +910,7 @@ export class OwnerFolderService {
         });
        if(!currentChangeRequest)
        {
-        throw new NotFoundException('You can not verify document for this ownerfolder!');
+        throw new NotFoundException('You can not verify document for this change request!');
        }
        if(currentChangeRequest.subcityAdminId !== userId)
        {
@@ -954,6 +958,7 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document to verify!');
     }
 
+
     const of = await this.prisma.ownerFolder.findUnique({
       where: { id: commentingDoc.ownerFolderId },
     });
@@ -974,14 +979,13 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:of.id,
-          NOT:{
             status:RequestStatus.SUBMITTED
-          }
+          
         }
        });
        if(!currentChangeRequest)
        {
-        throw new NotFoundException('You can not comment folder for this ownerfolder!');
+        throw new NotFoundException('You can not comment document for this change request!');
        }
        if(currentChangeRequest.subcityAdminId !== userId)
        {
@@ -990,21 +994,12 @@ export class OwnerFolderService {
 
        if(currentChangeRequest.id != commentingDoc.changeRequestId)
        {
-        throw new NotFoundException('Invalid folder to comment!');
+        throw new NotFoundException('Invalid document to comment!');
        }
     }
     else
     {
-      throw new NotFoundException('You can not comment this folder!');
-    }
-
-
-
-
-    if (commentingDoc.ownerFolder.status != OwnerFolderStatus.SUBMITTED) {
-      throw new NotFoundException(
-        'Status of this owner folder is not under review!',
-      );
+      throw new NotFoundException('You can not comment this document!');
     }
 
      await this.prisma.actions.create({
@@ -1067,18 +1062,49 @@ export class OwnerFolderService {
       throw new NotFoundException('Invalid document to approve!');
     }
 
-    if (approvingDoc.ownerFolder.centralAdminId != userId) {
-      throw new NotFoundException(
-        'You are not assigned to the approval of this owner folder!',
-      );
+
+
+    
+    let currentChangeRequest: ChangeRequest | null = null;
+
+
+    if(approvingDoc.ownerFolder.status !== 'APPROVED')
+    {
+      if (approvingDoc.ownerFolder.centralAdminId != userId) {
+        throw new NotFoundException(
+          'You are not assigned to the approval of this owner folder!',
+        );
+      }
+
+      if (approvingDoc.ownerFolder.status != OwnerFolderStatus.VERIFIED) {
+        throw new NotFoundException(
+          'Status of this owner folder is not under approval!',
+        );
+      }
+
+    }
+    else
+    {
+        currentChangeRequest=await this.prisma.changeRequest.findFirst({
+          where:{
+            ownerFolderId:approvingDoc.ownerFolderId,
+            status:RequestStatus.APPROVED_SUBCITY
+            
+          }
+        });
+       if(!currentChangeRequest)
+       {
+        throw new NotFoundException('You can not approve document for this change request!');
+       }
+       if(currentChangeRequest.centralAdminId !== userId)
+       {
+        throw new NotFoundException('You are not assigned to approve document for this change request!');
+       }
+
+    
     }
 
-    if (approvingDoc.ownerFolder.status != OwnerFolderStatus.VERIFIED) {
-      throw new NotFoundException(
-        'Status of this owner folder is not under approval!',
-      );
-    }
-
+    
     await this.prisma.actions.create({
         data: { 
           action: 'APPROVED BY CENTRAL',
@@ -1134,14 +1160,13 @@ export class OwnerFolderService {
         currentChangeRequest=await this.prisma.changeRequest.findFirst({
         where:{
           ownerFolderId:of.id,
-          NOT:{
-            status:RequestStatus.APPROVED_SUBCITY
-          }
+          status:RequestStatus.APPROVED_SUBCITY
+          
         }
        });
        if(!currentChangeRequest)
        {
-        throw new NotFoundException('You can not comment folder for this ownerfolder!');
+        throw new NotFoundException('You can not comment document for this ownerfolder!');
        }
        if(currentChangeRequest.centralAdminId !== userId)
        {
@@ -1150,12 +1175,12 @@ export class OwnerFolderService {
 
        if(currentChangeRequest.id != commentingDoc.changeRequestId)
        {
-        throw new NotFoundException('Invalid folder to comment!');
+        throw new NotFoundException('Invalid document to comment!');
        }
     }
     else
     {
-      throw new NotFoundException('You can not comment this folder!');
+      throw new NotFoundException('You can not comment this document!');
     }
 
 
@@ -1186,12 +1211,13 @@ export class OwnerFolderService {
       where: { id: ownerFolderId },
     });
     if (!of) throw new NotFoundException('OwnerFolder not found');
+
+
+
     if (of.status !== 'VERIFIED')
       throw new BadRequestException('Owner folder not in VERIFIED state');
     if (of.centralAdminId !== userId)
       throw new ForbiddenException('Not assigned central admin');
-
-    
 
     
     return this.prisma.$transaction(async (tx) => {
