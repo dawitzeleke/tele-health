@@ -66,7 +66,7 @@ export class tranferController {
 
   @Post()
   @ApiBearerAuth('JWT')
-  @Permissions('create-change-request')
+  @Permissions('create-transfer-request')
   @ApiOperation({ summary: 'Create title deed transferring  request' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
@@ -111,7 +111,7 @@ export class tranferController {
 
   @Put(':id')
   @ApiBearerAuth('JWT')
-  @Permissions('update-change-request')
+  @Permissions('update-transfer-request')
   @ApiOperation({ summary: 'Update transfer request (only if status is CREATED)' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
@@ -159,7 +159,7 @@ export class tranferController {
   @Delete(':requestId/submit')
   @ApiBearerAuth('JWT')
   @Permissions('submit_change_request')
-  @ApiOperation({ summary: 'Delete transferrin request' })
+  @ApiOperation({ summary: 'Delete transferring request' })
   delete(@Param('requestId') requestId: string, @Req() req: any) {
     return this.service.deleteTransferRequest(requestId, req.user.id);
   }

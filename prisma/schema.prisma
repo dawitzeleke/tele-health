@@ -227,6 +227,9 @@ model DocumentCategory {
   @@index([createdById])
   @@index([updateById])
   @@index([createdAt])
+  LegalizingocumentCategory LegalizingRequest[]
+  PreLegalizingocumentCategory LegalizingRequest[] @relation("LegalizingocumentCategory")
+  legalizingRequests LegalizingRequest[] @relation("PreLegalizingocumentCategory")
 }
 
 
@@ -272,6 +275,8 @@ model TitleDeedPurpose{
   ownerFolders OwnerFolder[]
 
   transferRequests TransferRequest[]
+
+  legalizingRequests LegalizingRequest[]
 }
 
 model OwnerFolder {
@@ -328,6 +333,7 @@ model OwnerFolder {
   transferRequests TransferRequest[]
   ownerFolders OwnerFolder[] @relation("PreviousOwnerFolderSubcityAdmin")
   viewDocumentLogs viewDocumentLog[] @relation("OwnerFolder")
+  legalizingRequests LegalizingRequest[]
 }
 
 model Folder {
@@ -574,6 +580,67 @@ model TransferNotification{
   transferredToEmail    String?
   transferredToAddress  String?
   transferredToPhoto    String?
+  otherInfo             String? 
+
+  createdAt             DateTime @default(now())
+  isNotified            Boolean  @default(false)
+}
+
+
+
+model LegalizingRequest {
+  id                      String           @id @default(uuid())
+  requestedById           String
+  ownerFolderId           String
+  titleDeedFile           String
+  titleDeedNum            String
+  serialNum               String
+  notificationRef         String?
+  name                    String
+  documentCategoryId      String
+  documentCategory        DocumentCategory @relation("LegalizingocumentCategory",fields: [documentCategoryId], references: [id])
+  prevDocumentCategoryId  String
+  prevDocumentCategory    DocumentCategory @relation("PreLegalizingocumentCategory",fields: [prevDocumentCategoryId], references: [id])
+  subcityAdminId          String?
+  centralAdminId          String?
+  description             String?
+  purposeId               String
+  purpose                 TitleDeedPurpose @relation(fields: [purposeId], references: [id])
+  status                  RequestStatus    @default(CREATED)
+  firstPointX             Float
+  firstPointY             Float
+  ownerFolder             OwnerFolder      @relation(fields: [ownerFolderId], references: [id])
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+  reviewComment           String?
+  approveComment          String?
+  @@index([requestedById])
+  @@index([ownerFolderId])
+  @@index([subcityAdminId])
+  @@index([centralAdminId])
+  @@index([status])
+  @@index([createdAt])
+
+  documentCategories DocumentCategory[]
+}
+
+
+
+
+model LegalizingNotification{
+  id                    String   @id @default(uuid())
+  ownerName             String
+  subcityName           String
+  woredaName            String
+  refNo                 String? 
+
+  newTitleDeedNumber    String
+  newTitleDeedFile      String
+  serialNumber          String?
+   newDocCategory       String?
+  firstPointX           Float
+  firstPointY           Float
+  purpose               String
   otherInfo             String? 
 
   createdAt             DateTime @default(now())

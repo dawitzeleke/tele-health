@@ -18,7 +18,7 @@ export class TransferService {
     } });
 
     if (!ownerFolder) throw new NotFoundException('Owner folder not found!');
-    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have change requests!');
+    if (ownerFolder.status !== OwnerFolderStatus.APPROVED) throw new BadRequestException('Only approved owner folders can have transfer requests!');
 
     if (ownerFolder.documentCategory.categoryType == CategoryType.UNLEGALIZED) throw new BadRequestException('Transfering is not allowed for unlegalized ownership!');
 
@@ -34,7 +34,7 @@ export class TransferService {
 
     if(otherRequest)
     {
-      throw new BadRequestException('There is another change request for this owner folder!');
+      throw new BadRequestException('There is another transfer request for this owner folder!');
     }
 
     if(ownerFolder.ownerId == dto.transferTo)
@@ -162,7 +162,7 @@ export class TransferService {
 
     if (ownerFolder.status !== OwnerFolderStatus.APPROVED) {
       throw new BadRequestException(
-        'Only approved owner folders can have change requests.'
+        'Only approved owner folders can have transfer requests.'
       );
     }
 
@@ -254,7 +254,7 @@ export class TransferService {
 
     if(!request)
     {
-      throw new BadRequestException('Invalid change request to update!');
+      throw new BadRequestException('Invalid transfer request to update!');
     }
 
     if(request.status != RequestStatus.CREATED)
@@ -292,7 +292,7 @@ export class TransferService {
 
   async submitRequest(requestId: string, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }, include: { ownerFolder: true } });
-    if (!request) throw new NotFoundException('Change request not found');
+    if (!request) throw new NotFoundException('Transfer request not found');
     if (request.requestedById !== userId) throw new ForbiddenException('Only creator can submit request');
     if (request.status !== RequestStatus.CREATED) throw new BadRequestException('Only CREATED request can be submitted');
 
@@ -314,7 +314,7 @@ export class TransferService {
 
   async verifyBySubcity(requestId: string, userId: string) {
     const request = await this.prisma.transferRequest.findUnique({ where: { id: requestId }});
-    if (!request) throw new NotFoundException('Change request not found');
+    if (!request) throw new NotFoundException('Transfer request not found');
     if (request.status !== RequestStatus.SUBMITTED) throw new BadRequestException('Request is not in verification state!');
     if (request.subcityAdminId !== userId) throw new ForbiddenException('You are not assigned to this task!');
 

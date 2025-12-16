@@ -72,8 +72,19 @@ async function main() {
     {name:'approve-transfer-request',group:'Transfer Management',type:'central_admin'},
     //{name:'assign-approver-of-transfer-request',group:'Transfer Management',type:'central_admin'} 
 
+
+    {name:'view-legalizing-request',group:'Legalizing Management',type:'all'}, 
+    {name:'create-legalizing-request',group:'Legalizing Management',type:'encoder'}, 
+    {name:'verify-legalizing-request',group:'Legalizing Management',type:'subcity_admin'}, 
+    //{name:'assign-verifier-of-transfer-request',group:'Transfer Management',type:'subcity_admin'}, 
+    {name:'approve-legalizing-request',group:'Legalizing Management',type:'central_admin'},
+    //{name:'assign-approver-of-transfer-request',group:'Transfer Management',type:'central_admin'} 
+
+
+
     {name:'view-raised-issues',group:'Notification Management',type:'subcity_admin'}, 
-    {name:'view-transfer-notification',group:'Notification Management',type:'subcity_admin'}, 
+    {name:'view-transfer-notification',group:'Notification Management',type:'subcity_admin'},
+    {name:'view-legalizing-notification',group:'Notification Management',type:'subcity_admin'}, 
     
 
   ];
