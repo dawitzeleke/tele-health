@@ -561,7 +561,6 @@ export class TransferService {
           createdById: folder.createdById,
           status: folder.status,
           parentId: null, // temporarily null, fixed later
-          previousVersionId: folder.id, // optional
         },
       });
 
