@@ -208,7 +208,6 @@ export class OwnerService {
 
 
     } else {
-      return {name:this.generateRandomHabeshaName()};
       if (!regionCode || !licenseGrade) {
         throw new HttpException(
           'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
@@ -216,51 +215,129 @@ export class OwnerService {
         );
       }
 
-      const username = process.env.DRIVER_LICENSE_API_USERNAME || 'Tester';
-      const password = process.env.DRIVER_LICENSE_API_PASSWORD || 'P@55w0rd1';
-
-      const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
-
-      try {
-        // 1) Call the Driver License info endpoint directly with Basic Auth
-        const url = `${this.driverInfoUrl}/${regionCode}/${licenseGrade}/${id}`;
-
-        const driverResponse = await fetch(url, {
-          method: 'GET',
-          headers: {
-            'Authorization': authHeader,
-          },
-        });
-
-        if (driverResponse.status === 404) {
-          throw new HttpException(
-            'No driver with the given License Number was found',
-            HttpStatus.NOT_FOUND,
-          );
-        }
-
-        if (driverResponse.status !== 200) {
-          throw new HttpException(
-            'Failed to fetch driver information',
-            HttpStatus.BAD_GATEWAY,
-          );
-        }
-
-        const data = await driverResponse.json();
-        return data;
-
-      } catch (error) {
-        if (error instanceof HttpException) throw error;
-
-        console.error(error);
-        throw new HttpException(
-          'Unknown error calling Driver License API',
-          HttpStatus.INTERNAL_SERVER_ERROR,
-        );
-      }
+      return this.getDriverInfo(id,regionCode,licenseGrade);
     }
   }
-  
+
+
+  async searchDriverByName(
+    firstName: string,
+    fatherName: string,
+    grandName: string,
+  ) {
+    const token = await this.authenticateDriverApi();
+
+    const url = `http://196.188.240.67/gateway/Ashtesh/getDriverList/${firstName}/${fatherName}/${grandName}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        token,
+      },
+    });
+
+    if (!response.ok) {
+      throw new HttpException(
+        'Failed to search driver',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    return response.json();
+  }
+
+
+
+  async getDriverInfo(
+    id: string,
+    regionCode: string,
+    licenseGrade: string,
+  ) {
+    
+
+    try {
+      // 1️⃣ Authenticate and get token
+      const token = await this.authenticateDriverApi();
+
+      // 2️⃣ Call Driver Info API
+      const url = `http://196.188.240.67/gateway/Ashtesh/getDriverInfo/${regionCode}/${licenseGrade}/${id}`;
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          token: token,
+        },
+      });
+
+      if (response.status === 404) {
+        throw new HttpException(
+          'No driver with the given License Number was found',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+
+      if (!response.ok) {
+        throw new HttpException(
+          'Failed to fetch driver information',
+          HttpStatus.BAD_GATEWAY,
+        );
+      }
+
+      return await response.json();
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+
+      console.error(error);
+      throw new HttpException(
+        'Unknown error calling Driver License API',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+
+
+
+  private async authenticateDriverApi(): Promise<string> {
+    const username = process.env.DRIVER_LICENSE_API_USERNAME || 'Tester';
+    const password = process.env.DRIVER_LICENSE_API_PASSWORD || 'P@55w0rd1';
+
+    const authHeader = `Basic ${Buffer.from(
+      `${username}:${password}`,
+    ).toString('base64')}`;
+
+    const response = await fetch(
+      'http://196.188.240.67/gateway/Ashtesh/auth',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: authHeader,
+        },
+      },
+    );
+
+    if (!response.ok) {
+      throw new HttpException(
+        'Driver License authentication failed',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    // 🔑 Token is returned in response headers
+    const token = response.headers.get('token');
+
+    if (!token) {
+      throw new HttpException(
+        'Authentication token not found in response header',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    return token;
+  }
+
+
+    
 
   generateRandomHabeshaName(): string {
     const maleNames = [
