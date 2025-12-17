@@ -299,8 +299,8 @@ export class OwnerService {
 
 
   private async authenticateDriverApi(): Promise<string> {
-    const username = process.env.DRIVER_LICENSE_API_USERNAME || 'Tester';
-    const password = process.env.DRIVER_LICENSE_API_PASSWORD || 'P@55w0rd1';
+    const username =  'Tester';
+    const password = 'P@55w0rd1';
 
     const authHeader = `Basic ${Buffer.from(
       `${username}:${password}`,

@@ -470,8 +470,6 @@ export class LegalizingService {
 
 
 
-
-
   async findVisible(
     user: { id: string; permissions: string[]; subcity_id?: string },
     query?: { page?: number; limit?: number },
@@ -543,6 +541,8 @@ export class LegalizingService {
 
     return this.fetchResult(where, skip, limit, page);
   }
+
+  
 
   private async fetchResult(
     where: any,

@@ -2023,7 +2023,7 @@ export class OwnerFolderService {
       // --------------------------------------
       // Fetch filtered results
       // --------------------------------------
-      results = await this.prisma.ownerFolder.findMany({ where,include:{owner:true,previousOwnerFolder:{include:{owner:true}}} });
+      results = await this.prisma.ownerFolder.findMany({ where,include:{owner:true,previousOwnerFolder:{include:{owner:true}},documentCategory:true} });
     }
 
     // --------------------------------------
