@@ -557,8 +557,9 @@ export class LegalizingService {
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
-          ownerFolder: { include: { woreda: { include: { subcity: true } }, owner: true } },
+          ownerFolder: { include: { woreda: { include: { subcity: true } }, owner: true,documentCategory:true } },
           purpose:true,
+          documentCategory:true
 
         },
       }),
@@ -571,6 +572,8 @@ export class LegalizingService {
       ownerName: item.ownerFolder.owner?.name ?? null,
       titleDeedNum: item.titleDeedNum,
       serialNum: item.serialNum,
+      documentCategoryName: item.documentCategory?.name ?? null,
+      documentCategoryType: item.documentCategory?.categoryType ?? null,
       purpose:item.purpose.name,
       status: item.status,
       subcityAdminId: item.subcityAdminId,
