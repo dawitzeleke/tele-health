@@ -364,7 +364,7 @@ export class LegalizingService {
           firstPointX:request.firstPointX,
           firstPointY:request.firstPointY,
           purposeId:request.purposeId,
-          documentCategoryId:request.prevDocumentCategoryId
+          documentCategoryId:request.documentCategoryId
 
          },
       });
