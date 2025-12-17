@@ -365,8 +365,7 @@ export class LegalizingService {
           firstPointY:request.firstPointY,
           purposeId:request.purposeId,
           documentCategoryId:request.documentCategoryId
-
-         },
+         }
       });
 
     });
@@ -542,7 +541,7 @@ export class LegalizingService {
     return this.fetchResult(where, skip, limit, page);
   }
 
-  
+
 
   private async fetchResult(
     where: any,

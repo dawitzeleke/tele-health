@@ -180,7 +180,7 @@ export class OwnerFolderService {
         oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
         firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
         firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null,
-        purposeId:dto.titleDeedPurposeId
+        purposeId:category.categoryType == CategoryType.LEGALIZED?dto.titleDeedPurposeId:null
       },
     });
 
@@ -355,7 +355,7 @@ export class OwnerFolderService {
         oldTitleDeedNum:category.categoryType == CategoryType.LEGALIZED?dto.oldTitleDeedNum:null,
         firstPointX:category.categoryType == CategoryType.LEGALIZED?dto.firstPointX:null,
         firstPointY:category.categoryType == CategoryType.LEGALIZED?dto.firstPointY:null,
-        purposeId:dto.titleDeedPurposeId
+        purposeId:category.categoryType == CategoryType.LEGALIZED?dto.titleDeedPurposeId:null
       }
     });
 

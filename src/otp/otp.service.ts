@@ -43,12 +43,6 @@ export class OtpService {
       data: { phone, code, expiresAt, userId: user.id },
     });
 
-    await this.client.messages.create({
-        body: `Your OTP is ${code}`,
-        from: this.twilioNumber,
-        to: phone,
-      });
-
     return {
       message: 'OTP sent via SMS ( '+code+' )',
       code: code,
