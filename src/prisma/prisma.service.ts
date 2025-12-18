@@ -9,11 +9,11 @@ export class PrismaService extends PrismaClient {
   public ipAddress?: string;
   constructor() {
     super();
-    this.wrapModelsWithAudit(['user', 'role','rolehaspermission','subcity',
-      'woreda','documentcategory','owner','titledeedpurpose','ownerfolder',
-      'folder', 'document','changerequest','transferrequest', 'legalizingrequest',
-      'documentversion','ownershipchange','changerequest','requestdetail',
-    ]); // list all models you want audited
+    this.wrapModelsWithAudit(['user', 'role','roleHasPermission','subcity',
+      'woreda','documentCategory','owner','titleDeedPurpose','ownerFolder',
+      'folder', 'document','changeRequest','transferRequest', 'legalizingRequest',
+      'documentVersion','ownershipChange','requestDetail',
+    ]);
   }
 
   private wrapModelsWithAudit(modelsToAudit: string[]) {
