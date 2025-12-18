@@ -11,6 +11,7 @@ import { OwnerFolderStatus, DocumentStatus, CategoryType } from '@prisma/client'
 import { ExternalOwnerFolderSearchDto } from './dto/search-owner-folder.dto';
 import { RaiseIssueDto } from './dto/raised-issue.dto';
 import { CreateTransferNotificationDto } from './dto/transfer-notification.dto';
+import { CreateLegalizeNotificationDto } from './dto/legalize-notification.dto';
 
 @Injectable()
 export class ExternalApiService {
@@ -429,6 +430,19 @@ async getNestedByRefNo(refNo: string) {
       );
     }
 
+    let transferRefNo: string;
+
+      while (true) {
+        transferRefNo = `TN-${Math.floor(100000000 + Math.random() * 900000000)}`;
+
+        const exists = await this.prisma.transferNotification.findFirst({
+          where: { transferRefNo },
+        });
+
+        if (!exists) break;
+      }
+   
+
     await this.prisma.transferNotification.create({
       data: {
         transferredFrom: dto.transferredFrom,
@@ -436,7 +450,7 @@ async getNestedByRefNo(refNo: string) {
         woredaName: dto.woredaName,
         oldTitleDeedNum: dto.oldTitleDeedNum,
         refNo: dto.refNo,
-
+        transferRefNo:transferRefNo,
         newTitleDeedNumber: dto.newTitleDeedNumber,
         newTitleDeedFile: newTitleDeedPath,
 
@@ -456,10 +470,9 @@ async getNestedByRefNo(refNo: string) {
 
 
   async legalizeNotification(
-    dto: CreateTransferNotificationDto,
+    dto: CreateLegalizeNotificationDto,
     files: {
       newTitleDeedFile?: Express.Multer.File[];
-      transferredToPhoto?: Express.Multer.File[];
     },
   ) {
     if (!files?.newTitleDeedFile?.[0]) {
@@ -467,49 +480,49 @@ async getNestedByRefNo(refNo: string) {
     }
 
     const newTitleDeed = files.newTitleDeedFile[0];
-    const photo = files.transferredToPhoto?.[0];
 
     // save new title deed file
     const newTitleDeedPath = `owner-folders/${dto.newTitleDeedNumber}/${Date.now()}-${newTitleDeed.originalname}`;
+
     await this.obs.uploadObject(
       newTitleDeed.buffer,
       newTitleDeedPath,
       newTitleDeed.mimetype,
     );
  
-    // save photo if exists
-    let photoPath: string | null = null;
-    if (photo) {
-      photoPath = `owner-folders/${dto.newTitleDeedNumber}/${Date.now()}-${photo.originalname}`;
-      await this.obs.uploadObject(
-        photo.buffer,
-        photoPath,
-        photo.mimetype,
-      );
-    }
 
-    await this.prisma.transferNotification.create({
+    let legalizingRefNo: string;
+
+      while (true) {
+        legalizingRefNo = `LN-${Math.floor(100000000 + Math.random() * 900000000)}`;
+
+        const exists = await this.prisma.legalizingNotification.findFirst({
+          where: { legalizingRefNo },
+        });
+
+        if (!exists) break;
+      }
+   
+
+    await this.prisma.legalizingNotification.create({
       data: {
-        transferredFrom: dto.transferredFrom,
-        subcityName: dto.subcityName,
-        woredaName: dto.woredaName,
-        oldTitleDeedNum: dto.oldTitleDeedNum,
-        refNo: dto.refNo,
-
-        newTitleDeedNumber: dto.newTitleDeedNumber,
-        newTitleDeedFile: newTitleDeedPath,
-
-        transferredTo: dto.transferredTo,
-        transferredToID: dto.transferredToID,
-        transferredToIDType: dto.transferredToIDType,
-        transferredToPhone: dto.transferredToPhone,
-        transferredToEmail: dto.transferredToEmail,
-        transferredToAddress: dto.transferredToAddress,
-        transferredToPhoto: photoPath,
+        ownerName:dto.ownerName,
+        subcityName:dto.subcityName,
+        woredaName:dto.woredaName,
+        legalizingRefNo:legalizingRefNo,
+        refNo:dto.refNo,
+        newTitleDeedNumber:dto.newTitleDeedNumber,
+        newTitleDeedFile :newTitleDeedPath,
+        serialNumber:dto.serialNumber,
+        newDocCategory:dto.newDocCategory,
+        firstPointX:dto.firstPointX,
+        firstPointY:dto.firstPointY,
+        purpose:dto.purpose,
+        otherInfo:dto.otherInfo
       },
     });
 
-    return { message: 'Transfer notification submitted successfully!' };
+    return { message: 'Legalizing notification submitted successfully!' };
   }
 
 }

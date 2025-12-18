@@ -1,10 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 
-export class CreateTransferNotificationDto {
-  @ApiProperty({ description: 'Transferred from (previous owner)' })
+export class CreateLegalizeNotificationDto {
+  @ApiProperty({ description: 'Owner name (previous owner)' })
   @IsString()
-  transferredFrom: string;
+  ownerName: string;
 
   @ApiProperty({ description: 'Subcity name' })
   @IsString()
@@ -13,10 +13,6 @@ export class CreateTransferNotificationDto {
   @ApiProperty({ description: 'Woreda name' })
   @IsString()
   woredaName: string;
-
-  @ApiProperty({ description: 'Old title deed number' })
-  @IsString()
-  oldTitleDeedNum: string;
 
   @ApiPropertyOptional({ description: 'Reference number of DAMS folder' })
   @IsString()
@@ -27,32 +23,26 @@ export class CreateTransferNotificationDto {
   @IsString()
   newTitleDeedNumber: string;
 
-  @ApiProperty({ description: 'Transferred to (new owner name)' })
-  @IsString()
-  transferredTo: string;
-
-  @ApiProperty({ description: 'Transferred to ID number' })
-  @IsString()
-  transferredToID: string;
-
-  @ApiProperty({ description: 'Transferred to ID type' })
-  @IsString()
-  transferredToIDType: string;
-
-  @ApiPropertyOptional({ description: 'Transferred to phone number' })
+  @ApiProperty({ description: 'New title deed number' })
   @IsString()
   @IsOptional()
-  transferredToPhone?: string;
+  serialNumber?: string;
 
-  @ApiPropertyOptional({ description: 'Transferred to email address' })
+  @ApiProperty({ description: 'New document category' })
   @IsString()
-  @IsOptional()
-  transferredToEmail?: string;
+  newDocCategory: string;
 
-  @ApiPropertyOptional({ description: 'Transferred to address' })
-  @IsString()
+   @ApiPropertyOptional({ example: 'First point X-axis' })
   @IsOptional()
-  transferredToAddress?: string;
+  firstPointX: number;
+
+  @ApiPropertyOptional({ example: 'First point y-axis' })
+  @IsOptional()
+  firstPointY: number;
+
+  @ApiProperty({ description: 'Purpose of title deed' })
+  @IsString()
+  purpose: string;
 
   @ApiPropertyOptional({ description: 'Other iformations' })
   @IsString()

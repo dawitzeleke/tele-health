@@ -223,118 +223,144 @@ export class OwnerService {
 
 
   async getDriverInfo(
-  id: string,
-  regionCode: string,
-  licenseGrade: string,
-) {
-  try {
-    // 1️⃣ Authenticate (get token + cookie)
-    const { token, cookie } = await this.authenticateDriverApi();
+    id: string,
+    regionCode: string,
+    licenseGrade: string,
+  ) {
+    try {
+      // 1️⃣ Authenticate (get token + cookie)
+      const { token, cookie } = await this.authenticateDriverApi();
 
-    // 2️⃣ Call Driver Info API
-    const url = `http://196.188.240.67/gateway/Ashtesh/getDriverInfo/${regionCode}/${licenseGrade}/${id}`;
+      // 2️⃣ Call Driver Info API
+      const url = `http://196.188.240.67/gateway/Ashtesh/getDriverInfo/${regionCode}/${licenseGrade}/${id}`;
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: token, // 🔑 MUST be Authorization
-        Cookie: cookie,       // 🍪 MUST include session cookie
-        Accept: '*/*',
-      },
-    });
 
-    if (response.status === 404) {
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          token: token, // 🔑 MUST be Authorization
+          Cookie: "ASP.NET_SessionId=pqt1wnqnhoz2y1mz1og0imf5",       // 🍪 MUST include session cookie
+          Accept: '*/*',
+        },
+      });
+
+      if (response.status === 404) {
+        throw new HttpException(
+          'No driver with the given License Number was found',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+
+      if (!response.ok) {
+        const text = await response.text();
+        console.error('Driver API error:', response.status, text);
+
+        throw new HttpException(
+          'Failed to fetch driver information',
+          HttpStatus.BAD_GATEWAY,
+        );
+      }
+
+       const data=await response.json();
+       const driver = data[0];
+
+      const fullName = (
+        driver.FirstNameEnglish ||
+        driver.FatherNameEnglish ||
+        driver.GrandNameEnglish
+      )
+      ? [
+          driver.FirstNameEnglish,
+          driver.FatherNameEnglish,
+          driver.GrandNameEnglish,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : [
+          driver.FirstName,
+          driver.FatherName,
+          driver.GrandName,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        
+      return {name:fullName};
+
+
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+
+      console.error(error);
       throw new HttpException(
-        'No driver with the given License Number was found',
-        HttpStatus.NOT_FOUND,
+        'Unknown error calling Driver License API',
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
+  }
 
-    if (!response.ok) {
-      const text = await response.text();
-      console.error('Driver API error:', response.status, text);
 
+
+  private async authenticateDriverApi(): Promise<{
+      token: string;
+      cookie: string;
+    }> 
+  {
+    const username = 'Tester';
+    const password = 'P@55w0rd';
+
+    const basicAuth = Buffer
+      .from(`${username}:${password}`)
+      .toString('base64');
+
+    const response = await axios.post(
+      'http://196.188.240.67/gateway/Ashtesh/auth',
+      null,
+      {
+        timeout: 15000,
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          Accept: '*/*',
+          Connection: 'keep-alive',
+        },
+        validateStatus: () => true,
+      },
+    );
+
+    if (response.status !== 200) {
+      console.error('AUTH ERROR:', response.status, response.data);
       throw new HttpException(
-        'Failed to fetch driver information',
+        'Driver License authentication failed',
         HttpStatus.BAD_GATEWAY,
       );
     }
 
-    return await response.json();
-  } catch (error) {
-    if (error instanceof HttpException) throw error;
+    // 🔑 Extract token
+    const token =
+      response.headers['token'] ||
+      response.headers['authorization'];
 
-    console.error(error);
-    throw new HttpException(
-      'Unknown error calling Driver License API',
-      HttpStatus.INTERNAL_SERVER_ERROR,
-    );
+    // 🍪 Extract ASP.NET session cookie
+    const setCookie = response.headers['set-cookie'];
+
+    if (!token) {
+      throw new HttpException(
+        'Authentication token not found in response header',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    if (!setCookie || !setCookie.length) {
+      throw new HttpException(
+        'Session cookie not returned by API',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+
+    return {
+      token,
+      cookie: setCookie[0], // ASP.NET_SessionId=...
+    };
   }
-}
-
-
-
-private async authenticateDriverApi(): Promise<{
-    token: string;
-    cookie: string;
-  }> 
-{
-  const username = 'Tester';
-  const password = 'P@55w0rd';
-
-  const basicAuth = Buffer
-    .from(`${username}:${password}`)
-    .toString('base64');
-
-  const response = await axios.post(
-    'http://196.188.240.67/gateway/Ashtesh/auth',
-    null,
-    {
-      timeout: 15000,
-      headers: {
-        Authorization: `Basic ${basicAuth}`,
-        Accept: '*/*',
-        Connection: 'keep-alive',
-      },
-      validateStatus: () => true,
-    },
-  );
-
-  if (response.status !== 200) {
-    console.error('AUTH ERROR:', response.status, response.data);
-    throw new HttpException(
-      'Driver License authentication failed',
-      HttpStatus.BAD_GATEWAY,
-    );
-  }
-
-  // 🔑 Extract token
-  const token =
-    response.headers['token'] ||
-    response.headers['authorization'];
-
-  // 🍪 Extract ASP.NET session cookie
-  const setCookie = response.headers['set-cookie'];
-
-  if (!token) {
-    throw new HttpException(
-      'Authentication token not found in response header',
-      HttpStatus.BAD_GATEWAY,
-    );
-  }
-
-  if (!setCookie || !setCookie.length) {
-    throw new HttpException(
-      'Session cookie not returned by API',
-      HttpStatus.BAD_GATEWAY,
-    );
-  }
-
-  return {
-    token,
-    cookie: setCookie[0], // ASP.NET_SessionId=...
-  };
-}
 
 
   generateRandomHabeshaName(): string {

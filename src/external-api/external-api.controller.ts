@@ -17,6 +17,7 @@ import { RaiseIssueDto } from './dto/raised-issue.dto';
 import { ApiBody, ApiConsumes, ApiOperation } from '@nestjs/swagger';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { CreateTransferNotificationDto } from './dto/transfer-notification.dto';
+import { CreateLegalizeNotificationDto } from './dto/legalize-notification.dto';
 
 
 
@@ -108,5 +109,71 @@ export class ExternalApiController {
   ) {
     return this.service.transferNotification(dto, files);
   }
+
+
+  @Post('raise-issue')
+  @ApiOperation({ summary: 'Raise an issue' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        issueRaisedBy: { type: 'string' },
+        customerName: { type: 'string' },
+        subcityName: { type: 'string' },
+        woredaName: { type: 'string' },
+        titleDeedNum: { type: 'string' },
+        issueDetail: { type: 'string' },
+        refNo: { type: 'string' },
+      },
+      required: ['issueRaisedBy', 'customerName', 'issueDetail'],
+    },
+  })
+  rai(@Body() dto: RaiseIssueDto) {
+    return this.service.raiseIssue(dto);
+  }
+
+
+
+
+  @Post('legalize-notification')
+  @ApiOperation({ summary: 'Create legalize notification' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'newTitleDeedFile', maxCount: 1 }, // REQUIRED
+    ]),
+  )
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        ownerName: { type: 'string' },
+        subcityName: { type: 'string' },
+        woredaName: { type: 'string' },
+        refNo: { type: 'string' },
+        newTitleDeedNumber: { type: 'string' },
+        serialNumber: { type: 'string' },
+        newDocCategory: { type: 'string' },
+        firstPointX: { type: 'number' },
+        firstPointY: { type: 'number' },
+        purpose: { type: 'string' },
+        otherInfo: { type: 'string' },
+        newTitleDeedFile: { type: 'string', format: 'binary' },
+      },
+      required: ['newTitleDeedFile', 'newTitleDeedNumber'],
+    },
+  })
+  legalizeNotification(
+    @Body() dto: CreateLegalizeNotificationDto,
+    @UploadedFiles()
+    files: {
+      newTitleDeedFile?: Express.Multer.File[];
+    },
+  ) {
+    return this.service.legalizeNotification(dto, files);
+  }
+
+
+
 
 }

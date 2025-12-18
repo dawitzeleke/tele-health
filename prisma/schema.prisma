@@ -572,7 +572,7 @@ model TransferNotification{
   woredaName            String
   oldTitleDeedNum       String
   refNo                 String? 
-
+  transferRefNo         String @default("1234567")
   newTitleDeedNumber    String
   newTitleDeedFile      String
   transferredTo         String
@@ -634,12 +634,13 @@ model LegalizingNotification{
   ownerName             String
   subcityName           String
   woredaName            String
+  legalizingRefNo       String
   refNo                 String? 
 
   newTitleDeedNumber    String
   newTitleDeedFile      String
   serialNumber          String?
-   newDocCategory       String?
+  newDocCategory        String?
   firstPointX           Float
   firstPointY           Float
   purpose               String
