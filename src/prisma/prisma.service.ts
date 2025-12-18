@@ -32,9 +32,11 @@ export class PrismaService extends PrismaClient {
 
           if (method === 'update' || method === 'delete') {
             before = await model.findUnique({ where: args.where });
+            before = this.sanitizeData(before);
           }
 
           const result = await original(args);
+          const after = this.sanitizeData(result);
 
           try {
             await (this as any).audit.create({
@@ -43,7 +45,9 @@ export class PrismaService extends PrismaClient {
                 recordId: result.id,
                 action,
                 createdBy: this.userId || null,
-                changes: before ? { before, after: result } : { after: result },
+                changes: before
+                  ? { before, after }
+                  : { after },
                 ipAddress: this.ipAddress || null,
               },
             });
@@ -53,7 +57,20 @@ export class PrismaService extends PrismaClient {
 
           return result;
         };
+
       });
     });
+  }
+
+  private sanitizeData(data: any) {
+    if (!data || typeof data !== 'object') return data;
+
+    const clone = { ...data };
+
+    delete clone.password;
+    delete clone.firstPassword;
+    delete clone.hashedRefreshToken;
+
+    return clone;
   }
 }
