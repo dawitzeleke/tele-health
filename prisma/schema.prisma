@@ -495,6 +495,7 @@ model Audit {
   action     String   // "CREATE", "UPDATE", "DELETE"
   changes    Json?    // Store before/after snapshot
   createdBy  String?  // user ID who performed the action
+  ipAddress  String?
   createdAt  DateTime @default(now())
 
   @@index([createdBy])
@@ -502,6 +503,7 @@ model Audit {
   @@index([recordId])
   @@index([action])
   @@index([createdAt])
+  @@index([modelName, recordId])
 
   users User[]
 }

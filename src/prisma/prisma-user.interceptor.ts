@@ -13,6 +13,13 @@ export class PrismaUserInterceptor implements NestInterceptor {
     } else {
       console.warn('PrismaUserInterceptor: no req.user found');
     }
+
+    this.prisma.ipAddress =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      null;
+
     return next.handle();
   }
 }

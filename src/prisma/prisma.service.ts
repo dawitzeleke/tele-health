@@ -6,10 +6,14 @@ import { PrismaClient } from '@prisma/client';
 export class PrismaService extends PrismaClient {
   public userId?: string; // current user ID for audit
 
+  public ipAddress?: string;
   constructor() {
     super();
-    this.wrapModelsWithAudit(['user', 'role','rolehaspermission','subcity','woreda','documentcategory',
-      'owner','ownerfolder','folder', 'document','documentversion','ownershipchange','changerequest','requestdetail','']); // list all models you want audited
+    this.wrapModelsWithAudit(['user', 'role','rolehaspermission','subcity',
+      'woreda','documentcategory','owner','titledeedpurpose','ownerfolder',
+      'folder', 'document','changerequest','transferrequest', 'legalizingrequest',
+      'documentversion','ownershipchange','changerequest','requestdetail',
+    ]); // list all models you want audited
   }
 
   private wrapModelsWithAudit(modelsToAudit: string[]) {
@@ -40,6 +44,7 @@ export class PrismaService extends PrismaClient {
                 action,
                 createdBy: this.userId || null,
                 changes: before ? { before, after: result } : { after: result },
+                ipAddress: this.ipAddress || null,
               },
             });
           } catch (err) {

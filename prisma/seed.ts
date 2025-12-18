@@ -85,6 +85,8 @@ async function main() {
     {name:'view-raised-issues',group:'Notification Management',type:'subcity_admin'}, 
     {name:'view-transfer-notification',group:'Notification Management',type:'subcity_admin'},
     {name:'view-legalizing-notification',group:'Notification Management',type:'subcity_admin'}, 
+
+    {name:'view-audit-logs',group:'Audit and Logs Management',type:'subcity_admin'}, 
     
 
   ];

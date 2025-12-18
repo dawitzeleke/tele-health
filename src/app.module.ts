@@ -21,6 +21,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { TitleDeedPurposeModule } from './title-deed-purpose/title-deed-purpose.module';
 import { ExternalApiModule } from './external-api/external-api.module';
 import { LegalizingModule } from './legalizing-request/legalizing-request.module';
+import { AuditModule } from './audit/audit.module';
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
@@ -40,7 +41,8 @@ import { LegalizingModule } from './legalizing-request/legalizing-request.module
     OwnerFolderModificationModule,
     LegalizingModule,
     DashboardModule,
-    ExternalApiModule
+    ExternalApiModule,
+    AuditModule
     
   ],
   controllers: [AppController],
@@ -50,6 +52,7 @@ import { LegalizingModule } from './legalizing-request/legalizing-request.module
       provide: APP_INTERCEPTOR,
       useClass: PrismaUserInterceptor,
     },
-  ],
+  ]
+ 
 })
 export class AppModule {}
