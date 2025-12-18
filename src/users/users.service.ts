@@ -187,7 +187,6 @@ export class UsersService {
     // List all relations of User to check
     const userRelations = [
       'createdOwnerFolders',
-      'createdDocumentVersions',
       'performedOwnershipChanges',
       'audits',
       'ownershipChanges',

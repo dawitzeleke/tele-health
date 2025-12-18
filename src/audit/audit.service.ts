@@ -81,6 +81,8 @@ async getRecordAuditTrail(id: string) {
     throw new NotFoundException('Audit log not found');
   }
 
+  
+
   const audits = await this.prisma.audit.findMany({
     where: {
       modelName: audit.modelName,
@@ -90,6 +92,8 @@ async getRecordAuditTrail(id: string) {
       createdAt: 'asc',
     },
   });
+
+  return audits;
 
   return audits
     .map((log) => {

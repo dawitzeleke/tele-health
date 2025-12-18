@@ -6,7 +6,8 @@ import { SearchOwnerDto } from './dto/search-owner.dto';
 import { OwnerFolderStatus, OwnerIdType } from '@prisma/client';
 import { ValidateOwnerId } from './dto/validateOwnerId.dto';
 import axios from 'axios';
-import { Console } from 'console';
+
+
 @Injectable()
 export class OwnerService {
   constructor(private prisma: PrismaService) {}
@@ -220,124 +221,121 @@ export class OwnerService {
   }
 
 
-  async searchDriverByName(
-    firstName: string,
-    fatherName: string,
-    grandName: string,
-  ) {
-    const token = await this.authenticateDriverApi();
 
-    const url = `http://196.188.240.67/gateway/Ashtesh/getDriverList/${firstName}/${fatherName}/${grandName}`;
+  async getDriverInfo(
+  id: string,
+  regionCode: string,
+  licenseGrade: string,
+) {
+  try {
+    // 1️⃣ Authenticate (get token + cookie)
+    const { token, cookie } = await this.authenticateDriverApi();
+
+    // 2️⃣ Call Driver Info API
+    const url = `http://196.188.240.67/gateway/Ashtesh/getDriverInfo/${regionCode}/${licenseGrade}/${id}`;
 
     const response = await fetch(url, {
       method: 'GET',
       headers: {
-        token,
+        Authorization: token, // 🔑 MUST be Authorization
+        Cookie: cookie,       // 🍪 MUST include session cookie
+        Accept: '*/*',
       },
     });
 
-    if (!response.ok) {
+    if (response.status === 404) {
       throw new HttpException(
-        'Failed to search driver',
+        'No driver with the given License Number was found',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    if (!response.ok) {
+      const text = await response.text();
+      console.error('Driver API error:', response.status, text);
+
+      throw new HttpException(
+        'Failed to fetch driver information',
         HttpStatus.BAD_GATEWAY,
       );
     }
 
-    return response.json();
-  }
+    return await response.json();
+  } catch (error) {
+    if (error instanceof HttpException) throw error;
 
-
-
-  async getDriverInfo(
-    id: string,
-    regionCode: string,
-    licenseGrade: string,
-  ) {
-    
-
-    try {
-      // 1️⃣ Authenticate and get token
-      const token = await this.authenticateDriverApi();
-
-      // 2️⃣ Call Driver Info API
-      const url = `http://196.188.240.67/gateway/Ashtesh/getDriverInfo/${regionCode}/${licenseGrade}/${id}`;
-
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          token: token,
-        },
-      });
-
-      if (response.status === 404) {
-        throw new HttpException(
-          'No driver with the given License Number was found',
-          HttpStatus.NOT_FOUND,
-        );
-      }
-
-      if (!response.ok) {
-        throw new HttpException(
-          'Failed to fetch driver information',
-          HttpStatus.BAD_GATEWAY,
-        );
-      }
-
-      return await response.json();
-    } catch (error) {
-      if (error instanceof HttpException) throw error;
-
-      console.error(error);
-      throw new HttpException(
-        'Unknown error calling Driver License API',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-
-
-
-  private async authenticateDriverApi(): Promise<string> {
-    const username =  'Tester';
-    const password = 'P@55w0rd1';
-
-    const authHeader = `Basic ${Buffer.from(
-      `${username}:${password}`,
-    ).toString('base64')}`;
-
-    const response = await fetch(
-      'http://196.188.240.67/gateway/Ashtesh/auth',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: authHeader,
-        },
-      },
+    console.error(error);
+    throw new HttpException(
+      'Unknown error calling Driver License API',
+      HttpStatus.INTERNAL_SERVER_ERROR,
     );
+  }
+}
 
-    if (!response.ok) {
-      throw new HttpException(
-        'Driver License authentication failed',
-        HttpStatus.BAD_GATEWAY,
-      );
-    }
 
-    // 🔑 Token is returned in response headers
-    const token = response.headers.get('token');
 
-    if (!token) {
-      throw new HttpException(
-        'Authentication token not found in response header',
-        HttpStatus.BAD_GATEWAY,
-      );
-    }
+private async authenticateDriverApi(): Promise<{
+    token: string;
+    cookie: string;
+  }> 
+{
+  const username = 'Tester';
+  const password = 'P@55w0rd';
 
-    return token;
+  const basicAuth = Buffer
+    .from(`${username}:${password}`)
+    .toString('base64');
+
+  const response = await axios.post(
+    'http://196.188.240.67/gateway/Ashtesh/auth',
+    null,
+    {
+      timeout: 15000,
+      headers: {
+        Authorization: `Basic ${basicAuth}`,
+        Accept: '*/*',
+        Connection: 'keep-alive',
+      },
+      validateStatus: () => true,
+    },
+  );
+
+  if (response.status !== 200) {
+    console.error('AUTH ERROR:', response.status, response.data);
+    throw new HttpException(
+      'Driver License authentication failed',
+      HttpStatus.BAD_GATEWAY,
+    );
   }
 
+  // 🔑 Extract token
+  const token =
+    response.headers['token'] ||
+    response.headers['authorization'];
 
-    
+  // 🍪 Extract ASP.NET session cookie
+  const setCookie = response.headers['set-cookie'];
+
+  if (!token) {
+    throw new HttpException(
+      'Authentication token not found in response header',
+      HttpStatus.BAD_GATEWAY,
+    );
+  }
+
+  if (!setCookie || !setCookie.length) {
+    throw new HttpException(
+      'Session cookie not returned by API',
+      HttpStatus.BAD_GATEWAY,
+    );
+  }
+
+  return {
+    token,
+    cookie: setCookie[0], // ASP.NET_SessionId=...
+  };
+}
+
 
   generateRandomHabeshaName(): string {
     const maleNames = [

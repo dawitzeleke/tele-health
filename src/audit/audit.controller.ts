@@ -46,11 +46,11 @@ export class AuditController {
    * GET /audits/timeline/:modelName/:recordId
    * Sequential history of a single model record
    */
-  @Get('timeline/id')
-  @Permissions('view-audit-logs')
-  getAuditTrail(
-    @Param('id') id: string,
-  ) {
-    return this.auditService.getRecordAuditTrail( id);
-  }
+  @Get('timeline/:id')
+@Permissions('view-audit-logs')
+getAuditTrail(
+  @Param('id') id: string,
+) {
+  return this.auditService.getRecordAuditTrail(id);
+}
 }
