@@ -8,17 +8,17 @@ export class AuditSearchDto {
   @IsString()
   modelName?: string;
 
-  @ApiPropertyOptional({ example: 'Record Id ' })
+  @ApiPropertyOptional({ example: 'UUID :32e2-ea25-32c1-ca41  ' })
   @IsOptional()
   @IsString()
   recordId?: string;
 
-  @ApiPropertyOptional({ example: 'create, update or delete ' })
+  @ApiPropertyOptional({ example: 'create , update or delete ' })
   @IsOptional()
   @IsString()
   action?: string;
 
-  @ApiPropertyOptional({ example: 'create, update or delete ' })
+  @ApiPropertyOptional({ example: 'UUID :32e2-ea25-32c1-ca41  ' })
   @IsOptional()
   @IsString()
   createdBy?: string;
