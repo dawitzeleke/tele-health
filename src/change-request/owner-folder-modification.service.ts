@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateChangeRequestDto } from './dto/create-change-request.dto';
-import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, RaisedIssue, RoleHasPermission } from '@prisma/client';
+import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, RaisedIssue, RoleHasPermission, Folder } from '@prisma/client';
 import { ObsService } from 'src/obs/obs.service';
 import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
 import { RejectRequestDto } from './dto/reject-request.dto';
@@ -305,6 +305,16 @@ export class OwnerFolderModificationService {
 
 
     return this.prisma.$transaction(async (tx) => {
+
+         await tx.actions.create({
+          data: { 
+            action: 'SUBMITTED',
+            modelName:'ChangeRequest',
+            rowId:request.id,
+            createdById:userId
+          }
+        });
+
         for (const doc of request.documents) {
             await tx.document.update({
               where: {
@@ -341,7 +351,21 @@ export class OwnerFolderModificationService {
       }
     }
 
-    return await this.prisma.changeRequest.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } });
+     
+     return this.prisma.$transaction(async (tx) => {
+
+        await tx.actions.create({
+          data: { 
+            action: 'VERIFIED',
+            modelName:'ChangeRequest',
+            rowId:request.id,
+            createdById:userId
+          }
+        });
+
+        return await this.prisma.changeRequest.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } });
+
+      });
 
 
   }
@@ -397,7 +421,21 @@ export class OwnerFolderModificationService {
       }
     }
 
-    return await this.prisma.changeRequest.update({ where: { id: requestId }, data: { status: RequestStatus.APPROVED_CENTRAL} });
+
+    return this.prisma.$transaction(async (tx) => {
+
+        await tx.actions.create({
+        data: { 
+          action: 'APPROVED',
+          modelName:'ChangeRequest',
+          rowId:request.id,
+          createdById:userId
+        }
+      });
+
+      return await this.prisma.changeRequest.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } });
+
+    });
 
   }
   
@@ -840,6 +878,108 @@ export class OwnerFolderModificationService {
       items,
     };
 
+  }
+
+
+  async getChangeRequestById(requestId:string)
+  {
+    const request=await this.prisma.changeRequest.findFirst(
+      {
+        where:{
+          id:requestId
+        },
+        include:{
+          ownerFolder:{
+            include:{
+              owner:true,
+              woreda:{
+                include:{
+                  subcity:true
+                }
+              },
+              documentCategory:true
+            }
+          },
+          assignedTo:true,
+          requestedBy:true,
+          raisedIssue:true,
+          documents:true
+        }
+      }
+    );
+
+    if(!request)
+    {
+      throw new BadRequestException("Invalid change request!");
+    }
+
+   
+
+    return {
+        "changeRequestId":request.id,
+        "ownerFolderId": request.ownerFolderId,
+        "ownerName": request.ownerFolder.owner.name,
+        "titleDeedNum": request.ownerFolder.titleDeedNum,
+        "serialNum": request.ownerFolder.serialNum,
+        "name": request.ownerFolder.name,
+        "assignedTo": request.assignedToId,
+        "assignedToName": request.assignedTo.name,
+        "attachmentUrl": request.attachmentUrl,
+        "requestedById": request.requestedById,
+        "requestedByName": request.requestedBy.name,
+        "status": request.status,
+        "subcityAdminId": request.subcityAdminId,
+        "centralAdminId": request.centralAdminId,
+        "subcityId": request.ownerFolder.woreda.subcityId,
+        "subcityName":  request.ownerFolder.woreda.subcity.name,
+        "woredaId": request.ownerFolder.woredaId,
+        "woredaName": request.ownerFolder.woreda.name,
+        "categoryId": request.ownerFolder.documentCategoryId,
+        "categoryName": request.ownerFolder.documentCategory.name,
+        "categoryType": request.ownerFolder.documentCategory.categoryType,
+        "ownerId": request.ownerFolder.ownerId,
+        "reviewComment": request.reviewComment,
+        "approveComment": request.approveComment,
+        "createdAt": request.createdAt,
+        "updatedAt":request.updatedAt,
+        "raisedIssue":request.raisedIssue,
+        "documents": await Promise.all(
+          request.documents.map(async (doc) => ({
+            ...doc,
+            url: await this.getDocumentUrl(doc.id),
+          }))
+        )
+
+    };
+
+
+  }
+
+
+  async getDocumentUrl(documentId: string) {
+    const document = await this.prisma.document.findFirst({
+      where: { id: documentId },
+      include: { folder: true },
+    });
+
+    if (!document || !document.folder) {
+      return '';
+    }
+
+    let pathParts: string[] = [];
+    let folder: Folder | null = document.folder;
+
+    while (folder) {
+      pathParts.unshift(folder.name);
+
+      if (!folder.parentId) break;
+
+      folder = await this.prisma.folder.findFirst({
+        where: { id: folder.parentId },
+      });
+    }
+
+    return pathParts.join('/');
   }
 
 

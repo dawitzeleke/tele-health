@@ -172,6 +172,7 @@ export class AuditService {
     if(ownerFolder.previousOwnerFolderId)
     {
        history.push({
+        type:"Transfer Request",
         action:"Transfered",
         transferredFrom:{
           "titleDeedNum":ownerFolder.previousOwnerFolder?.titleDeedNum,
@@ -201,45 +202,260 @@ export class AuditService {
     {
 
        let _action="";
-       if(action.action=="VERIFIED BY SUBCITY")
+       let actionLabel="";
+
+       if(action.action=="SUBMITTED")
+       {
+          _action="Submitted by encoder";
+          actionLabel="SubmittedBy";
+       }
+       else if(action.action=="VERIFIED BY SUBCITY")
        {
           _action="Verified by subcity";
+          actionLabel="VerifiedBy";
        }
        else if(action.action=="REJECTED BY SUBCITY")
        {
-          _action="Rejected by subcity";
+          _action="Rejected while verifying";
+          actionLabel="RejectedBy";
        }
        else if(action.action=="APPROVED BY CENTRAL")
        {
           _action="Approved";
+          actionLabel="ApprovedBy";
        }
        else if(action.action=="REJECTED BY CENTRAL")
        {
           _action="Rejected while approving";
+          actionLabel="RejectedBy";
        }
        else if(action.action=="FREEZED BY CENTRAL")
        {
           _action="Freezed";
+          actionLabel="FreezedBy";
        }
        else if(action.action=="UNFREEZED BY CENTRAL")
        {
           _action="Unfreezed";
+          actionLabel="UnfreezedBy";
        }
 
        history.push({
-        action:"Transfered",
-        transferredFrom:{
-          "titleDeedNum":ownerFolder.previousOwnerFolder?.titleDeedNum,
-          "refNo":ownerFolder.previousOwnerFolder?.refNo,
-          "ownerName":ownerFolder.owner.name,
-          "ownerIdType":ownerFolder.owner.ownerIdType,
-          "ownerId":ownerFolder.owner.ownerIdNumber
-        },
-        'actionLebel':'Transferred By',
-        "doneAt":ownerFolder.createdAt,
-        "doneBy":ownerFolder.createdBy.name
+          type:"Encoding Request",
+          action:_action,
+          transferredFrom:null,
+          'actionLebel':actionLabel,
+          "doneAt":action.createdAt,
+          "doneBy":action.createdBy?.name
        });
     }
+
+    const transfers=await this.prisma.transferRequest.findMany({
+      where:{
+        ownerFolderId:id
+      }
+    });
+
+    for(const transfer of transfers)
+    {
+      const actions = await this.prisma.actions.findMany({
+        where: {
+          modelName: "TransferRequest",
+          rowId: transfer.id
+        },
+        include:{
+          createdBy:true
+        }
+      });
+
+
+       for(const action of actions)
+        {
+
+          let _action="";
+          let actionLabel="";
+
+          if(action.action=="SUBMITTED")
+          {
+              _action="Submitted by encoder";
+              actionLabel="SubmittedBy";
+          }
+          else if(action.action=="VERIFIED BY SUBCITY")
+          {
+              _action="Verified by subcity";
+              actionLabel="VerifiedBy";
+
+          }
+          else if(action.action=="REJECTED BY SUBCITY")
+          {
+              _action="Rejected while verifying";
+              actionLabel="RejectedBy";
+          }
+          else if(action.action=="APPROVED BY CENTRAL")
+          {
+              _action="Approved";
+              actionLabel="ApprovedBy";
+          }
+          else if(action.action=="REJECTED BY CENTRAL")
+          {
+              _action="Rejected while approving";
+              actionLabel="RejectedBy";
+          }
+         
+
+          history.push({
+              type:"Transfer Request",
+              action:_action,
+              transferredFrom:null,
+              'actionLebel':actionLabel,
+              "doneAt":action.createdAt,
+              "doneBy":action.createdBy?.name
+          });
+        }
+
+
+    }
+
+
+    const changes=await this.prisma.changeRequest.findMany({
+      where:{
+        ownerFolderId:id
+      }
+    });
+
+    for(const change of changes)
+    {
+      const actions = await this.prisma.actions.findMany({
+        where: {
+          modelName: "ChangeRequest",
+          rowId: change.id
+        },
+        include:{
+          createdBy:true
+        }
+      });
+
+
+       for(const action of actions)
+        {
+
+          let _action="";
+          let actionLabel="";
+
+           if(action.action=="SUBMITTED")
+          {
+              _action="Submitted by encoder";
+              actionLabel="SubmittedBy";
+          }
+          else if(action.action=="VERIFIED BY SUBCITY")
+          {
+              _action="Verified by subcity";
+              actionLabel="VerifiedBy";
+
+          }
+          else if(action.action=="REJECTED BY SUBCITY")
+          {
+              _action="Rejected while verifying";
+              actionLabel="RejectedBy";
+          }
+          else if(action.action=="APPROVED BY CENTRAL")
+          {
+              _action="Approved";
+              actionLabel="ApprovedBy";
+          }
+          else if(action.action=="REJECTED BY CENTRAL")
+          {
+              _action="Rejected while approving";
+              actionLabel="RejectedBy";
+          }
+         
+
+          history.push({
+              type:"Change Request",
+              action:_action,
+              transferredFrom:null,
+              'actionLebel':actionLabel,
+              "doneAt":action.createdAt,
+              "doneBy":action.createdBy?.name
+          });
+        }
+
+
+    }
+
+
+    const legalizings=await this.prisma.legalizingRequest.findMany({
+      where:{
+        ownerFolderId:id
+      }
+    });
+
+    for(const legalizing of legalizings)
+    {
+        const actions = await this.prisma.actions.findMany({
+          where: {
+            modelName: "LegalizingRequest",
+            rowId: legalizing.id
+          },
+          include:{
+            createdBy:true
+          }
+        });
+
+
+       for(const action of actions)
+        {
+
+          let _action="";
+          let actionLabel="";
+
+           if(action.action=="SUBMITTED")
+          {
+              _action="Submitted by encoder";
+              actionLabel="SubmittedBy";
+          }
+          else if(action.action=="VERIFIED BY SUBCITY")
+          {
+              _action="Verified by subcity";
+              actionLabel="VerifiedBy";
+          }
+          else if(action.action=="REJECTED BY SUBCITY")
+          {
+              _action="Rejected while verifying";
+              actionLabel="RejectedBy";
+          }
+          else if(action.action=="APPROVED BY CENTRAL")
+          {
+              _action="Approved";
+              actionLabel="ApprovedBy";
+          }
+          else if(action.action=="REJECTED BY CENTRAL")
+          {
+              _action="Rejected while approving";
+              actionLabel="RejectedBy";
+          }
+         
+
+          history.push({
+              type:"Legalizing Request",
+              action:_action,
+              transferredFrom:null,
+              'actionLebel':actionLabel,
+              "doneAt":action.createdAt,
+              "doneBy":action.createdBy?.name
+          });
+        }
+
+
+    }
+
+    history.sort((a, b) => {
+      return new Date(a.doneAt).getTime() - new Date(b.doneAt).getTime();
+    });
+
+    return history;
+
+
 
   }
 

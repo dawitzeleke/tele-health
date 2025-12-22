@@ -704,6 +704,15 @@ export class OwnerFolderService {
     }
     return this.prisma.$transaction(async (tx) => {
       // Update all documents
+      await tx.actions.create({
+          data: { 
+            action: 'SUBMITTED',
+            modelName:'ChangeRequest',
+            rowId:ownerFolderId,
+            createdById:userId
+          }
+        });
+
       await tx.document.updateMany({
         where: { ownerFolderId },
         data: { status: DocumentStatus.SUBMITTED },

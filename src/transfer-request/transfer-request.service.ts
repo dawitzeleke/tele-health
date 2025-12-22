@@ -302,6 +302,15 @@ export class TransferService {
     return this.prisma.$transaction(async (tx) => {
        
 
+        await tx.actions.create({
+          data: { 
+            action: 'SUBMITTED',
+            modelName:'TransferRequest',
+            rowId:request.id,
+            createdById:userId
+          }
+        });
+
         return tx.transferRequest.update({
           where: { id: requestId },
           data: {

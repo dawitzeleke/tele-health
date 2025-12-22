@@ -282,6 +282,20 @@ export class OwnerFolderModificationController {
         query,
       );
     }
+
+
+    @Post(':id/get-one-change-request')
+    @Permissions('view-change-request')
+    @ApiOperation({ summary: 'To get single change request detail!' })
+    @ApiParam({ name: 'id', description: 'Change request ID', type: 'string' })
+    getChangeRequestById(
+      @Param('id') id: string,
+      @Req() req: any,
+    )
+    {
+      return this.service.getChangeRequestById(id);
+    }
+  
   
 
 
