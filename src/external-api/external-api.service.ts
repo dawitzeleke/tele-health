@@ -461,6 +461,7 @@ async getNestedByRefNo(refNo: string) {
         transferredToEmail: dto.transferredToEmail,
         transferredToAddress: dto.transferredToAddress,
         transferredToPhoto: photoPath,
+        purpose:dto.purpose
       },
     });
 

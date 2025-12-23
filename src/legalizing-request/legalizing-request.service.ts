@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RejectRequestDto } from './dto/verify-legalizing-request.dto';
-import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, CategoryType } from '@prisma/client';
+import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, CategoryType, DocumentCategory, TitleDeedPurpose } from '@prisma/client';
 import { ObsService } from 'src/obs/obs.service';
 import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
 import { CreateLegalizingRequestDto } from './dto/create-legalizing-request.dto';
@@ -11,7 +11,7 @@ import { UpdateLegalizingRequestDto } from './dto/update-legalizing-request.dto'
 export class LegalizingService {
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
-  async createLegalizingRequest(dto: CreateLegalizingRequestDto, userId: string, newTitleDeed?: Express.Multer.File) {
+  async createLegalizingRequest(dto: CreateLegalizingRequestDto, userId: string) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId },include:{
        documentCategory:true
     } });
@@ -36,16 +36,28 @@ export class LegalizingService {
     }
 
 
-    if(!newTitleDeed)
-    {
-      throw new BadRequestException('Please attach the new title deed!');
-    }
+      const notification=await this.prisma.legalizingNotification.findFirst({
+        where:{
+          legalizingRefNo:dto.notificationRefNo
+        }
+      });
+
+      if(!notification)
+      {
+        throw new BadRequestException("Invalid legalizing nofication refrence number!");
+      }
 
 
+      if(notification.isNotified)
+      {
+        throw new BadRequestException("This refrence number is already used for other request!");
+      }
 
+      
+ 
     const checkNewTitleDeedEXistInOwnerFolder=await this.prisma.ownerFolder.findFirst({
       where:{
-        titleDeedNum:dto.newTitleDeedNum
+        titleDeedNum:notification.newTitleDeedNumber
       }
     });
 
@@ -56,7 +68,7 @@ export class LegalizingService {
 
     const checkNewTitleDeedEXistInLegalizing=await this.prisma.legalizingRequest.findFirst({
       where:{
-        titleDeedNum:dto.newTitleDeedNum
+        titleDeedNum:notification.newTitleDeedNumber
       }
     });
 
@@ -65,31 +77,36 @@ export class LegalizingService {
       throw new BadRequestException('This new title deed number is already taken for other legalizing request!');
     }
 
-
-    
-  
-    // Generate storage key
-    const titleDeedKey = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${newTitleDeed.originalname}`;
-
-    // Upload to OBS
-    await this.obs.uploadObject(newTitleDeed.buffer, titleDeedKey, newTitleDeed.mimetype);
-
-
+    const documentCateGory=await this.prisma.documentCategory.findFirst({
+      where:{
+        id:dto.documentCategoryId
+      }});
    
+    if(!documentCateGory)
+    {
+      throw new BadRequestException("Invalid document category!");
+    }
+
+    if(documentCateGory.categoryType != "LEGALIZED")
+    {
+      throw new BadRequestException("Invalid document category. Only legalized category allowed!");
+    }
+
+
 
     return await this.prisma.legalizingRequest.create({
       data: {
         requestedById: userId,
         ownerFolderId: dto.ownerFolderId,
-        titleDeedFile: titleDeedKey,
-        titleDeedNum: dto.newTitleDeedNum,
-        serialNum:dto.serialNum,
+        titleDeedFile: notification.newTitleDeedFile,
+        titleDeedNum: notification.newTitleDeedNumber,
+        serialNum:notification.serialNumber?notification.serialNumber:notification.newTitleDeedNumber,
         notificationRef:dto.notificationRefNo,
         name:ownerFolder.name?ownerFolder.name:"",
         documentCategoryId:dto.documentCategoryId,
         prevDocumentCategoryId:ownerFolder.documentCategoryId,
-        firstPointX:dto.firstPointX,
-        firstPointY:dto.firstPointY,
+        firstPointX:notification.firstPointX,
+        firstPointY:notification.firstPointY,
         description: dto.description,
         purposeId: dto.titleDeedPurposeId,
       },
@@ -102,7 +119,6 @@ export class LegalizingService {
     id: string,
     dto: UpdateLegalizingRequestDto,
     userId: string,
-    titleDeed?: Express.Multer.File,
   ) {
     const request = await this.prisma.legalizingRequest.findUnique({
       where: { id },
@@ -131,12 +147,31 @@ export class LegalizingService {
       );
     }
 
+
+    const notification=await this.prisma.legalizingNotification.findFirst({
+      where:{
+        legalizingRefNo:dto.notificationRefNo
+      }
+    });
+
+    if(!notification)
+    {
+      throw new BadRequestException("Invalid legalizing nofication refrence number!");
+    }
+
+
+    if(notification.isNotified)
+    {
+      throw new BadRequestException("This refrence number is already used for other request!");
+    }
+
+
    
 
     // Check title deed duplication in owner folders
     const checkNewTitleDeedInOwnerFolder = await this.prisma.ownerFolder.findFirst({
       where: {
-        titleDeedNum: dto.newTitleDeedNum,
+        titleDeedNum: notification.newTitleDeedNumber,
       },
     });
 
@@ -149,7 +184,7 @@ export class LegalizingService {
     // Check title deed duplication in legalizing requests
     const checkNewTitleDeedInLegalizing = await this.prisma.legalizingRequest.findFirst({
       where: {
-        titleDeedNum: dto.newTitleDeedNum,
+        titleDeedNum: notification.newTitleDeedNumber,
         NOT: { id }, // exclude itself
       },
     });
@@ -162,27 +197,33 @@ export class LegalizingService {
 
     
 
-    
-
-    // Upload NEW TITLE DEED (optional)
-    let newTitleDeedKey = request.titleDeedFile;
-
-    if (titleDeed) {
-      newTitleDeedKey = `owner-folders/${request.ownerFolderId}/${Date.now()}-${titleDeed.originalname}`;
-      await this.obs.uploadObject(titleDeed.buffer, newTitleDeedKey, titleDeed.mimetype);
+    const documentCateGory=await this.prisma.documentCategory.findFirst({
+      where:{
+        id:dto.documentCategoryId
+      }});
+   
+    if(!documentCateGory)
+    {
+      throw new BadRequestException("Invalid document category!");
     }
 
-    // Final update action
+    if(documentCateGory.categoryType != "LEGALIZED")
+    {
+      throw new BadRequestException("Invalid document category. Only legalized category allowed!");
+    }
+
+
+    
     return await this.prisma.legalizingRequest.update({
       where: { id },
       data: {
-        titleDeedFile: newTitleDeedKey,
-        titleDeedNum: dto.newTitleDeedNum,
-        serialNum:dto.serialNum,
+        titleDeedFile: notification.newTitleDeedFile,
+        titleDeedNum: notification.newTitleDeedNumber,
+        serialNum:notification.serialNumber?notification.serialNumber:notification.newTitleDeedNumber,
         notificationRef:dto.notificationRefNo,
         documentCategoryId:dto.documentCategoryId,
-        firstPointX:dto.firstPointX,
-        firstPointY:dto.firstPointY,
+        firstPointX:notification.firstPointX,
+        firstPointY:notification.firstPointY,
         description: dto.description,
         purposeId: dto.titleDeedPurposeId,
       },
@@ -215,12 +256,6 @@ export class LegalizingService {
       throw new BadRequestException('This request is not created by you!');
     }
 
-
-
-    if(request.titleDeedFile)
-    {
-      await this.obs.deleteObject(request.titleDeedFile);
-    }
 
 
     return await this.prisma.legalizingRequest.delete({
@@ -836,6 +871,66 @@ export class LegalizingService {
 
   }
 
+
+  async getLegalizingRequestByRefNo(refNo:string)
+  {
+      const notification=await this.prisma.legalizingNotification.findFirst({
+        where:{
+          legalizingRefNo:refNo
+        }
+      });
+
+      if(!notification)
+      {
+        throw new BadRequestException("Invalid legalizing nofication refrence number!");
+      }
+
+      let documentCategory: DocumentCategory | null = null;
+
+      if (notification?.newDocCategory?.trim()) {
+        documentCategory = await this.prisma.documentCategory.findFirst({
+          where: {
+            name: notification.newDocCategory.trim(),
+          },
+        });
+      }
+
+      notification["documentCategory"]=documentCategory;
+
+      let purpose: TitleDeedPurpose | null = null;
+
+      if (notification?.purpose?.trim()) {
+        purpose = await this.prisma.titleDeedPurpose.findFirst({
+          where: {
+            name: notification?.purpose?.trim(),
+          },
+        });
+      }
+
+      notification["realPurpose"]=purpose;
+
+      return notification;
+  }
+
+  async getLegalizingRequestTitleDeedUrl(refNo:string)
+  {
+      const notification=await this.prisma.legalizingNotification.findFirst({
+        where:{
+          legalizingRefNo:refNo
+        }
+      });
+
+      if(!notification)
+      {
+        throw new BadRequestException("Invalid legalizing nofication refrence number!");
+      }
+
+      
+
+      return {url:await this.obs.getObjectUrl(notification.newTitleDeedFile)};
+  }
+
+  
 
 
 }

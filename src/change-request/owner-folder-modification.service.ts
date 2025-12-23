@@ -73,27 +73,22 @@ export class OwnerFolderModificationService {
       throw new BadRequestException('Select encoder have no permission of change request encoding!');
     }
 
-    let raisedIssue: RaisedIssue | null = null;
+    
 
-    if(dto.raisedIssueRefNo)
+    const raisedIssue=await this.prisma.raisedIssue.findFirst({
+      where:{
+        issueRefNo:dto.raisedIssueRefNo
+      }
+    });
+
+    if(!raisedIssue)
     {
+      throw new BadRequestException('Select valid raised issue reference number!');
+    }
 
-      raisedIssue=await this.prisma.raisedIssue.findFirst({
-        where:{
-          id:dto.raisedIssueRefNo
-        }
-      });
-
-      if(!raisedIssue)
-      {
-        throw new BadRequestException('Select valid raised issue reference number!');
-      }
-
-      if(raisedIssue.isNotified)
-      {
-        throw new BadRequestException('This refrence number is already used for change request!');
-      }
-
+    if(raisedIssue.isNotified)
+    {
+      throw new BadRequestException('This refrence number is already used for change request!');
     }
 
     return await this.prisma.changeRequest.create({
@@ -104,7 +99,7 @@ export class OwnerFolderModificationService {
         description: dto.description,
         attachmentUrl:key==''? key:null,
         assignedToId:dto.assignedTo,
-        raisedIssueId:raisedIssue?raisedIssue.id:null
+        raisedIssueId:raisedIssue.id
       },
     });
 
@@ -197,7 +192,7 @@ export class OwnerFolderModificationService {
 
       raisedIssue=await this.prisma.raisedIssue.findFirst({
         where:{
-          id:dto.raisedIssueRefNo
+          issueRefNo:dto.raisedIssueRefNo
         }
       });
 
@@ -979,7 +974,7 @@ export class OwnerFolderModificationService {
       });
     }
 
-    return pathParts.join('/');
+    return "/"+pathParts.join('/');
   }
 
 

@@ -457,7 +457,7 @@ model TransferRequest {
   ownerFolderId  String
   transferTo     String
   transferToOwner    Owner    @relation(fields: [transferTo], references: [id])
-  transferType   TransferType
+  transferType       TransferType
   newTitleDeedFile  String
   newTitleDeedNum   String
   subcityAdminId String?
@@ -582,6 +582,7 @@ model TransferNotification{
   transferredToEmail    String?
   transferredToAddress  String?
   transferredToPhoto    String?
+  purpose               String?
   otherInfo             String? 
 
   createdAt             DateTime @default(now())

@@ -10,6 +10,10 @@ export class CreateTranferRequestDto {
   @IsNotEmpty()
   ownerFolderId: string;
 
+  @ApiProperty({ example: 'notification refNo' })
+  @IsString()
+  notificationRefNo: string;
+
   @ApiProperty({ example: 'new-owner-id' })
   @IsUUID()
   transferTo: string;
@@ -17,10 +21,6 @@ export class CreateTranferRequestDto {
   @ApiProperty({ enum: TransferType })
   @IsEnum(TransferType)
   transferType: TransferType;
-
-  @ApiProperty({ example: 'Optional description' })
-  @IsString()
-  newTitleDeedNum: string;
 
 
   @ApiPropertyOptional({ example: 'Optional description' })

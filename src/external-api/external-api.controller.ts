@@ -6,6 +6,7 @@ import {
   Post,
   Query,
   Req,
+  UploadedFile,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
@@ -15,7 +16,7 @@ import { ApiKeyGuard } from './guards/api-key.guard';
 import { ExternalOwnerFolderSearchDto } from './dto/search-owner-folder.dto';
 import { RaiseIssueDto } from './dto/raised-issue.dto';
 import { ApiBody, ApiConsumes, ApiOperation } from '@nestjs/swagger';
-import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { CreateTransferNotificationDto } from './dto/transfer-notification.dto';
 import { CreateLegalizeNotificationDto } from './dto/legalize-notification.dto';
 
@@ -136,40 +137,19 @@ export class ExternalApiController {
 
 
   @Post('legalize-notification')
-  @ApiOperation({ summary: 'Create legalize notification' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'newTitleDeedFile', maxCount: 1 }, // REQUIRED
-    ]),
-  )
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        ownerName: { type: 'string' },
-        subcityName: { type: 'string' },
-        woredaName: { type: 'string' },
-        refNo: { type: 'string' },
-        newTitleDeedNumber: { type: 'string' },
-        serialNumber: { type: 'string' },
-        newDocCategory: { type: 'string' },
-        firstPointX: { type: 'number' },
-        firstPointY: { type: 'number' },
-        purpose: { type: 'string' },
-        otherInfo: { type: 'string' },
-        newTitleDeedFile: { type: 'string', format: 'binary' },
-      },
-      required: ['newTitleDeedFile', 'newTitleDeedNumber'],
-    },
-  })
+  @UseInterceptors(FileInterceptor('newTitleDeedFile')) // Singular interceptor
+  // ... ApiBody schema stays the same
   legalizeNotification(
     @Body() dto: CreateLegalizeNotificationDto,
-    @UploadedFiles()
-    files: {
-      newTitleDeedFile?: Express.Multer.File[];
-    },
+    @UploadedFile() file: Express.Multer.File, // Change to @UploadedFile() and singular 'file'
   ) {
+    // If your service expects the { newTitleDeedFile: [...] } structure, 
+    // wrap it here before passing it:
+    const files = {
+      newTitleDeedFile: file ? [file] : [],
+    };
+    
     return this.service.legalizeNotification(dto, files);
   }
 

@@ -54,8 +54,16 @@ export class CreateTransferNotificationDto {
   @IsOptional()
   transferredToAddress?: string;
 
-  @ApiPropertyOptional({ description: 'Other iformations' })
+  @ApiPropertyOptional({ description: 'Other informations' })
   @IsString()
   @IsOptional()
   otherInfo?: string;
+
+
+  @ApiPropertyOptional({ description: 'Purpose' })
+  @IsString()
+  @IsOptional()
+  purpose?: string;
+
+  
 }

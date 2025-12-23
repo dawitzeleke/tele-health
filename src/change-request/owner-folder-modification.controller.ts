@@ -132,12 +132,12 @@ export class OwnerFolderModificationController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['requestType', 'ownerFolderId','assignedTo'],
+      required: ['requestType', 'ownerFolderId','assignedTo','raisedIssueRefNo'],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         description: { type: 'string', example: 'Optional description', nullable: true },
         assignedTo: { type: 'string', example: 'assigned-to-uuid' },
-        raisedIssueRefNo: { type: 'string', example: 'Optional raised Issue Ref No', nullable: true },
+        raisedIssueRefNo: { type: 'string', example: 'Optional raised Issue Ref No' },
         file: { type: 'string', format: 'binary', nullable: true },
       },
     },
@@ -284,7 +284,7 @@ export class OwnerFolderModificationController {
     }
 
 
-    @Post(':id/get-one-change-request')
+    @Get(':id/get-one-change-request')
     @Permissions('view-change-request')
     @ApiOperation({ summary: 'To get single change request detail!' })
     @ApiParam({ name: 'id', description: 'Change request ID', type: 'string' })

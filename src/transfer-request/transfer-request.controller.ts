@@ -71,8 +71,7 @@ export class tranferController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileFieldsInterceptor([
-      { name: 'titleDeed', maxCount: 1 },
-      { name: 'file', maxCount: 1 },
+      { name: 'file', maxCount: 1 }
     ])
   )
   @ApiBody({
@@ -83,10 +82,8 @@ export class tranferController {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         transferTo: { type: 'string', example: 'new-owner-id' },
         transferType: { type: 'string', enum: Object.values(TransferType) },
-        newTitleDeedNum: { type: 'string', example: 'Title deed 001' },
         titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
         description: { type: 'string', nullable: true },
-        titleDeed: { type: 'string', format: 'binary' },
         file: { type: 'string', format: 'binary', nullable: true },
       },
     },
@@ -288,10 +285,23 @@ export class tranferController {
     }
 
 
+    @Get(':refNo/get-transferring-notification-by-refno')
+    @Permissions('create-transfer-request')
+    @ApiOperation({ summary: 'View detail of single transferring notification by reference No!' })
+    @ApiParam({ name: 'refNo', description: 'transferring request ID', type: 'string' })
+    getTransferringNotificationDetailByRefNo(
+    @Param('id') refNo: string) {
+      return this.service.getTransferringRequestByRefNo(refNo);
+    }
 
-
-  
-
+    @Get(':refNo/get-transferring-notification-title-deed-url-by-refno')
+    @Permissions('create-transfer-request')
+    @ApiOperation({ summary: 'View detail of single transferring notification by reference No!' })
+    @ApiParam({ name: 'refNo', description: 'transferring request ID', type: 'string' })
+    getTransferringRequestTitleDeedUrl(
+      @Param('refNo') refNo: string) {
+      return this.service.getTransferringRequestTitleDeedUrl(refNo);
+    }
 
 
 }

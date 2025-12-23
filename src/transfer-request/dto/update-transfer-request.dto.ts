@@ -19,6 +19,10 @@ export class UpdateTranferRequestDto {
   @IsString()
   newTitleDeedNum?: string;
 
+  @ApiProperty({ example: 'notification refNo' })
+  @IsString()
+  notificationRefNo: string;
+
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsOptional()
   @IsString()

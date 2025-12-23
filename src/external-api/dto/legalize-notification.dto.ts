@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class CreateLegalizeNotificationDto {
   @ApiProperty({ description: 'Owner name (previous owner)' })
@@ -32,12 +32,12 @@ export class CreateLegalizeNotificationDto {
   @IsString()
   newDocCategory: string;
 
-   @ApiPropertyOptional({ example: 'First point X-axis' })
-  @IsOptional()
+   @ApiProperty({ example: 'First point X-axis' })
+   @IsNumber()
   firstPointX: number;
 
-  @ApiPropertyOptional({ example: 'First point y-axis' })
-  @IsOptional()
+  @ApiProperty({ example: 'First point y-axis' })
+  @IsNumber()
   firstPointY: number;
 
   @ApiProperty({ description: 'Purpose of title deed' })

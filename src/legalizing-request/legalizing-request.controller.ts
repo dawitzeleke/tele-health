@@ -67,101 +67,56 @@ export class legalizingController {
   @ApiBearerAuth('JWT')
   @Permissions('create-legalizing-request')
   @ApiOperation({ summary: 'Create legalizing  request' })
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'titleDeed', maxCount: 1 },
-      { name: 'file', maxCount: 1 },
-    ])
-  )
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['ownerFolderId','newTitleDeedNum','serialNum','documentCategoryId','firstPointX','firstPointY','titleDeedPurposeId','titleDeed'],
+      required: ['ownerFolderId','notificationRefNo','documentCategoryId','titleDeedPurposeId'],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
-        newTitleDeedNum: { type: 'string', example: 'Title deed 001' },
-        serialNum: { type: 'string', example: 'Serial 001' },
-        notificationRefNo: { type: 'string', example: 'DAMS/98765432/25' , nullable: true},
+        notificationRefNo: { type: 'string', example: 'LR/98765432/25'},
         documentCategoryId: { type: 'string', example: 'New document category UUID' },
-        firstPointX: {
-          type: 'number',
-          format: 'float',
-        },
-                firstPointY: {
-          type: 'number',
-          format: 'float',
-        },
         titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
         description: { type: 'string', nullable: true },
-        titleDeed: { type: 'string', format: 'binary' },
       },
     },
   })
   create(
-    @UploadedFiles()
-    files: {
-      titleDeed?: Express.Multer.File[];
-    },
+    
     @Body() dto: CreateLegalizingRequestDto,
     @Req() req: any,
   ) {
     return this.service.createLegalizingRequest(
       dto,
-      req.user.id,
-      files?.titleDeed?.[0],
+      req.user.id
     );
   }
 
 
   @Put(':id')
   @ApiBearerAuth('JWT')
-  @Permissions('update-legalizing-request')
-  @ApiOperation({ summary: 'Update legalizing request (only if status is CREATED)' })
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'titleDeed', maxCount: 1 }, // new title deed file (optional)
-      { name: 'file', maxCount: 1 }, // attachment (optional)
-    ])
-  )
+  @Permissions('create-legalizing-request')
+  @ApiOperation({ summary: 'Create legalizing  request' })
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['newTitleDeedNum','serialNum','documentCategoryId','firstPointX','firstPointY','titleDeedPurposeId','titleDeed'],
+      required: ['notificationRefNo','documentCategoryId','titleDeedPurposeId'],
       properties: {
-        newTitleDeedNum: { type: 'string', example: 'Title deed 001' },
-        serialNum: { type: 'string', example: 'Serial 001' },
-        notificationRefNo: { type: 'string', example: 'DAMS/98765432/25' , nullable: true},
+        notificationRefNo: { type: 'string', example: 'LR/98765432/25'},
         documentCategoryId: { type: 'string', example: 'New document category UUID' },
-        firstPointX: {
-          type: 'number',
-          format: 'float',
-        },
-                firstPointY: {
-          type: 'number',
-          format: 'float',
-        },
         titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
         description: { type: 'string', nullable: true },
-        titleDeed: { type: 'string', format: 'binary' },
       },
     },
   })
   update(
-    @Param('id') id: string,
+    @Param("id") id:string,
     @Body() dto: UpdateLegalizingRequestDto,
     @Req() req: any,
-    @UploadedFiles()
-    files: {
-      titleDeed?: Express.Multer.File[];
-    },
   ) {
     return this.service.updateLegalizingRequest(
       id,
       dto,
-      req.user.id,
-      files?.titleDeed?.[0], // new title deed file
+      req.user.id
     );
   }
 
@@ -298,9 +253,23 @@ export class legalizingController {
 
 
 
+    @Get(':refNo/get-legalizing-notification-by-refno')
+    @Permissions('create-legalizing-request')
+    @ApiOperation({ summary: 'View detail of single legalizing notification by reference No!' })
+    @ApiParam({ name: 'refNo', description: 'legalizing notification refrence number ', type: 'string' })
+    getLegalizingNotificationDetailByRefNo(
+      @Param('refNo') refNo: string) {
+      return this.service.getLegalizingRequestByRefNo(refNo);
+    }
 
-  
-
+    @Get(':refNo/get-legalizing-notification-title-deed-url')
+    @Permissions('create-legalizing-request')
+    @ApiOperation({ summary: 'View detail of single legalizing notification by reference No!' })
+    @ApiParam({ name: 'refNo', description: 'legalizing notification refrence number ', type: 'string' })
+    getLegalizingRequestTitleDeedUrl(
+      @Param('refNo') refNo: string) {
+      return this.service.getLegalizingRequestTitleDeedUrl(refNo);
+    }
 
 
 }

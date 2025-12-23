@@ -20,7 +20,7 @@ export class CreateChangeRequestDto {
   @ApiPropertyOptional({ example: 'Raised issue ref number' })
   @IsOptional()
   @IsString()
-  raisedIssueRefNo?: string;
+  raisedIssueRefNo: string;
 
   @ApiPropertyOptional({ example: 'Optional description' })
   @IsOptional()

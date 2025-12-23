@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RejectRequestDto } from './dto/verify-transfer-request.dto';
-import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, CategoryType } from '@prisma/client';
+import { RequestStatus, OwnerFolderStatus, ChangingOwnerFolderType, RequestType, DocumentStatus, CategoryType, TitleDeedPurpose } from '@prisma/client';
 import { ObsService } from 'src/obs/obs.service';
 import { OwnerFolderService } from 'src/owner-folder/owner-folder.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
@@ -63,9 +63,26 @@ export class TransferService {
 
 
 
+     const notification=await this.prisma.transferNotification.findFirst({
+        where:{
+          transferRefNo:dto.notificationRefNo
+        }
+      });
+
+      if(!notification)
+      {
+        throw new BadRequestException("Invalid transferring nofication refrence number!");
+      }
+
+
+      if(notification.isNotified)
+      {
+        throw new BadRequestException("This refrence number is already used for other request!");
+      }
+
     const checkNewTitleDeedEXistInOwnerFolder=await this.prisma.ownerFolder.findFirst({
       where:{
-        titleDeedNum:dto.newTitleDeedNum
+        titleDeedNum:notification.newTitleDeedNumber
       }
     });
 
@@ -76,7 +93,7 @@ export class TransferService {
 
     const checkNewTitleDeedEXistInTransfer=await this.prisma.transferRequest.findFirst({
       where:{
-        newTitleDeedNum:dto.newTitleDeedNum
+        newTitleDeedNum:notification.newTitleDeedNumber
       }
     });
 
@@ -87,14 +104,6 @@ export class TransferService {
 
 
     
-  
-    // Generate storage key
-    const titleDeedKey = `owner-folders/${dto.ownerFolderId}/${Date.now()}-${newTitleDeed.originalname}`;
-
-    // Upload to OBS
-    await this.obs.uploadObject(newTitleDeed.buffer, titleDeedKey, newTitleDeed.mimetype);
-
-
    
     let key = '';
 
@@ -109,8 +118,8 @@ export class TransferService {
         ownerFolderId: dto.ownerFolderId,
         transferType: dto.transferType,
         transferTo: dto.transferTo,
-        newTitleDeedNum: dto.newTitleDeedNum,
-        newTitleDeedFile: titleDeedKey,
+        newTitleDeedNum: notification.newTitleDeedNumber,
+        newTitleDeedFile: notification.newTitleDeedFile,
         description: dto.description,
         attachmentUrl: key || null,   // ✅ FIXED
         purposeId: dto.titleDeedPurposeId,
@@ -180,10 +189,28 @@ export class TransferService {
       throw new BadRequestException('Invalid owner selected!');
     }
 
+
+    const notification=await this.prisma.transferNotification.findFirst({
+        where:{
+          transferRefNo:dto.notificationRefNo
+        }
+      });
+
+      if(!notification)
+      {
+        throw new BadRequestException("Invalid transferring nofication refrence number!");
+      }
+
+
+      if(notification.isNotified)
+      {
+        throw new BadRequestException("This refrence number is already used for other request!");
+      }
+
     // Check title deed duplication in owner folders
     const checkNewTitleDeedInOwnerFolder = await this.prisma.ownerFolder.findFirst({
       where: {
-        titleDeedNum: dto.newTitleDeedNum,
+        titleDeedNum: notification.newTitleDeedNumber,
         NOT: { id: ownerFolder.id }, // exclude same folder
       },
     });
@@ -197,7 +224,7 @@ export class TransferService {
     // Check title deed duplication in transfer requests
     const checkNewTitleDeedInTransfer = await this.prisma.transferRequest.findFirst({
       where: {
-        newTitleDeedNum: dto.newTitleDeedNum,
+        newTitleDeedNum: notification.newTitleDeedNumber,
         NOT: { id }, // exclude itself
       },
     });
@@ -219,13 +246,6 @@ export class TransferService {
 
     
 
-    // Upload NEW TITLE DEED (optional)
-    let newTitleDeedKey = request.newTitleDeedFile;
-
-    if (titleDeed) {
-      newTitleDeedKey = `owner-folders/${request.ownerFolderId}/${Date.now()}-${titleDeed.originalname}`;
-      await this.obs.uploadObject(titleDeed.buffer, newTitleDeedKey, titleDeed.mimetype);
-    }
 
     // Final update action
     return await this.prisma.transferRequest.update({
@@ -233,8 +253,8 @@ export class TransferService {
       data: {
         transferType: dto.transferType,
         transferTo: dto.transferTo,
-        newTitleDeedNum: dto.newTitleDeedNum,
-        newTitleDeedFile: newTitleDeedKey,
+        newTitleDeedNum: notification.newTitleDeedNumber,
+        newTitleDeedFile: notification.newTitleDeedFile,
         description: dto.description,
         attachmentUrl: attachmentKey,
         purposeId:dto.titleDeedPurposeId
@@ -981,6 +1001,43 @@ export class TransferService {
       };
 
   }
+
+
+
+  async getTransferringRequestByRefNo(refNo:string)
+    {
+        const notification=await this.prisma.transferNotification.findFirst({
+          where:{
+            transferRefNo:refNo
+          }
+        });
+  
+        if(!notification)
+        {
+          throw new BadRequestException("Invalid transferring nofication refrence number!");
+        }
+
+        return notification;
+    }
+  
+    async getTransferringRequestTitleDeedUrl(refNo:string)
+    {
+        const notification=await this.prisma.transferNotification.findFirst({
+          where:{
+            transferRefNo:refNo
+          }
+        });
+  
+        if(!notification)
+        {
+          throw new BadRequestException("Invalid transfer nofication refrence number!");
+        }
+  
+        
+  
+        return {url:await this.obs.getObjectUrl(notification.newTitleDeedFile)};
+    }
+  
 
 
 

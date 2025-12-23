@@ -19,7 +19,6 @@ export class DashboardController {
     @Query('subcityId') subcityId?: string,
     @Query('woredaId') woredaId?: string
   ) {
-    console.log('REQ USER:', req.user);  // Add this to debug
     return this.dashboardService.getDashboard(req.user?.id, subcityId, woredaId);
   }
 
