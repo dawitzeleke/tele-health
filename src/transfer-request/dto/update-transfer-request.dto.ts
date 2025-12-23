@@ -14,10 +14,6 @@ export class UpdateTranferRequestDto {
   @IsEnum(TransferType)
   transferType?: TransferType;
 
-  @ApiPropertyOptional({ example: 'New Title Deed 001' })
-  @IsOptional()
-  @IsString()
-  newTitleDeedNum?: string;
 
   @ApiProperty({ example: 'notification refNo' })
   @IsString()

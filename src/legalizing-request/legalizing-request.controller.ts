@@ -256,7 +256,7 @@ export class legalizingController {
     @Get(':refNo/get-legalizing-notification-by-refno')
     @Permissions('create-legalizing-request')
     @ApiOperation({ summary: 'View detail of single legalizing notification by reference No!' })
-    @ApiParam({ name: 'refNo', description: 'legalizing notification refrence number ', type: 'string' })
+    @ApiParam({ name: 'refNo', description: 'Legalizing notification refrence number ', type: 'string' })
     getLegalizingNotificationDetailByRefNo(
       @Param('refNo') refNo: string) {
       return this.service.getLegalizingRequestByRefNo(refNo);
@@ -265,7 +265,7 @@ export class legalizingController {
     @Get(':refNo/get-legalizing-notification-title-deed-url')
     @Permissions('create-legalizing-request')
     @ApiOperation({ summary: 'View detail of single legalizing notification by reference No!' })
-    @ApiParam({ name: 'refNo', description: 'legalizing notification refrence number ', type: 'string' })
+    @ApiParam({ name: 'refNo', description: 'Legalizing notification refrence number ', type: 'string' })
     getLegalizingRequestTitleDeedUrl(
       @Param('refNo') refNo: string) {
       return this.service.getLegalizingRequestTitleDeedUrl(refNo);

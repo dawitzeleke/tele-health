@@ -12,7 +12,7 @@ import { RejectDto } from 'src/owner-folder/dto/reject.dto';
 export class TransferService {
   constructor(private prisma: PrismaService,private obs: ObsService,private ownerFolderService:OwnerFolderService) {}
 
-  async createTransferRequest(dto: CreateTranferRequestDto, userId: string, newTitleDeed?: Express.Multer.File, file?: Express.Multer.File) {
+  async createTransferRequest(dto: CreateTranferRequestDto, userId: string, file?: Express.Multer.File) {
     const ownerFolder = await this.prisma.ownerFolder.findUnique({ where: { id: dto.ownerFolderId },include:{
        documentCategory:true
     } });
@@ -43,12 +43,7 @@ export class TransferService {
     }
 
 
-    if(!newTitleDeed)
-    {
-      throw new BadRequestException('Please attach the new title deed!');
-    }
-
-
+   
     const transferTo=await this.prisma.owner.findUnique({
       where:{
         id:dto.transferTo

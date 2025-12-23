@@ -3,7 +3,7 @@ import { TransferService } from './transfer-request.service';
 import { CreateTranferRequestDto } from './dto/create-transfer-request.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { Permissions } from '../auth/permissions.decorator';
-import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import {  TransferType } from '@prisma/client';
 import { UpdateTranferRequestDto } from './dto/update-transfer-request.dto';
 import { AuthGuard } from '@nestjs/passport';
@@ -67,69 +67,64 @@ export class tranferController {
   @Post()
   @ApiBearerAuth('JWT')
   @Permissions('create-transfer-request')
-  @ApiOperation({ summary: 'Create title deed transferring  request' })
+  @ApiOperation({ summary: 'Create title deed transferring request' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'file', maxCount: 1 }
-    ])
-  )
+  // 1. Changed to FileInterceptor for a single file named 'file'
+  @UseInterceptors(FileInterceptor('file')) 
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['ownerFolderId', 'transferType','transferTo','newTitleDeedNum','titleDeedPurposeId','titleDeed'],
+      required: [
+        'ownerFolderId', 
+        'notificationRefNo',
+        'transferType', 
+        'transferTo', 
+        'titleDeedPurposeId'
+      ],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
+        notificationRefNo: { type: 'string', example: 'Notification refrence number' },
         transferTo: { type: 'string', example: 'new-owner-id' },
         transferType: { type: 'string', enum: Object.values(TransferType) },
-        titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
+        titleDeedPurposeId: { type: 'string', example: 'title-deed-purpose-uuid' },
         description: { type: 'string', nullable: true },
         file: { type: 'string', format: 'binary', nullable: true },
       },
     },
   })
   create(
-    @UploadedFiles()
-    files: {
-      titleDeed?: Express.Multer.File[];
-      file?: Express.Multer.File[];
-    },
     @Body() dto: CreateTranferRequestDto,
     @Req() req: any,
+    // 2. Changed to @UploadedFile() (singular)
+    @UploadedFile() file: Express.Multer.File, 
   ) {
     return this.service.createTransferRequest(
       dto,
       req.user.id,
-      files?.titleDeed?.[0],
-      files?.file?.[0],
+      file, // 3. Passing the single file directly
     );
   }
 
 
   @Put(':id')
   @ApiBearerAuth('JWT')
-  @Permissions('update-transfer-request')
+  @Permissions('create-transfer-request')
   @ApiOperation({ summary: 'Update transfer request (only if status is CREATED)' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'titleDeed', maxCount: 1 }, // new title deed file (optional)
-      { name: 'file', maxCount: 1 }, // attachment (optional)
-    ])
-  )
+   @UseInterceptors(FileInterceptor('file')) 
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['transferType'], // only this required to update
+      required: [ 'notificationRefNo',
+        'transferType', 
+        'transferTo', 
+        'titleDeedPurposeId'], // only this required to update
       properties: {
         transferType: { type: 'string', enum: Object.values(TransferType) },
+         notificationRefNo: { type: 'string', example: 'Notification refrence number' },
         transferTo: { type: 'string', example: 'new-owner-id' },
-        newTitleDeedNum: { type: 'string', example: 'New Title Deed 001' },
         description: { type: 'string', nullable: true },
         titleDeedPurposeId: { type: 'string', example: 'title deed purpose UUID' },
-
-        // Optional file uploads
-        titleDeed: { type: 'string', format: 'binary', nullable: true },
         file: { type: 'string', format: 'binary', nullable: true },
       },
     },
@@ -138,18 +133,13 @@ export class tranferController {
     @Param('id') id: string,
     @Body() dto: UpdateTranferRequestDto,
     @Req() req: any,
-    @UploadedFiles()
-    files: {
-      titleDeed?: Express.Multer.File[];
-      file?: Express.Multer.File[];
-    },
+     @UploadedFile() file: Express.Multer.File
   ) {
     return this.service.updateTransferRequest(
       id,
       dto,
       req.user.id,
-      files?.titleDeed?.[0], // new title deed file
-      files?.file?.[0],      // other attachment
+      file    // other attachment
     );
   }
 
@@ -288,16 +278,16 @@ export class tranferController {
     @Get(':refNo/get-transferring-notification-by-refno')
     @Permissions('create-transfer-request')
     @ApiOperation({ summary: 'View detail of single transferring notification by reference No!' })
-    @ApiParam({ name: 'refNo', description: 'transferring request ID', type: 'string' })
+    @ApiParam({ name: 'refNo', description: 'transferring notification refrence number', type: 'string' })
     getTransferringNotificationDetailByRefNo(
-    @Param('id') refNo: string) {
+    @Param('refNo') refNo: string) {
       return this.service.getTransferringRequestByRefNo(refNo);
     }
 
     @Get(':refNo/get-transferring-notification-title-deed-url-by-refno')
     @Permissions('create-transfer-request')
     @ApiOperation({ summary: 'View detail of single transferring notification by reference No!' })
-    @ApiParam({ name: 'refNo', description: 'transferring request ID', type: 'string' })
+    @ApiParam({ name: 'refNo', description: 'transferring notification refrence number', type: 'string' })
     getTransferringRequestTitleDeedUrl(
       @Param('refNo') refNo: string) {
       return this.service.getTransferringRequestTitleDeedUrl(refNo);
