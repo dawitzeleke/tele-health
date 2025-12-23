@@ -456,6 +456,7 @@ model TransferRequest {
   requestedById  String
   ownerFolderId  String
   transferTo     String
+   notificationRef         String?
   transferToOwner    Owner    @relation(fields: [transferTo], references: [id])
   transferType       TransferType
   newTitleDeedFile  String

@@ -373,6 +373,19 @@ export class LegalizingService {
    
     return this.prisma.$transaction(async (tx) => {
 
+      if(request. notificationRef)
+      {
+        await this.prisma.legalizingNotification.updateMany({
+          where:{
+            legalizingRefNo:request. notificationRef
+          },
+          data:{
+            isNotified:true
+          }
+        });
+      }
+
+
       await tx.actions.create({
         data: {
           action: 'APPROVED BY CENTRAL',

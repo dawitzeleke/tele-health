@@ -118,6 +118,7 @@ export class TransferService {
         description: dto.description,
         attachmentUrl: key || null,   // ✅ FIXED
         purposeId: dto.titleDeedPurposeId,
+         notificationRef:dto.notificationRefNo
       },
     });
 
@@ -252,7 +253,8 @@ export class TransferService {
         newTitleDeedFile: notification.newTitleDeedFile,
         description: dto.description,
         attachmentUrl: attachmentKey,
-        purposeId:dto.titleDeedPurposeId
+        purposeId:dto.titleDeedPurposeId,
+        notificationRef:dto.notificationRefNo
       },
     });
   }
@@ -419,6 +421,8 @@ export class TransferService {
    
     return this.prisma.$transaction(async (tx) => {
 
+
+
       await tx.actions.create({
         data: {
           action: 'APPROVED BY CENTRAL',
@@ -437,6 +441,18 @@ export class TransferService {
         where: { id: requestId },
         data: { status: RequestStatus.APPROVED_CENTRAL },
       });
+
+      if(request. notificationRef)
+      {
+        await this.prisma.transferNotification.updateMany({
+          where:{
+            transferRefNo:request. notificationRef
+          },
+          data:{
+            isNotified:true
+          }
+        });
+      }
 
 
       const newOwnerFolder = await tx.ownerFolder.create({
