@@ -41,6 +41,12 @@ export class AuditService {
       this.prisma.audit.count({ where }),
       this.prisma.audit.findMany({
         where,
+        include:{createdByUser:{
+          select:{
+            name:true,
+            phone:true
+          }
+        }},
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,

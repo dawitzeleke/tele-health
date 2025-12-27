@@ -8,18 +8,6 @@ export class PrismaUserInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
-    if (req.user?.id) {
-      this.prisma.userId = req.user.id; // now PrismaService is defined
-    } else {
-      console.warn('PrismaUserInterceptor: no req.user found');
-    }
-
-    this.prisma.ipAddress =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      req.ip ||
-      req.socket?.remoteAddress ||
-      null;
-
     return next.handle();
   }
 }

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -22,8 +22,16 @@ import { TitleDeedPurposeModule } from './title-deed-purpose/title-deed-purpose.
 import { ExternalApiModule } from './external-api/external-api.module';
 import { LegalizingModule } from './legalizing-request/legalizing-request.module';
 import { AuditModule } from './audit/audit.module';
+import { ClsModule, ClsService } from 'nestjs-cls';
+import { ContextMiddleware } from './src/common/middleware/context.middleware';
+import { AuditInterceptor } from './src/common/middleware/src/common/interceptors/audit.interceptor';
 @Module({
-  imports: [ConfigModule.forRoot({
+  imports: [ClsModule.forRoot({
+      global: true,
+      middleware: { 
+        mount: true, // This automatically sets up the CLS context for every request
+      },
+    }),ConfigModule.forRoot({
       isGlobal: true, // makes process.env accessible anywhere
     }),
     ScheduleModule.forRoot(),
@@ -52,7 +60,18 @@ import { AuditModule } from './audit/audit.module';
       provide: APP_INTERCEPTOR,
       useClass: PrismaUserInterceptor,
     },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: AuditInterceptor,
+    }
   ]
  
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(ContextMiddleware)
+      // Ensure this runs for all routes
+      .forRoutes({ path: '*', method: RequestMethod.ALL });
+  }
+}

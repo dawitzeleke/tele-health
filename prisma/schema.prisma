@@ -103,7 +103,6 @@ model User {
   // Relations
   createdOwnerFolders        OwnerFolder[]
   performedOwnershipChanges  OwnershipChange[]
-  audits                     Audit[]
 
   @@index([roleId])
   @@index([subcityId])
@@ -134,6 +133,7 @@ model User {
   changeRequestAssignedTos ChangeRequest[] @relation("ChangeRequestAssignedTo")
   changeRequestSubcityAdmins ChangeRequest[] @relation("ChangeRequestSubcityAdmin")
   changeRequestCentralAdmins ChangeRequest[] @relation("ChangeRequestCentralAdmin")
+  audits Audit[] @relation("AuditCreatedBy")
 }
 
 model Role {
@@ -456,7 +456,7 @@ model TransferRequest {
   requestedById  String
   ownerFolderId  String
   transferTo     String
-   notificationRef         String?
+  notificationRef         String?
   transferToOwner    Owner    @relation(fields: [transferTo], references: [id])
   transferType       TransferType
   newTitleDeedFile  String
@@ -496,6 +496,7 @@ model Audit {
   action     String   // "CREATE", "UPDATE", "DELETE"
   changes    Json?    // Store before/after snapshot
   createdBy  String?  // user ID who performed the action
+  createdByUser          User?     @relation("AuditCreatedBy",fields: [createdBy], references: [id])
   ipAddress  String?
   createdAt  DateTime @default(now())
 
@@ -506,7 +507,6 @@ model Audit {
   @@index([createdAt])
   @@index([modelName, recordId])
 
-  users User[]
 }
 
 model Actions {
