@@ -876,7 +876,7 @@ export class OwnerFolderModificationService {
   }
 
 
-  async getChangeRequestById(requestId:string)
+  async getChangeRequestById(requestId:string,userId:string)
   {
     const request=await this.prisma.changeRequest.findFirst(
       {
@@ -908,6 +908,20 @@ export class OwnerFolderModificationService {
       throw new BadRequestException("Invalid change request!");
     }
 
+    let action: string | null = null;
+
+    if(request.assignedToId==userId && request.status == RequestStatus.CREATED)
+    {
+      action="SUBMIT";
+    }
+    else if(request.subcityAdminId==userId && request.status == RequestStatus.SUBMITTED)
+    {
+      action="VERIFY";
+    }
+     else if(request.centralAdminId==userId && request.status == RequestStatus.APPROVED_SUBCITY)
+    {
+      action="APPROVE";
+    }
    
 
     return {
@@ -943,7 +957,8 @@ export class OwnerFolderModificationService {
             ...doc,
             url: await this.getDocumentUrl(doc.id),
           }))
-        )
+        ),
+        action:action
 
     };
 

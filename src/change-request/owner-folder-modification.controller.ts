@@ -293,7 +293,7 @@ export class OwnerFolderModificationController {
       @Req() req: any,
     )
     {
-      return this.service.getChangeRequestById(id);
+      return this.service.getChangeRequestById(id,req.user.id);
     }
   
   
