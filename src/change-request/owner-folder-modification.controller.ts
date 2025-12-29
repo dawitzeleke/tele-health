@@ -87,7 +87,7 @@ export class OwnerFolderModificationController {
   }
 
 
-   @Get()
+    @Get()
     @ApiBearerAuth('JWT') // <-- method-level for Swagger
     @Permissions('view-change-request')
     @ApiOperation({ summary: 'List visible change requests ( pagination via query )' })
@@ -132,7 +132,7 @@ export class OwnerFolderModificationController {
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['requestType', 'ownerFolderId','assignedTo','raisedIssueRefNo'],
+      required: [ 'ownerFolderId','assignedTo','raisedIssueRefNo'],
       properties: {
         ownerFolderId: { type: 'string', example: 'owner-folder-uuid' },
         description: { type: 'string', example: 'Optional description', nullable: true },

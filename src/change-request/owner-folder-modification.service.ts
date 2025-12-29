@@ -475,7 +475,7 @@ export class OwnerFolderModificationService {
     });
 
     if (!currentUser?.subcityId) {
-      return [userId];
+      return [];
     }
 
     return this.prisma.user.findMany({
