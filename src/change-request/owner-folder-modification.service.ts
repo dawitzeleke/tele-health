@@ -428,7 +428,7 @@ export class OwnerFolderModificationService {
         }
       });
 
-      return await this.prisma.changeRequest.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_SUBCITY } });
+      return await this.prisma.changeRequest.update({ where: { id:requestId }, data: { status: RequestStatus.APPROVED_CENTRAL } });
 
     });
 
@@ -790,7 +790,7 @@ export class OwnerFolderModificationService {
     });
 
     return {
-      transferRequestId: updated.id,
+      changeRequestId: updated.id,
       ownerFolderId: updated.ownerFolderId,
       serialNum: updated.ownerFolder.serialNum,
       titleDeedNum: updated.ownerFolder.titleDeedNum,
@@ -1010,9 +1010,5 @@ export class OwnerFolderModificationService {
 
     return "/"+pathParts.join('/');
   }
-
-
-
-
 
 }
