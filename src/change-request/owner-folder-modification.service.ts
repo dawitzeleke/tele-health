@@ -653,32 +653,40 @@ export class OwnerFolderModificationService {
             woreda: { include: { subcity: true } },
             documentCategory: true,
           },
-        }
+        },
+        assignedTo:true,
+        requestedBy:true
         
       },
     });
 
     return requests.map((r) => ({
-      transferRequestId: r.id,
+      changeRequestId: r.id,
       ownerFolderId: r.ownerFolderId,
-      serialNum: r.ownerFolder.serialNum,
-      ownerId: r.ownerFolder.ownerId,
       ownerName: r.ownerFolder.owner?.name ?? null,
-
-      woredaId: r.ownerFolder.woredaId,
-      subcityId: r.ownerFolder.woreda?.subcityId ?? null,
-      woredaName: r.ownerFolder.woreda?.name ?? null,
-      subcityName: r.ownerFolder.woreda?.subcity?.name ?? null,
-
-      categoryId: r.ownerFolder.documentCategoryId,
-      documentCategoryName: r.ownerFolder.documentCategory?.name ?? null,
-      documentCategoryType: r.ownerFolder.documentCategory?.categoryType ?? null,
-
-      status: r.status,
-      subcityAdminId: r.subcityAdminId,
-      centralAdminId: r.centralAdminId,
-      description: r.description,
+      titleDeedNum: r.ownerFolder.titleDeedNum,
+      serialNum: r.ownerFolder.serialNum,
+      name: r.ownerFolder.name,
+      assignedTo:r.assignedToId,
+      assignedToName:r.assignedTo.name,
       attachmentUrl: r.attachmentUrl,
+      requestedById:r.requestedById,
+      requestedByName:r.requestedBy.name,
+      status:r.status,
+      subcityAdminId:r.subcityAdminId,
+      centralAdminId:r.centralAdminId,
+      subcityId:r.ownerFolder.woreda.subcityId,
+      subcityName:r.ownerFolder.woreda.subcity.name,
+      woredaId: r.ownerFolder.woredaId,
+      woredaName: r.ownerFolder.woreda.name,
+      categoryId: r.ownerFolder.documentCategoryId,
+      categoryName: r.ownerFolder.documentCategory.name,
+      ownerId: r.ownerFolder.ownerId,
+      reviewComment: r.reviewComment,
+      approveComment: r.approveComment,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt
+
     }));
   }
 
