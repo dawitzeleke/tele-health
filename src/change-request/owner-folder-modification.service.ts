@@ -922,7 +922,17 @@ export class OwnerFolderModificationService {
     {
       action="APPROVE";
     }
-   
+
+    const actions = await this.prisma.actions.findMany({
+      where: {
+        modelName: "ChangeRequest",
+        rowId: request.id
+      },
+      include:{
+        createdBy:true
+      }
+    });
+    
 
     return {
         "changeRequestId":request.id,
@@ -958,7 +968,8 @@ export class OwnerFolderModificationService {
             url: await this.getDocumentUrl(doc.id),
           }))
         ),
-        action:action
+        action:action,
+        actionHistorys:actions
 
     };
 
