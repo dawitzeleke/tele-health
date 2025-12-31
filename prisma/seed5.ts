@@ -72,6 +72,43 @@ async function main() {
   console.log('✅ 100 TransferNotification records seeded');
 
   console.log('🎉 Seeding completed successfully!');
+
+
+  const legalizingNotificationsData = Array.from({ length: 100 }).map(
+    (_, i) => ({
+      ownerName: randomFrom(names),
+      subcityName: randomFrom(subcities),
+      woredaName: randomFrom(woredas),
+
+      legalizingRefNo: `LEG-${Date.now()}-${i}`,
+      refNo: Math.random() > 0.5 ? `REF-${randomNumber(5)}` : null,
+
+      newTitleDeedNumber: `NEW-TD-${randomNumber(6)}`,
+      newTitleDeedFile: `new_title_deed_${i}.pdf`,
+      serialNumber:
+        Math.random() > 0.4 ? `SN-${randomNumber(8)}` : null,
+
+      // 🔴 IMPORTANT PART
+      newDocCategory: 'UNLEGALIZED',
+
+      firstPointX: parseFloat((Math.random() * 100).toFixed(6)),
+      firstPointY: parseFloat((Math.random() * 100).toFixed(6)),
+
+      purpose: 'Title Deed Legalization',
+
+      otherInfo:
+        Math.random() > 0.5 ? 'Generated for seed testing' : null,
+    })
+  );
+
+  await prisma.legalizingNotification.createMany({
+    data: legalizingNotificationsData,
+  });
+
+  console.log('✅ 100 LegalizingNotification (UNLEGALIZED) records seeded');
+
+
+  
 }
 
 main()
