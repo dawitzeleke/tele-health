@@ -548,6 +548,7 @@ export class TransferService {
 
     return {
       transferRequestId: item.id,
+      notificationRef: item.notificationRef,
       ownerFolderId: item.ownerFolderId,
       ownerName: item.ownerFolder.owner?.name ?? null,
       titleDeedNum: item.ownerFolder.titleDeedNum,
