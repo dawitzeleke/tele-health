@@ -492,6 +492,7 @@ export class LegalizingService {
       oldName:item.name,
       oldDocumentCategory:item.prevDocumentCategory.name,
       newDocumentCategory:item.documentCategory.name,
+      newDocumentCategoryId:item.documentCategoryId,
       newPurpose:item.purpose.name,
       newFirstPointX:item.firstPointX,
       newFirstPointY:item.firstPointY,
