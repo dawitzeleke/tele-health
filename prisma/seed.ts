@@ -82,9 +82,9 @@ async function main() {
 
 
 
-    {name:'view-raised-issues',group:'Notification Management',type:'subcity_admin'}, 
-    {name:'view-transfer-notification',group:'Notification Management',type:'subcity_admin'},
-    {name:'view-legalizing-notification',group:'Notification Management',type:'subcity_admin'}, 
+    {name:'view-raised-issues',group:'Raised Issue Management',type:'subcity_admin'}, 
+    {name:'view-transfer-notification',group:'Transfer Notification Management',type:'subcity_admin'},
+    {name:'view-legalizing-notification',group:'Legalizing Notification Management',type:'subcity_admin'}, 
 
     {name:'view-audit-logs',group:'Audit and Logs Management',type:'admin'}, 
     
@@ -100,6 +100,17 @@ async function main() {
       await prisma.permission.create({
         data: {
           name: p.name,
+          category: p.group,
+        },
+      });
+    }
+    else 
+    {
+       await prisma.permission.updateMany({
+        where:{
+          id:permission.id
+        },
+        data: {
           category: p.group,
         },
       });
@@ -421,7 +432,7 @@ async function main() {
 
 
     const allRoles = await prisma.role.findMany();
-console.log(allRoles.map(r => r.name));
+    console.log(allRoles.map(r => r.name));
 
     // ==========================
     //  CREATE SUBCITY ADMINS + ENCODERS FOR EACH SUBCITY
