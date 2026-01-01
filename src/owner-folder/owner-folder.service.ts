@@ -1480,6 +1480,7 @@ export class OwnerFolderService {
       status: item.status,
       subcityAdminId: item.subcityAdminId,
       centralAdminId: item.centralAdminId,
+      createdAt:item.createdAt
     }));
 
     return {
