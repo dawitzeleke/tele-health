@@ -130,7 +130,7 @@ export class OwnerFolderService {
 
       if(!dto.firstPointX || !dto.firstPointY)
       {
-        throw new BadRequestException('Enter X-axis and Y-axis of the frist point!');
+        throw new BadRequestException('Enter X-axis and Y-axis of the first point!');
       }
 
       storageUrl = `owner-folders/${dto.serialNum}/${Date.now()}-${titleDeed.originalname}`;

@@ -169,46 +169,56 @@ export class OwnerService {
   async getOwnerDetailByIdType(validateOwnerId: ValidateOwnerId) {
     const { ownerIdType, id, regionCode, licenseGrade } = validateOwnerId;
 
-    if (ownerIdType === OwnerIdType.FAYDA) {
+    if (ownerIdType === OwnerIdType.FAYDA) 
+    {
       return {name:this.generateRandomHabeshaName()};
-    } else if (ownerIdType === OwnerIdType.RESIDENCE) {
+    } 
+    else if (ownerIdType === OwnerIdType.RESIDENCE) 
+    {
       return {name:this.generateRandomHabeshaName()};
-    } else if (ownerIdType === OwnerIdType.TIN) {
+    } 
+    else if (ownerIdType === OwnerIdType.TIN) 
+    {
       const url = `http://196.188.240.67/gateway/mor/tax_payerInfo?tin=${id}`;
 
 
-    try {
-      const response = await axios.get(url, { validateStatus: () => true });
+      try {
+        const response = await axios.get(url, { validateStatus: () => true });
 
-      if (response.status !== 200) {
-      const data: any = response.data; // cast to any
-      const message = data?.message || 'Failed to fetch TIN info';
-      throw new HttpException(message, response.status);
-    }
-      const details = (response.data as any)?.taxPayerDetails;
-      if (!details) {
-        throw new HttpException('Taxpayer details not found', 404);
+        if (response.status !== 200) {
+        const data: any = response.data; // cast to any
+        const message = data?.message || 'Failed to fetch TIN info';
+        throw new HttpException(message, response.status);
+      }
+        const details = (response.data as any)?.taxPayerDetails;
+        if (!details) {
+          throw new HttpException('Taxpayer details not found', 404);
+        }
+
+
+        const firstName = details.FIRST_NAME?.trim() || '';
+        const middleName = details.MIDDLE_NAME?.trim() || '';
+        const lastName = details.LAST_NAME.trim().replace(/-+$/, '');          
+
+        let name = [firstName, middleName, lastName].filter(Boolean).join(' ');
+
+        if(!name || name=="")
+        {
+          name=details.REGIST_NAME;
+        }
+
+        return { name };
+        
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Failed to fetch TIN info';
+        throw new HttpException(message, HttpStatus.INTERNAL_SERVER_ERROR);
       }
 
 
-      const firstName = details.FIRST_NAME?.trim() || '';
-      const middleName = details.MIDDLE_NAME?.trim() || '';
-      const lastName =
-        details.LAST_NAME && details.LAST_NAME !== '--'
-          ? details.LAST_NAME.trim()
-          : '';
-
-      const name = [firstName, middleName, lastName].filter(Boolean).join(' ');
-
-      return { name };
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to fetch TIN info';
-      throw new HttpException(message, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-
-
-    } else {
+    } 
+    else 
+    {
       if (!regionCode || !licenseGrade) {
         throw new HttpException(
           'regionCode and licenseGrade are required for DRIVER LICENSE lookup',
