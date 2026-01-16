@@ -1390,6 +1390,7 @@ export class OwnerFolderService {
         { owner: { name: { contains: term, mode: 'insensitive' } } },
         { serialNum: { contains: term, mode: 'insensitive' } },
         { titleDeedNum: { contains: term, mode: 'insensitive' } },
+        { name: { contains: term, mode: 'insensitive' } },
         { woreda: { name: { contains: term, mode: 'insensitive' } } },
         { woreda: { subcity: { name: { contains: term, mode: 'insensitive' } } } },
         { documentCategory: { name: { contains: term, mode: 'insensitive' } } },
