@@ -93,7 +93,7 @@ export class UsersService {
         where,
         skip,
         take: limit,
-        include: { role: true },
+        include: { role: true,subcity:true },
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.user.count({ where }),
