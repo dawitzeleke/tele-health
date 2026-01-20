@@ -1424,7 +1424,7 @@ export class OwnerFolderService {
       { createdById: user.id },
       { subcityAdminId: user.id },
       { centralAdminId: user.id },
-      { status: 'APPROVED_CENTRAL' }
+      { status: OwnerFolderStatus.APPROVED }
     ];
 
    
