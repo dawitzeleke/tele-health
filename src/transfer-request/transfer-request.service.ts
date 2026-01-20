@@ -683,32 +683,11 @@ export class TransferService {
     where.OR = [
       { requestedById: user.id },
       { subcityAdminId: user.id },
-      { centralAdminId: user.id },
+      { centralAdminId: user.id }
+      
     ];
 
-    // --------------------------------------
-    // Subcity Admin (VERIFY)
-    // --------------------------------------
-    if (canVerify) {
-      where.OR.push({
-        AND: [
-          { subcityAdminId: null },
-          { status: 'SUBMITTED' },
-        ],
-      });
-    }
-
-    // --------------------------------------
-    // Central Admin (APPROVE)
-    // --------------------------------------
-    if (canApprove) {
-      where.OR.push({
-        AND: [
-          { centralAdminId: null },
-          { status: 'APPROVED_SUBCITY' },
-        ],
-      });
-    }
+    
 
     return this.fetchResult(where, skip, limit, page);
   }

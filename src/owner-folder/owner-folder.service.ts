@@ -1424,17 +1424,10 @@ export class OwnerFolderService {
       { createdById: user.id },
       { subcityAdminId: user.id },
       { centralAdminId: user.id },
+      { status: 'APPROVED_CENTRAL' }
     ];
 
-    // Subcity Admin can VERIFY
-    if (canVerify) {
-      where.OR.push({ AND: [{ subcityAdminId: null }, { status: 'SUBMITTED' }] });
-    }
-
-    // Central Admin can APPROVE
-    if (canApprove) {
-      where.OR.push({ AND: [{ centralAdminId: null }, { status: 'VERIFIED' }] });
-    }
+   
 
     return this.fetchResult(where, skip, limit, page);
   }
