@@ -1,1 +1,10 @@
-import { Module } from '@nestjs/common';\nimport { VipRequestsController } from './vip-requests.controller';\nimport { VipRequestsService } from './vip-requests.service';\n\n@Module({\n  controllers: [VipRequestsController],\n  providers: [VipRequestsService],\n  exports: [VipRequestsService],\n})\nexport class VipRequestsModule {}
+import { Module } from '@nestjs/common';
+import { VipRequestsController } from './vip-requests.controller';
+import { VipRequestsService } from './vip-requests.service';
+
+@Module({
+  controllers: [VipRequestsController],
+  providers: [VipRequestsService],
+  exports: [VipRequestsService],
+})
+export class VipRequestsModule {}
