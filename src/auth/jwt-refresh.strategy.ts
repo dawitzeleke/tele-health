@@ -23,6 +23,7 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
       phone: payload.phone,
       role: payload.role,
       permissions: payload.permissions || [],
+      branchId:payload.branchId
     };
   }
 }

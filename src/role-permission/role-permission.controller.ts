@@ -45,14 +45,14 @@ export class RolePermissionController {
   }
 
   @Get('roles-with-permissions')
-  @Permissions('view-role-permission')
+  @Permissions('view-role')
   @ApiOperation({ summary: 'Get all roles with permissions' })
   async getRolesWithPermissions() {
     return this.service.getRolesWithPermissions();
   }
 
   @Get('permissions')
-  @Permissions('view-role-permission')
+  @Permissions('view-role')
   @ApiOperation({ summary: 'Get all permissions' })
   async getAllPermissions() {
     return this.service.getAllPermissions();
@@ -60,14 +60,14 @@ export class RolePermissionController {
 
 
   @Get('getAllPermissionsByCategory')
-  @Permissions('view-role-permission')
+  @Permissions('view-role')
   @ApiOperation({ summary: 'Get all permissions' })
   async getAllPermissionsByCategory() {
     return this.service.getAllPermissionsByCategory();
   }
 
   @Get('getOneRole/:id')
-  @Permissions('view-role-permission')
+  @Permissions('view-role')
   @ApiOperation({ summary: 'Get one role with ID' })
   async getOne(@Param('id') id: string) {
     return this.service.getOneRole(id);

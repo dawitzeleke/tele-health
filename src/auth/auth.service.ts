@@ -12,17 +12,17 @@ export class AuthService {
     
   ) {}
 
-  async login(phone: string, password: string) {
+  async login(email: string, password: string) {
   // Find user with role and permissions
   const user = await this.prisma.user.findFirst({
-    where: { phone },
+    where: { email },
     include: {
       role: {
         include: {
           permissions: { include: { permission: true } }
         },
       },
-      subcity:true
+      branch:true
     },
   });
 
@@ -40,9 +40,10 @@ export class AuthService {
   // JWT payload includes role and permissions
   const payload = {
     sub: user.id,
-    phone: user.phone,
+    phoneNumber: user.phoneNumber,
     role: user.role?.name ?? null,
     permissions: userPermissions,
+    branchId:user.branchId
   };
 
   // Ensure JWT secrets exist
@@ -75,10 +76,11 @@ export class AuthService {
     refresh_token: refreshToken, // frontend stores this
     user: {
       id: user.id,
-      name:user.name,
-      subcity_id:user.subcityId,
-      subcity:user.subcity?.name,
-      phone: user.phone,
+      fullName:user.fullName,
+      email: user.email,
+      branch_id:user.branchId,
+      branch:user.branch?.name,
+      phoneNumber: user.phoneNumber,
       role: user.role?.name ?? null,
       permissions: userPermissions,
       firstPassword:user.firstPassword
@@ -124,9 +126,11 @@ export class AuthService {
 
   const payload = {
     sub: user.id,
-    phone: user.phone,
+    phoneNumber: user.phoneNumber,
+    email: user.email,
     role: user.role?.name ?? null,
     permissions: userPermissions,
+    branchId:user.branchId
   };
 
   // Generate new tokens
@@ -170,13 +174,13 @@ export class AuthService {
       where: { id: userId },
       select: {
         id: true,
-        name: true,
-        phone: true,
+        fullName: true,
+        phoneNumber: true,
         isActive: true,
         createdAt: true,
         firstPassword:true,
-        subcityId:true,
-        subcity: {
+        branchId:true,
+        branch: {
           select: {
             id: true,
             name: true,     // subcityName
@@ -204,10 +208,10 @@ export class AuthService {
 
     return {
       id: user.id,
-      name:user.name,
-      subcity_id:user.subcityId,
-      subcity:user.subcity?.name,
-      phone: user.phone,
+      fullName:user.fullName,
+      branchId:user.branchId,
+      subcity:user.branch?.name,
+      phoneNumber: user.phoneNumber,
       role: user.role?.name ?? null,
       permissions: userPermissions,
       firstPassword:user.firstPassword
@@ -230,8 +234,8 @@ export class AuthService {
   ) {
     const user = await this.prisma.user.findUnique({ where: { id: userId },select: {
       id: true,
-      name: true,
-      phone: true,
+      fullName: true,
+      phoneNumber: true,
       password: true, // must include password
       // any other fields needed
     } });

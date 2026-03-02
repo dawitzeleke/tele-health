@@ -25,6 +25,7 @@ export class JwtCookieStrategy extends PassportStrategy(Strategy, 'jwt-cookie') 
       phone: payload.phone,
       role: payload.role,
       permissions: payload.permissions||[],
+      branchId:payload.branchId
     };
   }
 }

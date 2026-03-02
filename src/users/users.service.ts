@@ -23,15 +23,29 @@ export class UsersService {
       }
     }
 
-    if(data.subcityId !== null && data.subcityId !== undefined && data.subcityId !== '')
+    if(data.branchId !== null && data.branchId !== undefined && data.branchId !== '')
     {
-      const subcity=await this.prisma.subcity.findFirst({where:{
-        id:data.subcityId
+      const Branch=await this.prisma.healthCareBranchs.findFirst({where:{
+        id:data.branchId
       }});
 
-      if(!subcity)
+      if(!Branch)
       {
-        throw new NotFoundException(`Subcity with ID ${data.subcityId} not found!`);
+        throw new NotFoundException(`Branch with ID ${data.branchId} not found!`);
+      }
+       
+    }
+
+
+    if(data.consultancyServiceId !== null && data.consultancyServiceId !== undefined && data.consultancyServiceId !== '')
+    {
+      const consultancyService=await this.prisma.consultancyServices.findFirst({where:{
+        id:data.consultancyServiceId
+      }});
+
+      if(!consultancyService)
+      {
+        throw new NotFoundException(`Consultancy service with ID ${data.consultancyServiceId} not found!`);
       }
        
     }
@@ -39,12 +53,23 @@ export class UsersService {
   
 
     const duplicatedPhone=await this.prisma.user.findFirst({where:{
-        phone:data.phone
+        phoneNumber:data.phoneNumber
     }});
 
     if(duplicatedPhone)
     {
       throw new BadRequestException(`This phone number is already taken`);
+    }
+
+
+
+    const duplicatedEmail=await this.prisma.user.findFirst({where:{
+        email:data.email
+    }});
+
+    if(duplicatedEmail)
+    {
+      throw new BadRequestException(`Email is already taken`);
     }
 
 
@@ -73,15 +98,21 @@ export class UsersService {
 
     if (query.search) {
       where.OR = [
-        { name: { contains: query.search, mode: 'insensitive' } },
-        { phone: { contains: query.search, mode: 'insensitive' } },
+        { fullName: { contains: query.search, mode: 'insensitive' } },
+        { phoneNumber: { contains: query.search, mode: 'insensitive' } },
+        { email: { contains: query.search, mode: 'insensitive' } },
         {
           role: {
             name: { contains: query.search, mode: 'insensitive' },
           },
         },
         {
-          subcity: {
+          branch: {
+            name: { contains: query.search, mode: 'insensitive' },
+          },
+        },
+        {
+          consultancyService: {
             name: { contains: query.search, mode: 'insensitive' },
           },
         }
@@ -93,7 +124,40 @@ export class UsersService {
         where,
         skip,
         take: limit,
-        include: { role: true,subcity:true },
+        
+        
+        
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phoneNumber: true,
+          gender: true,
+          createdAt: true,
+          isActive:true,
+          firstPassword:true,
+
+          role: {
+            select: {
+              id: true,
+              name: true
+            }
+          },
+          consultancyService: {
+            select: {
+              id: true,
+              name: true,
+              proficiency:true
+            }
+          },
+
+          branch: {
+            select: {
+              id: true,
+              name: true
+            }
+          }
+        },
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.user.count({ where }),
@@ -130,22 +194,37 @@ export class UsersService {
       }
     }
 
-    if(data.subcityId !== null && data.subcityId !== undefined && data.subcityId !== '')
+    if(data.branchId !== null && data.branchId !== undefined && data.branchId !== '')
     {
-      const subcity=await this.prisma.subcity.findFirst({where:{
-        id:data.subcityId
+      const Branch=await this.prisma.healthCareBranchs.findFirst({where:{
+        id:data.branchId
       }});
 
-      if(!subcity)
+      if(!Branch)
       {
-        throw new NotFoundException(`Subcity with ID ${data.subcityId} not found!`);
+        throw new NotFoundException(`Branch with ID ${data.branchId} not found!`);
       }
        
     }
 
-    
+
+    if(data.consultancyServiceId !== null && data.consultancyServiceId !== undefined && data.consultancyServiceId !== '')
+    {
+      const consultancyService=await this.prisma.consultancyServices.findFirst({where:{
+        id:data.consultancyServiceId
+      }});
+
+      if(!consultancyService)
+      {
+        throw new NotFoundException(`Consultancy service with ID ${data.consultancyServiceId} not found!`);
+      }
+       
+    }
+
+  
+
     const duplicatedPhone=await this.prisma.user.findFirst({where:{
-        phone:data.phone,
+        phoneNumber:data.phoneNumber,
         NOT:{
           id:id
         }
@@ -155,6 +234,21 @@ export class UsersService {
     {
       throw new BadRequestException(`This phone number is already taken`);
     }
+
+
+
+    const duplicatedEmail=await this.prisma.user.findFirst({where:{
+        email:data.email,
+        NOT:{
+          id:id
+        }
+    }});
+
+    if(duplicatedEmail)
+    {
+      throw new BadRequestException(`Email is already taken`);
+    }
+
 
     return this.prisma.user.update({ where: { id },  data: { ...data } });
   }
@@ -186,23 +280,8 @@ export class UsersService {
 
     // List all relations of User to check
     const userRelations = [
-      'createdOwnerFolders',
-      'performedOwnershipChanges',
-      'audits',
-      'ownershipChanges',
-      'ownershipChangeRequests',
-      'subcities',
-      'subcitiesCreatedBy',
-      'woredas',
-      'woredaUpdates',
-      'documentCategories',
-      'documentCategorieUpdates',
-      'owners',
-      'ownerUpdates',
-      'folders',
-      'documents',
-      'ownerFolderCetralAdmins',
-      'ownerFolderSubcityAdmins',
+      'requestFormOptions'
+     
     ];
 
     // Count related records dynamically
@@ -223,6 +302,12 @@ export class UsersService {
   }
 
   async assignRole(userId: string, roleId: string) {
+    const checkRole=await this.prisma.role.findUnique({where:{id:roleId}});
+    
+    if(!checkRole)
+    {
+      throw new NotFoundException(`Role with ID ${roleId} not found!`);
+    }
     return this.prisma.user.update({ where: { id: userId }, data: { roleId } });
   }
   

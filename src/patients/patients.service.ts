@@ -1,0 +1,261 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { CreatePatientDto } from './dto/create-patient.dto';
+import { UpdatePatientDto } from './dto/update-patient.dto';
+
+@Injectable()
+export class PatientsService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(dto: CreatePatientDto, user: any) { // user from interceptor
+    if (!user.branchId) {
+      throw new BadRequestException('You are not assigned to any branch');
+    }
+
+    if (dto.regionId) {
+      const region = await this.prisma.region.findUnique({
+        where: { id: dto.regionId }
+      });
+
+      if (!region) {
+        throw new NotFoundException('Region not found');
+      }
+    }
+
+   
+
+    const existingPhone = await this.prisma.patients.findFirst({
+      where: { phoneNumber: dto.phoneNumber }
+    });
+
+    if (existingPhone) {
+      throw new BadRequestException('Phone number already registered');
+    }
+
+
+    if (!user.branchId) {
+     
+        throw new NotFoundException('Branch is required!');
+      
+    }
+
+
+    const patientData = {
+      ...dto,
+      branchId: user.branchId,
+      createdById: user.id
+    };
+
+    if (patientData.dob) {
+      patientData.dob = new Date(patientData.dob + 'T00:00:00.000Z').toISOString();
+    }
+
+    return this.prisma.patients.create({
+      data: patientData
+    });
+  }
+
+  async findAll(page: number = 1, limit: number = 10, search?: string) {
+    const skip = (page - 1) * limit;
+
+    const where = search ? {
+      OR: [
+        { firstName: { contains: search, mode: Prisma.QueryMode.insensitive } },
+        { middleName: { contains: search, mode: Prisma.QueryMode.insensitive } },
+        { lastName: { contains: search, mode: Prisma.QueryMode.insensitive } },
+        { phoneNumber: { contains: search } }
+      ]
+    } : {};
+
+    const [patients, total] = await Promise.all([
+      this.prisma.patients.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          region: true,
+          user: {
+            select:{
+              id:true,
+              fullName:true
+            }
+          },
+          branch: true,
+          createdBy: {
+            select:{
+              id:true,
+              fullName:true
+            }
+          }
+        }
+      }),
+      this.prisma.patients.count({ where })
+    ]);
+
+    return {
+      data: patients,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit)
+    };
+  }
+
+  async findOne(id: string) {
+    const patient = await this.prisma.patients.findUnique({
+      where: { id },
+      include: {
+        region: true,
+        user: {
+          select:{
+            id:true,
+            fullName:true
+          }
+        },
+        branch: true,
+        createdBy: {
+          select:{
+            id:true,
+            fullName:true
+          }
+        },
+        consultancyRequests: true
+      }
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    return patient;
+  }
+
+  async findAllByBranch(branchId: string, page: number = 1, limit: number = 10, search?: string) {
+    const skip = (page - 1) * limit;
+
+    const where = {
+      branchId,
+      ...(search ? {
+        OR: [
+          { firstName: { contains: search, mode: Prisma.QueryMode.insensitive } },
+          { middleName: { contains: search, mode: Prisma.QueryMode.insensitive } },
+          { lastName: { contains: search, mode: Prisma.QueryMode.insensitive } },
+          { phoneNumber: { contains: search } }
+        ]
+      } : {})
+    };
+
+    const [patients, total] = await Promise.all([
+      this.prisma.patients.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          region: true,
+          user: {
+            select:{
+              id:true,
+              fullName:true
+            }
+          },
+          branch: true,
+          createdBy: {
+            select:{
+              id:true,
+              fullName:true
+            }
+          }
+        }
+      }),
+      this.prisma.patients.count({ where })
+    ]);
+
+    return {
+      data: patients,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit)
+    };
+  }
+
+  async update(id: string, dto: UpdatePatientDto, user: any) {
+    const patient = await this.prisma.patients.findUnique({
+      where: { id }
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    if (patient.branchId !== user.branchId) {
+      throw new BadRequestException('You can only update patients registered in your branch');
+    }
+
+    if (dto.phoneNumber && dto.phoneNumber !== patient.phoneNumber) {
+      const existingPhone = await this.prisma.patients.findFirst({
+        where: { phoneNumber: dto.phoneNumber }
+      });
+
+      if (existingPhone) {
+        throw new BadRequestException('Phone number already registered');
+      }
+    }
+
+    if (dto.regionId && dto.regionId !== patient.regionId) {
+      const region = await this.prisma.region.findUnique({
+        where: { id: dto.regionId }
+      });
+
+      if (!region) {
+        throw new NotFoundException('Region not found');
+      }
+    }
+
+    const updateData = {
+      ...dto
+    };
+
+    if (updateData.dob) {
+      updateData.dob = new Date(updateData.dob + 'T00:00:00.000Z').toISOString();
+    }
+
+    return this.prisma.patients.update({
+      where: { id },
+      data: updateData
+    });
+  }
+
+  async delete(id: string, user: any) {
+    const patient = await this.prisma.patients.findUnique({
+      where: { id },
+      select: {
+        createdById: true,
+        consultancyRequests: {
+          select: {
+            id: true
+          }
+        }
+      }
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    if (patient.createdById !== user.id) {
+      throw new BadRequestException('You can only delete patients you registered');
+    }
+
+    if (patient.consultancyRequests.length > 0) {
+      throw new BadRequestException('Cannot delete patient with associated requests');
+    }
+
+    return this.prisma.patients.delete({
+      where: { id }
+    });
+  }
+}

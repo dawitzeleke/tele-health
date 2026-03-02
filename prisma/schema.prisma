@@ -10,648 +10,579 @@ datasource db {
 
 }
 
-enum ChangingOwnerFolderType {
-    TRANSFER
-    MODIFICATION
-}
-
-
-enum RequestStatus {
-  CREATED
-  SUBMITTED
-  APPROVED_SUBCITY
-  APPROVED_CENTRAL
-  REJECTED
-}
-
-enum DocumentStatus {
-  CREATED
-  SUBMITTED
-  VERIFIED
-  APPROVED
-  DELETED
+enum Gender {
+  Male
+  Female
 }
 
 
 
-enum CategoryType {
-  LEGALIZED
-  UNLEGALIZED
-}
 
-enum OwnerType {
-  INDIVIDUAL
-  ORGANIZATION
-}
 
-enum RequestType {
-  ADD
-  UPDATE
-  DELETE
-}
-
-enum OwnerFolderStatus {
-  CREATED
-  SUBMITTED
-  VERIFIED
-  APPROVED
-  DISABLED
-  REJECTED_BY_SUBCITY_ADMIN
-  REJECTED_BY_CENTRAL_ADMIN
-  FREEZED
-
-}
-
-enum OwnerIdType {
-  FAYDA
-  TIN
-  RESIDENCE
-  DRIVING_LICENSE 
+enum BloodGroup {
+  A_POSITIVE
+  A_NEGATIVE
+  B_POSITIVE
+  B_NEGATIVE
+  AB_POSITIVE
+  AB_NEGATIVE
+  O_POSITIVE
+  O_NEGATIVE
 }
 
 
-enum TransferType {
-  SALE 
-  INHERIT 
-  GIFT
-  SHARING
-  INKIND_CONTRIBUTION
-  ARAJ
-  COURT_DECISION
+enum ConsultancyRequestStatus {
+  Created
+  Submitted
+  Assigned
+  LabRequested
+  LabResultSubmitted
+  Completed
 }
+
+
+enum FormFieldTypes {
+  Text
+  TextArea
+  Number
+  Select
+  Radio
+  CheckBox
+  MultiSelect
+  File
+}
+
+
+
+enum Days {
+  Monday
+  Teusday
+  Wednesday
+  Thrusday
+  Friday
+  Saturday
+  Sunday
+}
+
+
+enum vipChatRequestStatus {
+  Booked
+  Rejected
+  Confirmed
+  Started
+  Closed
+}
+
+
+
+
+enum messageType {
+  Text
+  File
+}
+
+
+
+enum fileType {
+  Img
+  Pdf
+  Video
+  Audio
+}
+
+
+enum vipRequestType {
+  Personal
+  Family
+}
+
+
+
+enum vipRequestStatus {
+  Submitted
+  Accepted
+  Forwarded
+  Appointed
+  Closed
+}
+
+
+
+
+
+
+
+model Region {
+  id                     String                  @id @default(uuid())
+  name                   String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  createdById            String?
+  createdBy              User?                   @relation("createdBy",fields: [createdById], references: [id])
+  updateById             String?
+  updateBy               User?                   @relation("updatedBy",fields: [updateById], references: [id])
+  healthCareBranchs      HealthCareBranchs[]     @relation("regionId")
+  patients               Patients[]              @relation("patientRegion")
+  @@index([createdById])
+  @@index([updateById])
+  @@index([createdAt])
+}
+
+
+model HealthCareBranchs {
+  id                       String                  @id @default(uuid())
+  name                     String
+  regionId                 String
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+  createdById              String?
+  region                   Region?                 @relation("regionId",fields: [regionId], references: [id])
+  createdBy                User?                   @relation("createdBy",fields: [createdById], references: [id])
+  updateById               String?
+  updateBy                 User?                   @relation("updatedBy",fields: [updateById], references: [id])
+  patients                 Patients[]              @relation("patientRegistrationBranch")
+  consultancyRequests      ConsultancyRequests[]   @relation("requestBranch")
+  @@index([createdById])
+  @@index([updateById])
+  @@index([createdAt])
+  users User[] @relation("userHealthCareBranchs")
+}
+
+
 
 model User {
-  id                         String   @id @default(uuid())
-  name                       String
-  phone                      String
+  id                         String                        @id @default(uuid())
+  fullName                   String
+  phoneNumber                String
+  email                      String                        @unique
+  gender                     Gender   
   password                   String
   firstPassword              String?
+  branchId                   String?
+  branch                     HealthCareBranchs?            @relation("userHealthCareBranchs",fields: [branchId], references: [id])
+
   roleId                     String?
-  role                       Role?    @relation(fields: [roleId], references: [id])
-  subcityId                  String?
-  subcity                    Subcity? @relation("managingSubcity",fields: [subcityId], references: [id])
-  createdAt                  DateTime @default(now())
-  updatedAt                  DateTime @updatedAt
-  isDeleted                  Boolean  @default(false)
-  isActive                   Boolean  @default(true)
-
+  role                       Role?                         @relation("userRole",fields: [roleId], references: [id])
+  createdAt                  DateTime                      @default(now())
+  updatedAt                  DateTime                      @updatedAt
+  isActive                   Boolean                       @default(true)
   createdById                String?
-  createdBy                  User?     @relation("userCreatedBy",fields: [createdById], references: [id])
+  createdBy                  User?                         @relation("userCreatedBy",fields: [createdById], references: [id])
+  consultancyServiceId       String?
+  consultancyService         ConsultancyServices?          @relation("consultsOn",fields: [consultancyServiceId], references: [id])
+  hashedRefreshToken         String?  
+  regionCreators Region[]    @relation("createdBy")
+  regionUpdators Region[]    @relation("updatedBy")
+  users User[]               @relation("userCreatedBy")
+  healthCareBranchsCreatedBy HealthCareBranchs[]           @relation("createdBy")
+  healthCareBranchsUpdatedBy HealthCareBranchs[]           @relation("updatedBy")
+  consultancyServices        ConsultancyServices[]         @relation("createdBy")
 
-  hashedRefreshToken         String?  // <- add this
-  
-  // Relations
-  createdOwnerFolders        OwnerFolder[]
-  performedOwnershipChanges  OwnershipChange[]
+  patients Patients[]        @relation("createdBy")
+  consultancyRequests        ConsultancyRequests[]         @relation("createdBy")
 
-  @@index([roleId])
-  @@index([subcityId])
-  @@index([isDeleted])
-  @@index([createdAt])
-  ownershipChanges OwnershipChange[] @relation("performedBy")
-  ownershipChangeRequests OwnershipChange[] @relation("createdBy")
-  subcities Subcity[] @relation("createdBy")
-  subcitiesCreatedBy Subcity[] @relation("updatedBy")
-  woredas Woreda[] @relation("createdBy")
-  woredaUpdates Woreda[] @relation("updatedBy")
-  documentCategories DocumentCategory[] @relation("createdBy")
-  documentCategorieUpdates DocumentCategory[] @relation("updatedBy")
-  owners Owner[] @relation("createdBy")
-  ownerUpdates Owner[] @relation("updatedBy")
-  folders Folder[]
-  documents Document[]
-  ownerFolderCetralAdmins OwnerFolder[] @relation("OwnerFolderCetralAdmin")
-  ownerFolderSubcityAdmins OwnerFolder[] @relation("OwnerFolderSubcityAdmin")
-  roles Role[] @relation("createdBy")
-  users User[] @relation("userCreatedBy")
-  roleHasPermissions RoleHasPermission[] @relation("createdBy")
-  ownerFolderComments   Actions[]
-  otps Otp[]
-  titleDeedPurposes TitleDeedPurpose[]
-  viewDocumentLogs viewDocumentLog[]
-  changeRequestRequestBys ChangeRequest[] @relation("ChangeRequestRequestedBy")
-  changeRequestAssignedTos ChangeRequest[] @relation("ChangeRequestAssignedTo")
-  changeRequestSubcityAdmins ChangeRequest[] @relation("ChangeRequestSubcityAdmin")
-  changeRequestCentralAdmins ChangeRequest[] @relation("ChangeRequestCentralAdmin")
-  audits Audit[] @relation("AuditCreatedBy")
+  requestFormOptions                           RequestFormOptions[]                  @relation("createdBy")
+  notifications                                Notification[]                        @relation("sentToId")
+  roles                                         Role[]
+  roleCreatedBys                                Role[]                                @relation("createdBy")
+  roleHasPermissions                            RoleHasPermission[]                   @relation("createdBy")
+  specialistAvailableTimes                      SpecialistAvailableTime[]             @relation("scheduleSpecialist")
+  availableTimesCreatedBys                      SpecialistAvailableTime[]             @relation("createdBy")
+  requestFormConfirmationQuestionCreatedBys     RequestFormConfirmationQuestion[]     @relation("createdBy")
+  requestFormConfirmationQuestions              RequestFormConfirmationQuestion[]     @relation("consultsOn")
+  requestFormsCreatedBys                        RequestForm[]                         @relation("createdBy")
+  requestForms                                  RequestForm[]                         @relation("consultsOn")
+  consultancyRequestSections                    ConsultancyRequestSections[]          @relation("createdBy")
+  consultancyServiceSectionForms                ConsultancyServiceSectionForms[]      @relation("ConsultancyServiceSectionFormsCreatedBy")
+  investigations                                Investigations[]                      @relation("createdBy")
+  accountPatients                               Patients[]                            @relation("patientAccount")
+  consultancyRequestAssigments                  ConsultancyRequests[]                 @relation("specialistAssignedTo")
+  consultancyRequestInvestigations              ConsultancyRequestInvestigations[]    @relation("consultancyRequestInvestigationsCreatedBy")
+  consultancyRequestInvestigationsCreatedBys    ConsultancyRequestInvestigations[]    @relation("createdBy")
+  viprequests                                   VIPRequest[]                          @relation("patient")
+  vipRequestAssignedGPUs                        VIPRequest[]                          @relation("assignedGPU")
+  viprequestSpecialists                         VIPRequest[]                          @relation("specialist")
+  chatMessages                                  chatMessages[]                        @relation("sentBy")
 }
 
+
+
+model Notification {
+  id                       String                   @id @default(uuid())
+  message                  String
+  url                      String
+  sentForId                String
+  sentFor                  User                     @relation("sentToId",fields: [sentForId], references: [id])
+  isSeen                   Boolean                  @default(false)
+  createdAt                DateTime                 @default(now())
+  updatedAt                DateTime                 @updatedAt
+  @@index([createdAt])
+}
+
+
+
 model Role {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  permissions RoleHasPermission[]
-  users       User[]
-  createdById     String?
-  createdBy       User?     @relation("createdBy",fields: [createdById], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                    String                      @id @default(uuid())
+  name                  String                      @unique
+  permissions           RoleHasPermission[]
+  users                 User[]
+  createdById           String?
+  createdBy             User?                       @relation("createdBy",fields: [createdById], references: [id])
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @updatedAt
+  roleUsers             User[]                      @relation("userRole")
   @@index([createdAt])
 
+  
 }
 
 model Permission {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  category    String
-  roles       RoleHasPermission[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                    String                 @id @default(uuid())
+  name                  String                 @unique
+  category              String
+  roles                 RoleHasPermission[]
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
   @@index([createdAt])
 }
 
 model RoleHasPermission {
-  id            String      @id @default(uuid())
-  roleId        String
-  permissionId  String
-  role          Role        @relation(fields: [roleId], references: [id])
-  permission    Permission  @relation(fields: [permissionId], references: [id])
-   createdById     String?
-  createdBy       User?     @relation("createdBy",fields: [createdById], references: [id])
-  @@unique([roleId, permissionId])
+  id                  String         @id @default(uuid())
+  roleId              String
+  permissionId        String
+  role                Role           @relation(fields: [roleId], references: [id])
+  permission          Permission     @relation(fields: [permissionId], references: [id])
+  createdById         String?
+  createdBy           User?          @relation("createdBy",fields: [createdById], references: [id])
+
+  @@unique([roleId, permissionId]) 
   @@index([roleId])
   @@index([permissionId])
+
+}
+
+model SpecialistAvailableTime {
+    id                    String                @id @default(uuid())
+    specialistId          String
+    specialist            User                  @relation("scheduleSpecialist",fields: [specialistId], references: [id])
+    startTime             DateTime @db.Time
+    endTime               DateTime @db.Time
+    day                   Days
+    createdById           String
+    createdBy             User                  @relation("createdBy",fields: [createdById], references: [id])
+    createdAt             DateTime              @default(now())
+    updatedAt             DateTime              @updatedAt
+    @@index([createdAt])
+    
 }
 
 
 
-model Subcity {
-  id              String   @id @default(uuid())
-  name            String
-  woredas         Woreda[]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  createdById     String
-  createdBy       User     @relation("createdBy",fields: [createdById], references: [id])
-  updateById      String?
-  updateBy        User?     @relation("updatedBy",fields: [updateById], references: [id])
-
-  @@index([createdById])
-  @@index([updateById])
-  @@index([createdAt])
-  users User[] @relation("managingSubcity")
-}
-
-model Woreda {
-  id          String   @id @default(uuid())
-  subcityId   String
-  name        String
-  subcity     Subcity   @relation(fields: [subcityId], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  OwnerFolder OwnerFolder[]
-  createdById     String
-  createdBy       User     @relation("createdBy",fields: [createdById], references: [id])
-  updateById      String?
-  updateBy        User?     @relation("updatedBy",fields: [updateById], references: [id])
-
-  @@index([subcityId])
-  @@index([createdById])
-  @@index([updateById])
-  @@index([createdAt])
-}
-
-
-model DocumentCategory {
-  id            String         @id @default(uuid())
-  name          String
-  categoryType  CategoryType   // 👈 reference the enum here
-  ownerFolders  OwnerFolder[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  createdById   String
-  createdBy     User     @relation("createdBy",fields: [createdById], references: [id])
-  updateById    String?
-  updateBy      User?     @relation("updatedBy",fields: [updateById], references: [id])
-
-  @@index([categoryType])
-  @@index([createdById])
-  @@index([updateById])
-  @@index([createdAt])
-  LegalizingocumentCategory LegalizingRequest[]
-  PreLegalizingocumentCategory LegalizingRequest[] @relation("LegalizingocumentCategory")
-  legalizingRequests LegalizingRequest[] @relation("PreLegalizingocumentCategory")
-}
-
-
-model Owner {
-  id                       String   @id @default(uuid())
-  name                     String
-  ownerIdType              String
-  ownerIdNumber            String
-  ownerType                OwnerType @default(INDIVIDUAL)
-  phone                    String?
-  email                    String?
-  address                  String?
-  registrationNumber       String?
-  description              String?
-  photo                    String?
-  ownerFolders             OwnerFolder[]
-  previousOwnershipChanges OwnershipChange[] @relation("PreviousOwner")
-  newOwnershipChanges      OwnershipChange[] @relation("NewOwner")
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime @updatedAt
-  createdById              String
-  createdBy                User     @relation("createdBy",fields: [createdById], references: [id])
-  updateById               String?
-  updateBy                 User?     @relation("updatedBy",fields: [updateById], references: [id])
-
-  @@unique([ownerIdType, ownerIdNumber]) 
-  @@index([ownerType])
-  @@index([createdById])
-  @@index([updateById])
-  @@index([createdAt])
-  transferRequests TransferRequest[]
-}
-
-
-model TitleDeedPurpose{
-  id                 String   @id @default(uuid())
-  name               String   @unique
-  createdById        String?
-  createdBy          User?     @relation(fields: [createdById], references: [id])
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-
-  ownerFolders OwnerFolder[]
-
-  transferRequests TransferRequest[]
-
-  legalizingRequests LegalizingRequest[]
-}
-
-model OwnerFolder {
-  id                 String   @id @default(uuid())
-  serialNum          String?  @unique
-  titleDeedNum       String?  @unique
-  name               String? 
-  ownerId            String
-  owner              Owner    @relation(fields: [ownerId], references: [id])
-  documentCategoryId String
-  documentCategory   DocumentCategory @relation(fields: [documentCategoryId], references: [id])
-  titleDeedFile      String?
-  woredaId           String
-  woreda             Woreda    @relation(fields: [woredaId], references: [id])
-  rootFolders        Folder[]
-  createdById        String
-  purposeId          String? 
-  purpose            TitleDeedPurpose?    @relation(fields: [purposeId], references: [id])
-  transferType       TransferType?
-  createdBy          User     @relation(fields: [createdById], references: [id])
-  subcityAdminId     String?
-  centralAdminId     String?
-  firstPointX        Float?
-  firstPointY        Float?
-  oldTitleDeedNum    String?
-  refNo              String?  @unique
-  isFreezed          Boolean  @default(false)
-
-  subcityAdmin       User?     @relation("OwnerFolderSubcityAdmin",fields: [subcityAdminId], references: [id])
-  centralAdmin       User?     @relation("OwnerFolderCetralAdmin",fields: [centralAdminId], references: [id])
-  VerificationComment     String?
-  ApprovalComment         String?
-  status             OwnerFolderStatus @default(CREATED)
-  isDeleted          Boolean   @default(false)
-  deletedAt          DateTime?
-  deletedBy          String?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-  changeRequests     ChangeRequest[]
-  Document           Document[]
-  previousOwnerFolderId     String?
-  previousOwnerFolder       OwnerFolder?     @relation("PreviousOwnerFolderSubcityAdmin",fields: [previousOwnerFolderId], references: [id])
-
-  @@index([ownerId])
-  @@index([documentCategoryId])
-  @@index([woredaId])
-  @@index([status])
-  @@index([isDeleted])
-  @@index([createdById])
-  @@index([deletedBy])
-  @@index([createdAt])
-  @@index([subcityAdminId])
-  @@index([centralAdminId])
-  transferRequests TransferRequest[]
-  ownerFolders OwnerFolder[] @relation("PreviousOwnerFolderSubcityAdmin")
-  viewDocumentLogs viewDocumentLog[] @relation("OwnerFolder")
-  legalizingRequests LegalizingRequest[]
-}
-
-model Folder {
-  id                       String        @id @default(uuid())
-  name                     String
-  ownerFolderId            String
-  changeRequestId          String?
-  changeRequest            ChangeRequest?           @relation(fields: [changeRequestId], references: [id])
-  parentId                 String?
-  parent                   Folder?       @relation("FolderHierarchy", fields: [parentId], references: [id])
-  children                 Folder[]      @relation("FolderHierarchy")
-  documents                Document[]  
-  ownerFolder              OwnerFolder   @relation(fields: [ownerFolderId], references: [id])
-  createdAt                DateTime      @default(now())
-  updatedAt                DateTime      @updatedAt
-  createdById              String
-  status                   DocumentStatus    @default(CREATED)
-  createdBy                User     @relation(fields: [createdById], references: [id])
-
-  @@index([ownerFolderId])
-  @@index([parentId])
-  @@index([createdById])
-  @@index([createdAt])
-
-}
-
-model Document {
-  id                   String            @id @default(uuid())
-  name                 String
-  mimeType             String?
-  ownerFolderId        String
-  ownerFolder          OwnerFolder       @relation(fields: [ownerFolderId], references: [id])
-  folderId             String?
-  folder               Folder?           @relation(fields: [folderId], references: [id])
-  changeRequestId      String?
-  changeRequest        ChangeRequest?           @relation(fields: [changeRequestId], references: [id])
-  status               DocumentStatus    @default(CREATED)
-  storageKey           String  
-  createdAt            DateTime          @default(now())
-  updatedAt            DateTime          @updatedAt
-  createdById          String
-  VerificationComment  String?
-  ApprovalComment      String?
-  createdBy            User              @relation(fields: [createdById], references: [id])
-
-  @@index([ownerFolderId])
-  @@index([folderId])
-  @@index([status])
-  @@index([createdById])
-  @@index([createdAt])
-  transferRequests TransferRequest[]
-  viewDocumentLogs viewDocumentLog[] @relation("Document")
+model ConsultancyServices {
+    id                    String                   @id @default(uuid())
+    name                  String                   @unique
+    description           String
+    proficiency           String
+    createdById           String
+    status                Boolean                  @default(true)
+    createdBy             User                     @relation("createdBy",fields: [createdById], references: [id])
+    createdAt             DateTime                 @default(now())
+    updatedAt             DateTime                 @updatedAt
+    users                                User[]                               @relation("consultsOn")
+    consultancyRequests                  ConsultancyRequests[]                @relation("requestConsultancyType")
+    consultancyServiceSectionForms       ConsultancyServiceSectionForms[]     @relation("requestConsultancyType")
+    viprequests                          VIPRequest[]                         @relation("requestConsultancyType")
+    @@index([createdAt])
 }
 
 
 
-model OwnershipChange {
-  id              String   @id @default(uuid())
-  previousOwnerId String
-  newOwnerId      String
-  performedById   String?
-  description     String?
-  createdAt       DateTime @default(now())
-  previousOwner   Owner    @relation("PreviousOwner", fields: [previousOwnerId], references: [id])
-  newOwner        Owner    @relation("NewOwner", fields: [newOwnerId], references: [id])
-  performedBy     User?    @relation("performedBy",fields: [performedById], references: [id])
-  createdById     String
-  createdBy       User              @relation("createdBy",fields: [createdById], references: [id])
-
-  @@index([previousOwnerId])
-  @@index([newOwnerId])
-  @@index([performedById])
-  @@index([createdById])
-  @@index([createdAt])
-  users User[]
-}
-
-model ChangeRequest {
-  id             String         @id @default(uuid())
-
-  requestedById  String
-  requestedBy    User    @relation("ChangeRequestRequestedBy",fields: [requestedById], references: [id])
-
-  assignedToId   String
-  assignedTo     User    @relation("ChangeRequestAssignedTo",fields: [assignedToId], references: [id])
-
-  ownerFolderId  String
-  ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
-
-  subcityAdminId String?
-  subcityAdmin   User?    @relation("ChangeRequestSubcityAdmin",fields: [subcityAdminId], references: [id])
-
-  centralAdminId String?
-  centralAdmin   User?    @relation("ChangeRequestCentralAdmin",fields: [centralAdminId], references: [id])
-
-  raisedIssueId  String?
-  raisedIssue    RaisedIssue?    @relation(fields: [raisedIssueId], references: [id])
-
-  description    String?
-  status         RequestStatus  @default(CREATED)
-  attachmentUrl  String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  reviewComment  String?
-  approveComment String?
-  @@index([requestedById])
-  @@index([ownerFolderId])
-  @@index([subcityAdminId])
-  @@index([centralAdminId])
-  @@index([status])
-  @@index([createdAt])
-
-  folders Folder[]
-  documents Document[]
+model RequestFormConfirmationQuestion {
+    id                    String          @id @default(uuid())
+    question              String          @unique
+    createdById           String
+    status                Boolean         @default(true)
+    createdBy             User            @relation("createdBy",fields: [createdById], references: [id])
+    createdAt             DateTime        @default(now())
+    updatedAt             DateTime        @updatedAt
+    users                 User[]          @relation("consultsOn")
+    @@index([createdAt])
+    consultancyServiceSectionForms ConsultancyServiceSectionForms[] @relation("confirmationForm")
+    consultancyRequestFormQuestionConfirmations ConsultancyRequestFormQuestionConfirmation[] @relation("confirmationForm")
 }
 
 
-model TransferRequest {
-  id             String         @id @default(uuid())
-  requestedById  String
-  ownerFolderId  String
-  transferTo     String
-  notificationRef         String?
-  transferToOwner    Owner    @relation(fields: [transferTo], references: [id])
-  transferType       TransferType
-  newTitleDeedFile  String
-  newTitleDeedNum   String
-  subcityAdminId String?
-  centralAdminId String?
-  description    String?
-  purposeId          String
-  purpose            TitleDeedPurpose    @relation(fields: [purposeId], references: [id])
-  status         RequestStatus  @default(CREATED)
-  ownerFolder    OwnerFolder    @relation(fields: [ownerFolderId], references: [id])
-  attachmentUrl  String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  documentId     String?
-  document       Document?      @relation(fields: [documentId], references: [id])
-  reviewComment  String?
-  approveComment String?
-  @@index([requestedById])
-  @@index([ownerFolderId])
-  @@index([subcityAdminId])
-  @@index([centralAdminId])
-  @@index([documentId])
-  @@index([status])
-  @@index([transferType])
-  @@index([createdAt])
 
+model RequestForm {
+    id                   String            @id @default(uuid())
+    label                String            @unique
+    fieldType            FormFieldTypes 
+    createdById          String
+    status               Boolean           @default(true)
+    createdBy            User              @relation("createdBy",fields: [createdById], references: [id])
+    createdAt            DateTime          @default(now())
+    updatedAt            DateTime          @updatedAt
+    users                User[]            @relation("consultsOn")
+    requestFormOptions                      RequestFormOptions[]               @relation("requestForm")
+    consultancyServiceSectionForms          ConsultancyServiceSectionForms[]   @relation("RequestForm")
+    @@index([createdAt])
+}
+
+
+model RequestFormOptions {
+    id                   String         @id @default(uuid())
+    optionName           String  
+    requestFormId        String
+    status               Boolean        @default(true)
+    requestForm          RequestForm    @relation("requestForm",fields: [requestFormId], references: [id])
+    createdById          String
+    createdBy            User           @relation("createdBy",fields: [createdById], references: [id])
+    createdAt            DateTime       @default(now())
+    updatedAt            DateTime       @updatedAt
+    @@index([createdAt])
 }
 
 
 
 
-model Audit {
-  id         String   @id @default(uuid())
-  modelName  String   // e.g., "User", "Folder", "Document"
-  recordId   String   // ID of the record affected
-  action     String   // "CREATE", "UPDATE", "DELETE"
-  changes    Json?    // Store before/after snapshot
-  createdBy  String?  // user ID who performed the action
-  createdByUser          User?     @relation("AuditCreatedBy",fields: [createdBy], references: [id])
-  ipAddress  String?
-  createdAt  DateTime @default(now())
-
-  @@index([createdBy])
-  @@index([modelName])
-  @@index([recordId])
-  @@index([action])
-  @@index([createdAt])
-  @@index([modelName, recordId])
-
-}
-
-model Actions {
-  id            String   @id @default(uuid())
-  action        String
-  rowId         String
-  comment       String?
-  modelName     String
-  createdById   String?     // FK column
-  createdBy     User?       @relation(fields: [createdById], references: [id])
-  createdAt     DateTime @default(now())
-}
-
-
-model Otp {
-  id        String   @id @default(uuid())
-  phone     String
-  code      String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-  
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id])
-
-  @@index([phone])
-}
-
-model viewDocumentLog{
-  id        String   @id @default(uuid())
-  viewerName String
-  viewerId   String?
-  DocumentId    String?
-  Document      Document?      @relation("Document", fields: [DocumentId], references: [id])
-  viewedById   String?     // FK column
-  viewedBy     User?       @relation(fields: [viewedById], references: [id])
-  titleDeedId    String?
-  titleDeed  OwnerFolder?    @relation("OwnerFolder", fields: [titleDeedId], references: [id])
-  createdAt DateTime @default(now())
-}
-
-
-model RaisedIssue{
-  id             String   @id @default(uuid())
-  issueRefNo     String
-  issueRaisedBy  String
-  customerName   String
-  subcityName    String
-  woredaName     String
-  titleDeedNum   String?
-  issueDetail    String
-  refNo          String? 
-  createdAt      DateTime @default(now())
-  isNotified     Boolean @default(false)
-
-  changeRequests ChangeRequest[]
+model ConsultancyRequestSections {
+    id                   String        @id @default(uuid())
+    name                 String        @unique
+    order                Int
+    createdById          String
+    status               Boolean       @default(true)
+    createdBy            User          @relation("createdBy",fields: [createdById], references: [id])
+    createdAt            DateTime      @default(now())
+    updatedAt            DateTime      @updatedAt
+    consultancyServiceSectionForms ConsultancyServiceSectionForms[] @relation("ConsultancyRequestSections")
+    @@index([createdAt])
+   
 }
 
 
 
-model TransferNotification{
-  id                    String   @id @default(uuid())
-  transferredFrom       String
-  subcityName           String
-  woredaName            String
-  oldTitleDeedNum       String
-  refNo                 String? 
-  transferRefNo         String @default("1234567")
-  newTitleDeedNumber    String
-  newTitleDeedFile      String
-  transferredTo         String
-  transferredToID       String
-  transferredToIDType   String
-  transferredToPhone    String?
-  transferredToEmail    String?
-  transferredToAddress  String?
-  transferredToPhoto    String?
-  purpose               String?
-  otherInfo             String? 
-
-  createdAt             DateTime @default(now())
-  isNotified            Boolean  @default(false)
+model ConsultancyServiceSectionForms{
+    id                   String                          @id @default(uuid())
+    sectionId            String
+    section              ConsultancyRequestSections      @relation("ConsultancyRequestSections",fields: [sectionId], references: [id])
+    formId               String
+    form                 RequestForm                     @relation("RequestForm",fields: [formId], references: [id])
+    consultancyServiceId String
+    consultancyService   ConsultancyServices             @relation("requestConsultancyType",fields: [consultancyServiceId], references: [id])
+    confirmationQuestionId   String?
+    confirmationForm     RequestFormConfirmationQuestion?    @relation("confirmationForm",fields: [confirmationQuestionId], references: [id])
+    order                Int                             @default(1)
+    status               Boolean                         @default(true)
+    isRequired           Boolean                         @default(true)
+    createdById          String
+    createdBy            User                            @relation("ConsultancyServiceSectionFormsCreatedBy",fields: [createdById], references: [id])
+    createdAt            DateTime                        @default(now())
+    updatedAt            DateTime                        @updatedAt
+    consultancyRequestFormDatas ConsultancyRequestFormData[] @relation("sectionForm")
+    @@index([createdAt])
 }
 
 
 
-model LegalizingRequest {
-  id                      String           @id @default(uuid())
-  requestedById           String
-  ownerFolderId           String
-  titleDeedFile           String
-  titleDeedNum            String
-  serialNum               String
-  notificationRef         String?
-  name                    String
-  documentCategoryId      String
-  documentCategory        DocumentCategory @relation("LegalizingocumentCategory",fields: [documentCategoryId], references: [id])
-  prevDocumentCategoryId  String
-  prevDocumentCategory    DocumentCategory @relation("PreLegalizingocumentCategory",fields: [prevDocumentCategoryId], references: [id])
-  subcityAdminId          String?
-  centralAdminId          String?
-  description             String?
-  purposeId               String
-  purpose                 TitleDeedPurpose @relation(fields: [purposeId], references: [id])
-  status                  RequestStatus    @default(CREATED)
-  firstPointX             Float
-  firstPointY             Float
-  ownerFolder             OwnerFolder      @relation(fields: [ownerFolderId], references: [id])
-  createdAt               DateTime         @default(now())
-  updatedAt               DateTime         @updatedAt
-  reviewComment           String?
-  approveComment          String?
-  @@index([requestedById])
-  @@index([ownerFolderId])
-  @@index([subcityAdminId])
-  @@index([centralAdminId])
-  @@index([status])
-  @@index([createdAt])
+model Investigations {
+    id                      String            @id @default(uuid())
+    name                    String            @unique
+    parentInvestgationId    String?   
+    parentInvestgation      Investigations?    @relation("SelfParentType",fields: [parentInvestgationId], references: [id])
+    isLastForm              Boolean
+    createdById             String
+    createdBy               User              @relation("createdBy",fields: [createdById], references: [id])
+    createdAt               DateTime          @default(now())
+    updatedAt               DateTime          @updatedAt
+    status                  Boolean           @default(true)
+    investigations Investigations[] @relation("SelfParentType")
+    consultancyRequestInvestigations ConsultancyRequestInvestigations[] @relation("investigations")
 
-  documentCategories DocumentCategory[]
+    @@index([createdAt])
+}
+    
+
+
+
+
+model Patients {
+    id                     String                  @id @default(uuid())
+    firstName              String
+    middleName             String
+    lastName               String
+    phoneNumber            String
+    primaryDoctor          String
+    dob                    DateTime
+    gender                 Gender  
+    regionId               String 
+    region                 Region                  @relation("patientRegion",fields: [regionId], references: [id])
+    userId                 String? 
+    user                   User?                    @relation("patientAccount",fields: [userId], references: [id])
+    branchId               String
+    branch                 HealthCareBranchs       @relation("patientRegistrationBranch",fields: [branchId], references: [id])
+    zone                   String 
+    woreda                 String 
+    city                   String 
+    createdById            String
+    createdBy              User                    @relation("createdBy",fields: [createdById], references: [id])
+    createdAt              DateTime                @default(now())
+    updatedAt              DateTime                @updatedAt
+    consultancyRequests   ConsultancyRequests[]    @relation("requestPatient")
+    @@index([createdAt])
+}
+
+
+
+model ConsultancyRequests {
+    id                            String                   @id @default(uuid())
+    patientId                     String
+    patient                       Patients                 @relation("requestPatient",fields: [patientId], references: [id])
+    branchId                      String
+    branch                        HealthCareBranchs        @relation("requestBranch",fields: [branchId], references: [id])
+    consultancyServiceId          String
+    consultancyService            ConsultancyServices      @relation("requestConsultancyType",fields: [consultancyServiceId], references: [id])
+    requestStatus                 ConsultancyRequestStatus @default(Created)
+    specialistAssignedToId        String?
+    specialistAssignedTo          User?                     @relation("specialistAssignedTo",fields: [specialistAssignedToId], references: [id])
+    createdById                   String
+    createdBy                     User                     @relation("createdBy",fields: [createdById], references: [id])
+    prescriptionDiagnosis         String?
+    prescriptionRecommendation    String?
+    prescriptionRefrerral         String?
+    prescriptionDrug              String[]
+    createdAt                     DateTime                 @default(now())
+    updatedAt                     DateTime                 @updatedAt
+    consultancyRequestFormDatas ConsultancyRequestFormData[] @relation("formDataConsultancyRequest")
+    consultancyRequestInvestigations ConsultancyRequestInvestigations[] @relation("formDataConsultancyRequest")
+    @@index([createdAt])
+    
+    consultancyRequestFormQuestionConfirmations ConsultancyRequestFormQuestionConfirmation[] @relation("formDataConsultancyRequest")
+}
+
+
+model ConsultancyRequestFormData {
+    id                       String                             @id @default(uuid())
+    consultancyRequestId     String
+    ConsultancyRequest       ConsultancyRequests                @relation("formDataConsultancyRequest",fields: [consultancyRequestId], references: [id])
+    sectionFormId            String
+    sectionForm              ConsultancyServiceSectionForms     @relation("sectionForm",fields: [sectionFormId], references: [id])
+    formData                 String?
+    fileType                 String?
+    createdAt                DateTime                           @default(now())
+    updatedAt                DateTime                           @updatedAt
+    @@index([createdAt])
+}
+
+
+
+model ConsultancyRequestFormQuestionConfirmation {
+    id                       String                             @id @default(uuid())
+    consultancyRequestId     String
+    ConsultancyRequest       ConsultancyRequests                @relation("formDataConsultancyRequest",fields: [consultancyRequestId], references: [id])
+    confirmationQuestionId   String
+    confirmationForm         RequestFormConfirmationQuestion    @relation("confirmationForm",fields: [confirmationQuestionId], references: [id])
+    fileType                 String?
+    createdAt                DateTime                           @default(now())
+    updatedAt                DateTime                           @updatedAt
+    @@index([createdAt])
+}
+
+
+
+model ConsultancyRequestInvestigations {
+    id                       String                  @id @default(uuid())
+    consultancyRequestId     String
+    ConsultancyRequest       ConsultancyRequests     @relation("formDataConsultancyRequest",fields: [consultancyRequestId], references: [id])
+    investigationId          String
+    investigation            Investigations          @relation("investigations",fields: [investigationId], references: [id])
+    requestDescription       String
+    createdById              String
+    createdBy                User                    @relation("consultancyRequestInvestigationsCreatedBy",fields: [createdById], references: [id])
+    resultSubmittedById      String?
+    resultSubmittedBy        User?                   @relation("createdBy",fields: [resultSubmittedById], references: [id])
+    resultDescription        String?
+    comment                  String?
+    createdAt                DateTime                @default(now())
+    updatedAt                DateTime                @updatedAt
+    attachments              ConsultancyRequestInvestigationAttachments[] @relation("formDataConsultancyRequest")
+    @@index([createdAt])
+    
+    
+}
+
+
+
+model ConsultancyRequestInvestigationAttachments {
+    id                                    String                               @id @default(uuid())
+    consultancyRequestInvestigationId     String
+    consultancyRequestInvestigation       ConsultancyRequestInvestigations     @relation("formDataConsultancyRequest",fields: [consultancyRequestInvestigationId], references: [id])
+    fileType                              String
+    file                                  String
+    comment                               String?
+    createdAt                             DateTime                             @default(now())
+    updatedAt                             DateTime                             @updatedAt
+    @@index([createdAt])
+    
 }
 
 
 
 
-model LegalizingNotification{
-  id                    String   @id @default(uuid())
-  ownerName             String
-  subcityName           String
-  woredaName            String
-  legalizingRefNo       String
-  refNo                 String? 
 
-  newTitleDeedNumber    String
-  newTitleDeedFile      String
-  serialNumber          String?
-  newDocCategory        String?
-  firstPointX           Float
-  firstPointY           Float
-  purpose               String
-  otherInfo             String? 
+model VIPRequest {
+    id                       String                  @id @default(uuid())
+    patientId                String
+    patient                  User                    @relation("patient",fields: [patientId], references: [id])
+    vipRequestType           vipRequestType
+    firstName                String?
+    middleName               String?
+    lastName                 String?
+    dob                      DateTime?
+    gender                   Gender?
+    whatDoYouWant            String
 
-  createdAt             DateTime @default(now())
-  isNotified            Boolean  @default(false)
+    drugAllergy              String
+    ongoingTreatment         String 
+
+    
+    assignedGpId             String?
+    assignedGp               User?                    @relation("assignedGPU",fields: [assignedGpId], references: [id])
+    
+
+    specialistId             String?
+    specialist               User?                    @relation("specialist",fields: [specialistId], references: [id])
+
+    consultancyServiceId     String?
+    consultancyService       ConsultancyServices?     @relation("requestConsultancyType",fields: [consultancyServiceId], references: [id])
+
+    isSpecialistChatStarted  Boolean                  @default(false)
+    isGpuChatStarted         Boolean                  @default(false)
+    status                   vipRequestStatus         @default(Submitted)
+    createdAt                DateTime                 @default(now())
+    updatedAt                DateTime                 @updatedAt
+    chatMessages             chatMessages[]           @relation("chat")
+    @@index([createdAt])
+    
+    
 }
 
 
-
+model chatMessages {
+    id                       String                  @id @default(uuid())
+    VIPRequestid             String
+    VIPRequest               VIPRequest              @relation("chat",fields: [VIPRequestid], references: [id])
+    sentById                 String
+    sentBy                   User                    @relation("sentBy",fields: [sentById], references: [id])
+    replyToId                String?
+    replyTo                  chatMessages?           @relation("replyTo",fields: [replyToId], references: [id])
+    messageType              messageType
+    message                  String?
+    fileType                 fileType? 
+    isSeen                   Boolean                 @default(false)   
+    isDeleted                Boolean                 @default(false)     
+    createdAt                DateTime                @default(now())
+    updatedAt                DateTime                @updatedAt
+    chatMessages             chatMessages[]          @relation("replyTo")
+    @@index([createdAt])
+}
 

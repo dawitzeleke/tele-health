@@ -13,7 +13,7 @@ export class UpdateRoleDto {
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: ['CREATE_USER', 'DELETE_USER'], description: 'Array of permission names' })
+  @ApiProperty({ example: ['create-user', 'delete-user'], description: 'Array of permission names' })
   @IsArray()
   @IsNotEmpty()
   @IsString({ each: true })

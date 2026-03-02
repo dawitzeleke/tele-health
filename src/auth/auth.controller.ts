@@ -22,7 +22,7 @@ export class AuthController {
     @Body() body: LoginDto,
     @Res({ passthrough: true }) res: Response
   ) {
-    const result = await this.authService.login(body.phone, body.password);
+    const result = await this.authService.login(body.email, body.password);
 
     res.cookie('access_token', result.access_token, {
       httpOnly: true,

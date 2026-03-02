@@ -5,23 +5,21 @@ import { AuthModule } from './auth/auth.module';
 import { ConfigModule } from '@nestjs/config';
 import { UserModule } from './users/users.module';
 import { RolePermissionModule } from './role-permission/role-permission.module';
-import { SubcityModule } from './subcity/subcity.module';
-import { WoredaModule } from './woreda/woreda.module';
-import { DocumentCategoryModule } from './document-category/document-category.module';
-import { OwnerModule } from './owner/owner.module';
-import { OwnerFolderModule } from './owner-folder/owner-folder.module';
+import { RegionsModule } from './regions/regions.module';
+import { HealthcareBranchesModule } from './healthcare-branches/healthcare-branches.module';
+import { SpecialistAvailableTimesModule } from './specialist-available-times/specialist-available-times.module';
+import { ConsultancyServicesModule } from './consultancy-services/consultancy-services.module';
+import { RequestFormConfirmationQuestionsModule } from './request-form-confirmation-questions/request-form-confirmation-questions.module';
+import { RequestFormsModule } from './request-forms/request-forms.module';
+import { ConsultancyRequestSectionsModule } from './consultancy-request-sections/consultancy-request-sections.module';
+import { InvestigationsModule } from './investigations/investigations.module';
+import { PatientsModule } from './patients/patients.module';
+import { ConsultancyRequestsModule } from './consultancy-requests/consultancy-requests.module';
+import { VipRequestsModule } from './vip-requests/vip-requests.module';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaUserInterceptor } from './prisma/prisma-user.interceptor';
 import { PrismaService } from './prisma/prisma.service';
-import { OwnerFolderModificationModule } from './change-request/owner-folder-modification.module';
-import { TransferModule } from './transfer-request/transfer-request.module';
-import { OtpModule } from './otp/otp.module';
 import { ScheduleModule } from '@nestjs/schedule';
-import { DashboardModule } from './dashboard/dashboard.module';
-import { TitleDeedPurposeModule } from './title-deed-purpose/title-deed-purpose.module';
-import { ExternalApiModule } from './external-api/external-api.module';
-import { LegalizingModule } from './legalizing-request/legalizing-request.module';
-import { AuditModule } from './audit/audit.module';
 import { ClsModule, ClsService } from 'nestjs-cls';
 import { ContextMiddleware } from './src/common/middleware/context.middleware';
 import { AuditInterceptor } from './src/common/middleware/src/common/interceptors/audit.interceptor';
@@ -36,22 +34,20 @@ import { AuditInterceptor } from './src/common/middleware/src/common/interceptor
     }),
     ScheduleModule.forRoot(),
     AuthModule,
-    OtpModule,
     UserModule,
+    SpecialistAvailableTimesModule,
     RolePermissionModule,
-    SubcityModule,
-    WoredaModule,
-    DocumentCategoryModule,
-    TitleDeedPurposeModule,
-    OwnerModule,
-    OwnerFolderModule,
-    TransferModule,
-    OwnerFolderModificationModule,
-    LegalizingModule,
-    DashboardModule,
-    ExternalApiModule,
-    AuditModule
+    RegionsModule,
+    HealthcareBranchesModule,
+    ConsultancyServicesModule,
     
+    RequestFormConfirmationQuestionsModule,
+    RequestFormsModule,
+    ConsultancyRequestSectionsModule,
+    InvestigationsModule,
+    PatientsModule,
+    ConsultancyRequestsModule,
+    VipRequestsModule,
   ],
   controllers: [AppController],
   providers: [AppService,

@@ -1,0 +1,146 @@
+import {
+  Controller,
+  Post,
+  Get,
+  Put,
+  Patch,
+  Delete,
+  Param,
+  Body,
+  Req,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ConsultancyRequestsService } from './consultancy-requests.service';
+import { CreateConsultancyRequestDto } from './dto/create-consultancy-request.dto';
+import { CreateConsultancyRequestSectionFormDataDto } from './dto/create-consultancy-request-section-form-data.dto';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { PrismaUserInterceptor } from '../prisma/prisma-user.interceptor';
+import { Permissions } from '../auth/permissions.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { CompleteConsultancyRequestDto } from './dto/complete-consultancy-request.dto';
+import { CreateConsultancyRequestInvestigationDto } from './dto/create-consultancy-request-investigation.dto';
+import { UpdateConsultancyRequestInvestigationDto } from './dto/update-consultancy-request-investigation.dto';
+import { SubmitConsultancyRequestInvestigationResultDto } from './dto/submit-consultancy-request-investigation-result.dto';
+import { AuthGuard } from '@nestjs/passport';
+
+@ApiTags('Consultancy Requests')
+@ApiBearerAuth('JWT')
+@UseInterceptors(PrismaUserInterceptor)
+@UseGuards(AuthGuard('jwt-cookie'), RolesGuard)
+@Controller('consultancy-requests')
+export class ConsultancyRequestsController {
+  constructor(private readonly service: ConsultancyRequestsService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create a new Consultancy Request' })
+  @Permissions('create-consultancy-request')
+  create(@Body() dto: CreateConsultancyRequestDto, @Req() req) {
+    return this.service.create(dto, req.user);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'List all Consultancy Requests' })
+  @Permissions('view-consultancy-request')
+  findAll() {
+    return this.service.findAll();
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get Consultancy Request by ID' })
+  @Permissions('view-consultancy-request')
+  findOne(@Param('id') id: string) {
+    return this.service.findOne(id);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete Consultancy Request' })
+  @Permissions('delete-consultancy-request')
+  delete(@Param('id') id: string, @Req() req) {
+    return this.service.delete(id,req.user);
+  }
+
+  @Post(':id/section-form-data/:sectionId')
+  @ApiOperation({ summary: 'Create section form data for consultancy request' })
+  @Permissions('create-consultancy-request-section-form-data')
+  createSectionFormData(
+    @Param('id') id: string,
+    @Param('sectionId') sectionId: string,
+    @Body() dto: CreateConsultancyRequestSectionFormDataDto,
+    @Req() req,
+  ) {
+    return this.service.createSectionFormData(id, sectionId, dto, req.user);
+  }
+
+  @Patch(':id/submit')
+  @ApiOperation({ summary: 'Submit consultancy request' })
+  submit(@Param('id') id: string, @Req() req) {
+    return this.service.submitConsultancyRequest(id, req.user);
+  }
+
+  @Patch(':id/accept')
+  @ApiOperation({ summary: 'Accept consultancy request as specialist' })
+  @Permissions('consult_patient')
+  accept(@Param('id') id: string, @Req() req) {
+    return this.service.acceptConsultancyRequest(id, req.user);
+  }
+
+  @Patch(':id/complete')
+  @ApiOperation({ summary: 'Complete consultancy request with prescription' })
+  @Permissions('consult_patient')
+  complete(
+    @Param('id') id: string,
+    @Body() dto: CompleteConsultancyRequestDto,
+    @Req() req,
+  ) {
+    return this.service.completeConsultancyRequest(id, dto, req.user);
+  }
+
+  @Post(':id/investigations')
+  @ApiOperation({ summary: 'Create investigation for consultancy request' })
+  @Permissions('consult_patient')
+  createInvestigation(
+    @Param('id') id: string,
+    @Body() dto: CreateConsultancyRequestInvestigationDto,
+    @Req() req,
+  ) {
+    return this.service.createInvestigation(id, dto, req.user);
+  }
+
+  @Patch(':id/investigations/:investigationId')
+  @ApiOperation({ summary: 'Update investigation for consultancy request' })
+  @Permissions('consult_patient')
+  updateInvestigation(
+    @Param('id') id: string,
+    @Param('investigationId') investigationId: string,
+    @Body() dto: UpdateConsultancyRequestInvestigationDto,
+    @Req() req,
+  ) {
+    return this.service.updateInvestigation(id, investigationId, dto, req.user);
+  }
+
+  @Delete(':id/investigations/:investigationId')
+  @ApiOperation({ summary: 'Delete investigation for consultancy request' })
+  @Permissions('consult_patient')
+  deleteInvestigation(
+    @Param('id') id: string,
+    @Param('investigationId') investigationId: string,
+    @Req() req,
+  ) {
+    return this.service.deleteInvestigation(id, investigationId, req.user);
+  }
+
+  @Patch(':id/investigations/:investigationId/submit-result')
+  @ApiOperation({ summary: 'Submit result for investigation' })
+  @Permissions('consult_patient')
+  submitInvestigationResult(
+    @Param('id') id: string,
+    @Param('investigationId') investigationId: string,
+    @Body() dto: SubmitConsultancyRequestInvestigationResultDto,
+    @Req() req,
+  ) {
+    return this.service.submitInvestigationResult(id, investigationId, dto, req.user);
+  }
+
+  
+}
