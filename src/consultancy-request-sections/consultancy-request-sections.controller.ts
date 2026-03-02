@@ -13,6 +13,8 @@ import {
 import { ConsultancyRequestSectionsService } from './consultancy-request-sections.service';
 import { CreateConsultancyRequestSectionDto } from './dto/create-consultancy-request-section.dto';
 import { UpdateConsultancyRequestSectionDto } from './dto/update-consultancy-request-section.dto';
+import { CreateConsultancyServiceSectionFormDto } from './dto/create-consultancy-service-section-form.dto';
+import { UpdateConsultancyServiceSectionFormDto } from './dto/update-consultancy-service-section-form.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from '../prisma/prisma-user.interceptor';
 import { Permissions } from '../auth/permissions.decorator';
@@ -63,5 +65,43 @@ export class ConsultancyRequestSectionsController {
   @Permissions('delete-consultancy-request-section')
   delete(@Param('id') id: string) {
     return this.service.delete(id);
+  }
+
+  @Post(':sectionId/service-forms')
+  @ApiOperation({ summary: 'Add ConsultancyServiceSectionForm to a section' })
+  @Permissions('create-consultancy-service-section-form')
+  createServiceSectionForm(
+    @Param('sectionId') sectionId: string,
+    @Body() dto: CreateConsultancyServiceSectionFormDto,
+    @Req() req,
+  ) {
+    return this.service.createServiceSectionForm(sectionId, dto, req.user.id);
+  }
+
+  @Get(':sectionId/service-forms/:consultancyServiceId')
+  @ApiOperation({ summary: 'Get forms for section and consultancy service, grouped by confirmation question' })
+  @Permissions('view-consultancy-service-section-form')
+  getServiceSectionForms(
+    @Param('sectionId') sectionId: string,
+    @Param('consultancyServiceId') consultancyServiceId: string,
+  ) {
+    return this.service.getServiceSectionForms(sectionId, consultancyServiceId);
+  }
+
+  @Put('service-forms/:id')
+  @ApiOperation({ summary: 'Update ConsultancyServiceSectionForm order, status, isRequired' })
+  @Permissions('update-consultancy-service-section-form')
+  updateServiceSectionForm(
+    @Param('id') id: string,
+    @Body() dto: UpdateConsultancyServiceSectionFormDto,
+  ) {
+    return this.service.updateServiceSectionForm(id, dto);
+  }
+
+  @Delete('service-forms/:id')
+  @ApiOperation({ summary: 'Remove ConsultancyServiceSectionForm' })
+  @Permissions('delete-consultancy-service-section-form')
+  deleteServiceSectionForm(@Param('id') id: string) {
+    return this.service.deleteServiceSectionForm(id);
   }
 }
