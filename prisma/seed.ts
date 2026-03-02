@@ -646,6 +646,8 @@ async function main() {
       {name:'update-healthcare-branch',group:'Healthcare Branch Management',type:'admin'},
       {name:'delete-healthcare-branch',group:'Healthcare Branch Management',type:'admin'},
 
+      {name:'view-consultancy-request',group:'Consultancy Request Management',type:'admin'}, 
+      {name:'create-consultancy-request',group:'Consultancy Request Management',type:'admin'}, 
       {name:'delete-consultancy-request',group:'Consultancy Request Management',type:'admin'},
       {name:'create-consultancy-request-section-form-data',group:'Consultancy Request Management',type:'staff'},
       {name:'consult_patient',group:'Consultancy Request Management',type:'specialist'},
@@ -729,6 +731,7 @@ async function main() {
           });
 
       }
+
 
     await seedRegions(prisma, admin.id);
     await seedBranches(prisma, admin.id);

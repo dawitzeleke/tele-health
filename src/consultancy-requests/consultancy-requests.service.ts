@@ -86,27 +86,57 @@ export class ConsultancyRequestsService {
     });
   }
 
-  async findAll() {
-    return this.prisma.consultancyRequests.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        patient: true,
-        branch: true,
-        consultancyService: true,
-        specialistAssignedTo: {
-          select:{
-            id:true,
-            fullName:true
-          }
-        },
-        createdBy: {
-          select:{
-            id:true,
-            fullName:true
+  async findAll(params: { page: number; limit: number; search?: string }) {
+    const { page, limit, search } = params;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+    if (search) {
+      where.OR = [
+        { patient: { firstName: { contains: search, mode: 'insensitive' },
+                      middleName: { contains: search, mode: 'insensitive' },
+                      lastName: { contains: search, mode: 'insensitive' },
+                   phoneNumber: { contains: search, mode: 'insensitive' } } },
+        { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
+        { branch: { name: { contains: search, mode: 'insensitive' } } },
+        { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
+        { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
+      ];
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.consultancyRequests.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          patient: true,
+          branch: true,
+          consultancyService: true,
+          specialistAssignedTo: {
+            select:{
+              id:true,
+              fullName:true
+            }
+          },
+          createdBy: {
+            select:{
+              id:true,
+              fullName:true
+            }
           }
         }
-      }
-    });
+      }),
+      this.prisma.consultancyRequests.count({ where }),
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+    };
   }
 
   async findOne(id: string) {

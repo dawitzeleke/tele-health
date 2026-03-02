@@ -191,27 +191,36 @@ export class RolePermissionService {
     return this.prisma.permission.findMany();
   }
 
+
   async getAllPermissionsByCategory() {
-  // 1. Get all permissions
-  const permissions = await this.prisma.permission.findMany({
-    orderBy: { category: 'asc' }
-  });
+    const permissions = await this.prisma.permission.findMany({
+      orderBy: [
+        { category: 'asc' },
+        { name: 'asc' },
+      ],
+    });
 
-  // 2. Group by category
-  const grouped = permissions.reduce((acc, perm) => {
-    if (!acc[perm.category]) {
-      acc[perm.category] = [];
+    const grouped: Record<
+      string,
+      { id: string; name: string }[]
+    > = {};
+
+    for (const perm of permissions) {
+      if (!grouped[perm.category]) {
+        grouped[perm.category] = [];
+      }
+
+      grouped[perm.category].push({
+        id: perm.id,   // now string matches
+        name: perm.name,
+      });
     }
-    acc[perm.category].push(perm.name);
-    return acc;
-  }, {} as Record<string, string[]>);
 
-  // 3. Convert to array format
-  return Object.entries(grouped).map(([category, perms]) => ({
-    category,
-    permissions: perms,
-  }));
-}
+    return Object.keys(grouped).map((category) => ({
+      category,
+      permissions: grouped[category],
+    }));
+  }
 
   
 }

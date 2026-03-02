@@ -8,13 +8,14 @@ import {
   Param,
   Body,
   Req,
+  Query,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { ConsultancyRequestsService } from './consultancy-requests.service';
 import { CreateConsultancyRequestDto } from './dto/create-consultancy-request.dto';
 import { CreateConsultancyRequestSectionFormDataDto } from './dto/create-consultancy-request-section-form-data.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from '../prisma/prisma-user.interceptor';
 import { Permissions } from '../auth/permissions.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -41,9 +42,33 @@ export class ConsultancyRequestsController {
 
   @Get()
   @ApiOperation({ summary: 'List all Consultancy Requests' })
+  @ApiQuery({
+    name: 'page',
+    type: Number,
+    required: false,
+    description: 'Page number',
+    example: 1,
+  })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: 'Number of items per page',
+    example: 10,
+  })
+  @ApiQuery({
+    name: 'search',
+    type: String,
+    required: false,
+    description: 'Search term',
+    example: '',
+  })
   @Permissions('view-consultancy-request')
-  findAll() {
-    return this.service.findAll();
+  findAll(@Query() query: { page?: string; limit?: string; search?: string }) {
+    const page = parseInt(query.page || '1', 10);
+    const limit = parseInt(query.limit || '10', 10);
+    const search = query.search || '';
+    return this.service.findAll({ page, limit, search });
   }
 
   @Get(':id')
@@ -141,6 +166,5 @@ export class ConsultancyRequestsController {
   ) {
     return this.service.submitInvestigationResult(id, investigationId, dto, req.user);
   }
-
   
 }
