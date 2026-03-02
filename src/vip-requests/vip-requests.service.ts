@@ -213,10 +213,16 @@ export class VipRequestsService {
     if (!vipRequest) {
       throw new NotFoundException('VIP Request not found');
     }
+const activeStatuses: vipRequestStatus[] = [
+  vipRequestStatus.Accepted,
+  vipRequestStatus.Forwarded,
+  vipRequestStatus.Appointed
+];
 
-    if (![vipRequestStatus.Accepted, vipRequestStatus.Forwarded, vipRequestStatus.Appointed].includes(vipRequest.status)) {
-      throw new BadRequestException('Can only close active requests');
-    }
+if (!activeStatuses.includes(vipRequest.status)) {
+  throw new BadRequestException('Can only close active requests');
+}
+
 
     if (vipRequest.assignedGpId !== userId && vipRequest.specialistId !== userId) {
       throw new ForbiddenException('Not authorized to close this request');
