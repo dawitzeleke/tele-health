@@ -199,7 +199,6 @@ model User {
   consultancyRequestAssigments                  ConsultancyRequests[]                 @relation("specialistAssignedTo")
   consultancyRequestInvestigations              ConsultancyRequestInvestigations[]    @relation("consultancyRequestInvestigationsCreatedBy")
   consultancyRequestInvestigationsCreatedBys    ConsultancyRequestInvestigations[]    @relation("createdBy")
-  viprequests                                   VIPRequest[]                          @relation("patient")
   vipRequestAssignedGPUs                        VIPRequest[]                          @relation("assignedGPU")
   viprequestSpecialists                         VIPRequest[]                          @relation("specialist")
   chatMessages                                  chatMessages[]                        @relation("sentBy")
@@ -429,6 +428,7 @@ model Patients {
     updatedAt              DateTime                @updatedAt
     consultancyRequests   ConsultancyRequests[]    @relation("requestPatient")
     @@index([createdAt])
+    viprequests VIPRequest[] @relation("patient")
 }
 
 
@@ -532,7 +532,7 @@ model ConsultancyRequestInvestigationAttachments {
 model VIPRequest {
     id                       String                  @id @default(uuid())
     patientId                String
-    patient                  User                    @relation("patient",fields: [patientId], references: [id])
+    patient                  Patients                    @relation("patient",fields: [patientId], references: [id])
     vipRequestType           vipRequestType
     firstName                String?
     middleName               String?
@@ -578,6 +578,7 @@ model chatMessages {
     messageType              messageType
     message                  String?
     fileType                 fileType? 
+    storageKey               String?
     isSeen                   Boolean                 @default(false)   
     isDeleted                Boolean                 @default(false)     
     createdAt                DateTime                @default(now())

@@ -184,7 +184,11 @@ export class PatientsService {
 
   async update(id: string, dto: UpdatePatientDto, user: any) {
     const patient = await this.prisma.patients.findUnique({
-      where: { id }
+      where: { id },
+      include:{
+        consultancyRequests:true,
+        viprequests:true
+      }
     });
 
     if (!patient) {
@@ -193,6 +197,17 @@ export class PatientsService {
 
     if (patient.branchId !== user.branchId) {
       throw new BadRequestException('You can only update patients registered in your branch');
+    }
+
+    
+    if(patient.consultancyRequests.length > 0)
+    {
+      throw new NotFoundException('This patient is already used in some consultancy service request');
+    }
+
+    if(patient.viprequests.length > 0)
+    {
+      throw new NotFoundException('This patient is already used in some vip request');
     }
 
     if (dto.phoneNumber && dto.phoneNumber !== patient.phoneNumber) {

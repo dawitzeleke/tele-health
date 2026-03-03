@@ -40,7 +40,8 @@ export class RequestFormConfirmationQuestionsService {
             id: true,
             fullName: true
           }
-        }
+        },
+        consultancyServiceSectionForms:true
       }
     });
   }
@@ -73,7 +74,11 @@ export class RequestFormConfirmationQuestionsService {
 
   async update(id: string, dto: UpdateRequestFormConfirmationQuestionDto, userId: string) {
     const questionRecord = await this.prisma.requestFormConfirmationQuestion.findUnique({
-      where: { id }
+      where: { id },
+      include:{
+        consultancyRequestFormQuestionConfirmations:true
+      }
+      
     });
 
     if (!questionRecord) {
@@ -90,6 +95,10 @@ export class RequestFormConfirmationQuestionsService {
       }
     }
 
+    if ( questionRecord.consultancyRequestFormQuestionConfirmations.length > 0 ) {
+      throw new BadRequestException('Cannot delete question with associated forms');
+    }
+
     return this.prisma.requestFormConfirmationQuestion.update({
       where: { id },
       data: {
@@ -103,7 +112,8 @@ export class RequestFormConfirmationQuestionsService {
       where: { id },
       include: {
         users: true,
-        consultancyServiceSectionForms: true
+        consultancyServiceSectionForms: true,
+        consultancyRequestFormQuestionConfirmations:true
       }
     });
 
@@ -111,7 +121,7 @@ export class RequestFormConfirmationQuestionsService {
       throw new NotFoundException('Request form confirmation question not found');
     }
 
-    if (questionRecord.users.length > 0 || questionRecord.consultancyServiceSectionForms.length > 0) {
+    if ( questionRecord.consultancyServiceSectionForms.length > 0 || questionRecord.consultancyRequestFormQuestionConfirmations.length > 0) {
       throw new BadRequestException('Cannot delete question with associated users or forms');
     }
 

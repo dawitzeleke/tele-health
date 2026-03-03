@@ -87,12 +87,18 @@ export class InvestigationsService {
       include: {
         investigations: {
           select: { id: true }
-        }
+        },
+        consultancyRequestInvestigations:true
       }
     });
 
     if (!investigation) {
       throw new NotFoundException('Investigation not found');
+    }
+
+    if(investigation.consultancyRequestInvestigations.length > 0)
+    {
+      throw new NotFoundException('This investigation is already used in some request');
     }
 
     if (dto.name && dto.name !== investigation.name) {

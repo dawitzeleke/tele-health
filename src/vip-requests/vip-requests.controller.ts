@@ -2,18 +2,21 @@ import {
   Controller,
   Post,
   Get,
+  Delete,
   Param,
   Body,
   Req,
   UseGuards,
   UseInterceptors,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { VipRequestsService } from './vip-requests.service';
 import { CreateVipRequestDto } from './dto/create-vip-request.dto';
 import { ForwardVipRequestDto } from './dto/forward-vip-request.dto';
 import { ToggleChatDto } from './dto/toggle-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiParam, ApiConsumes } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from '../prisma/prisma-user.interceptor';
 import { Permissions } from '../auth/permissions.decorator';
 import { AuthGuard } from '@nestjs/passport';
@@ -86,8 +89,15 @@ export class VipRequestsController {
   @Post(':id/chat')
   @ApiOperation({ summary: 'Send chat message' })
   @ApiParam({ name: 'id', example: 'vip-request-uuid' })
-  sendMessage(@Param('id') id: string, @Body() dto: SendChatMessageDto, @Req() req) {
-    return this.service.sendMessage(id, dto, req.user.id);
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  sendMessage(
+    @Param('id') id: string,
+    @Body() dto: SendChatMessageDto,
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req
+  ) {
+    return this.service.sendMessage(id, dto, file, req.user.id);
   }
 
   @Get(':id/messages')
@@ -95,5 +105,36 @@ export class VipRequestsController {
   @ApiParam({ name: 'id', example: 'vip-request-uuid' })
   getMessages(@Param('id') id: string, @Req() req) {
     return this.service.findMessages(id, req.user.id);
+  }
+
+  @Get(':id/messages/:messageId')
+  @ApiOperation({ summary: 'Get a specific chat message' })
+  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  @ApiParam({ name: 'messageId', example: 'message-uuid' })
+  getMessage(
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Req() req
+  ) {
+    return this.service.findMessage(messageId, req.user.id);
+  }
+
+  @Delete(':id/messages/:messageId')
+  @ApiOperation({ summary: 'Delete a chat message' })
+  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  @ApiParam({ name: 'messageId', example: 'message-uuid' })
+  deleteMessage(
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Req() req
+  ) {
+    return this.service.deleteMessage(messageId, req.user.id);
+  }
+
+  @Post(':id/messages/seen')
+  @ApiOperation({ summary: 'Mark all messages as seen for a VIP request' })
+  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  markMessagesAsSeen(@Param('id') id: string, @Req() req) {
+    return this.service.markMessagesAsSeen(id, req.user.id);
   }
 }

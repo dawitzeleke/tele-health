@@ -66,11 +66,26 @@ export class ConsultancyRequestSectionsService {
 
   async update(id: string, dto: UpdateConsultancyRequestSectionDto, userId: string) {
     const section = await this.prisma.consultancyRequestSections.findUnique({
-      where: { id }
+      where: { id },
+      include:{
+        consultancyServiceSectionForms:{
+          include:{
+            consultancyRequestFormDatas:true
+          }
+        }
+      }
     });
 
     if (!section) {
       throw new NotFoundException('Consultancy request section not found');
+    }
+
+    const isUsed = section?.consultancyServiceSectionForms.some(
+      form => form.consultancyRequestFormDatas.length > 0
+    );
+
+    if (isUsed) {
+      throw new BadRequestException('This section is already used in request form data.');
     }
 
     return this.prisma.consultancyRequestSections.update({

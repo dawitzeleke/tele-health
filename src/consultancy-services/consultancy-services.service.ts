@@ -75,11 +75,19 @@ export class ConsultancyServicesService {
 
   async update(id: string, dto: UpdateConsultancyServiceDto, userId: string) {
     const service = await this.prisma.consultancyServices.findUnique({
-      where: { id }
+      where: { id },
+      include:{
+        consultancyRequests:true,
+      }
     });
 
     if (!service) {
       throw new NotFoundException('Consultancy service not found');
+    }
+
+    if(service.consultancyRequests.length > 0)
+    {
+      throw new NotFoundException('This consultancy services is already used in some requests');
     }
 
     if (dto.name && dto.name !== service.name) {

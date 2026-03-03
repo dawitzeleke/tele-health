@@ -5,10 +5,14 @@ import { ForwardVipRequestDto } from './dto/forward-vip-request.dto';
 import { ToggleChatDto } from './dto/toggle-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
 import { vipRequestStatus, vipRequestType, VIPRequest, chatMessages } from '@prisma/client';
+import { ObsService } from '../obs/obs.service';
 
 @Injectable()
 export class VipRequestsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private obsService: ObsService
+  ) {}
 
   async create(dto: CreateVipRequestDto, userId: string): Promise<VIPRequest> {
     const patient = await this.prisma.user.findUnique({
@@ -39,7 +43,9 @@ export class VipRequestsService {
         patient: {
           select: {
             id: true,
-            fullName: true
+            firstName: true,
+            middleName: true,
+            lastName:true
           }
         },
         assignedGp: true,
@@ -60,7 +66,9 @@ export class VipRequestsService {
         patient: {
           select: {
             id: true,
-            fullName: true
+            firstName: true,
+            middleName: true,
+            lastName:true
           }
         },
         assignedGp: {
@@ -92,7 +100,9 @@ export class VipRequestsService {
         patient: {
           select: {
             id: true,
-            fullName: true,
+            firstName: true,
+            middleName: true,
+            lastName:true,
             phoneNumber: true
           }
         }
@@ -265,7 +275,7 @@ if (!activeStatuses.includes(vipRequest.status)) {
     });
   }
 
-  async sendMessage(id: string, dto: SendChatMessageDto, userId: string): Promise<chatMessages> {
+  async sendMessage(id: string, dto: SendChatMessageDto, file: Express.Multer.File, userId: string): Promise<chatMessages> {
     const vipRequest = await this.prisma.vIPRequest.findUnique({
       where: { id }
     });
@@ -291,7 +301,25 @@ if (!activeStatuses.includes(vipRequest.status)) {
       throw new BadRequestException('Specialist chat not enabled');
     }
 
-    // Patient can always chat if assigned?
+    // Validate that either message or file is provided
+    if (!dto.message && !file) {
+      throw new BadRequestException('Either message or file is required');
+    }
+
+    // Handle file upload if file is provided
+    let storageKey: string | undefined;
+    if (file) {
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(2, 8);
+      const extension = file.originalname.split('.').pop() || '';
+      storageKey = `vip-chat/${id}/${timestamp}-${randomStr}.${extension}`;
+      
+      await this.obsService.uploadObject(
+        file.buffer,
+        storageKey,
+        file.mimetype
+      );
+    }
 
     return this.prisma.chatMessages.create({
       data: {
@@ -300,8 +328,9 @@ if (!activeStatuses.includes(vipRequest.status)) {
         replyToId: dto.replyToId || undefined,
         messageType: dto.messageType,
         message: dto.message,
-        fileType: dto.fileType
-      },
+        fileType: dto.fileType,
+        storageKey: storageKey
+      } as any,
       include: {
         sentBy: {
           select: {
@@ -315,7 +344,7 @@ if (!activeStatuses.includes(vipRequest.status)) {
     });
   }
 
-  async findMessages(id: string, userId: string): Promise<chatMessages[]> {
+  async findMessages(id: string, userId: string): Promise<(chatMessages & { signedUrl?: string })[]> {
     const vipRequest = await this.prisma.vIPRequest.findFirst({
       where: { 
         id,
@@ -331,7 +360,7 @@ if (!activeStatuses.includes(vipRequest.status)) {
       throw new ForbiddenException('Not authorized to view messages');
     }
 
-    return this.prisma.chatMessages.findMany({
+    const messages = await this.prisma.chatMessages.findMany({
       where: {
         VIPRequestid: id
       },
@@ -352,5 +381,133 @@ if (!activeStatuses.includes(vipRequest.status)) {
         createdAt: 'asc'
       }
     });
+
+    // Add signedUrl for messages with storageKey
+    const messagesWithSignedUrls = await Promise.all(
+      messages.map(async (msg: any) => {
+        if (msg.storageKey) {
+          const signedUrl = await this.obsService.getObjectUrl(msg.storageKey);
+          return { ...msg, signedUrl };
+        }
+        return msg;
+      })
+    );
+
+    return messagesWithSignedUrls;
+  }
+
+  async findMessage(messageId: string, userId: string): Promise<chatMessages & { signedUrl?: string }> {
+    const message = await this.prisma.chatMessages.findUnique({
+      where: { id: messageId },
+      include: {
+        sentBy: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        replyTo: {
+          include: {
+            sentBy: true
+          }
+        },
+        VIPRequest: true
+      }
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    const msg = message as any;
+
+    // Check if user is part of the VIP request
+    const isPartOfChat = 
+      msg.VIPRequest.patientId === userId ||
+      msg.VIPRequest.assignedGpId === userId ||
+      msg.VIPRequest.specialistId === userId;
+
+    if (!isPartOfChat) {
+      throw new ForbiddenException('Not authorized to view this message');
+    }
+
+    // Add signedUrl if storageKey exists
+    if (msg.storageKey) {
+      const signedUrl = await this.obsService.getObjectUrl(msg.storageKey);
+      return { ...msg, signedUrl };
+    }
+
+    return msg;
+  }
+
+  async deleteMessage(messageId: string, userId: string): Promise<chatMessages> {
+    const message = await this.prisma.chatMessages.findUnique({
+      where: { id: messageId },
+      include: {
+        VIPRequest: true
+      }
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    const msg = message as any;
+
+    // Only the sender can delete their own message
+    if (msg.sentById !== userId) {
+      throw new ForbiddenException('Not authorized to delete this message');
+    }
+
+    // Delete the file from OBS if storageKey exists
+    if (msg.storageKey) {
+      try {
+        await this.obsService.deleteObject(msg.storageKey);
+      } catch (error) {
+        // Log error but continue with message deletion
+        console.error('Failed to delete file from OBS:', error);
+      }
+    }
+
+    // Soft delete the message
+    return this.prisma.chatMessages.update({
+      where: { id: messageId },
+      data: {
+        isDeleted: true,
+        message: '[Message deleted]',
+        storageKey: null
+      } as any
+    });
+  }
+
+  async markMessagesAsSeen(vipRequestId: string, userId: string): Promise<{ count: number }> {
+    const vipRequest = await this.prisma.vIPRequest.findFirst({
+      where: {
+        id: vipRequestId,
+        OR: [
+          { patientId: userId },
+          { assignedGpId: userId },
+          { specialistId: userId }
+        ]
+      }
+    });
+
+    if (!vipRequest) {
+      throw new ForbiddenException('Not authorized to view messages');
+    }
+
+    // Mark all messages sent by OTHER users as seen
+    const result = await this.prisma.chatMessages.updateMany({
+      where: {
+        VIPRequestid: vipRequestId,
+        sentById: { not: userId },
+        isSeen: false
+      },
+      data: {
+        isSeen: true
+      }
+    });
+
+    return { count: result.count };
   }
 }

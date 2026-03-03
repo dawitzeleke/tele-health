@@ -104,11 +104,26 @@ export class RequestFormsService {
 
   async update(id: string, dto: UpdateRequestFormDto, userId: string) {
     const form = await this.prisma.requestForm.findUnique({
-      where: { id }
+      where: { id },
+      include:{
+        consultancyServiceSectionForms:{
+          include:{
+            consultancyRequestFormDatas:true
+          }
+        }
+      }
     });
 
     if (!form) {
       throw new NotFoundException('Request form not found');
+    }
+
+    const isUsed = form?.consultancyServiceSectionForms.some(
+      form => form.consultancyRequestFormDatas.length > 0
+    );
+
+    if (isUsed) {
+      throw new BadRequestException('This form is already used in request form data.');
     }
 
     if (dto.label && dto.label !== form.label) {

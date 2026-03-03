@@ -3,10 +3,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { messageType, fileType } from '@prisma/client';
 
 export class SendChatMessageDto {
-  @ApiProperty({ example: 'Hello, how can I help?' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({ example: 'Hello, how can I help?' })
+  @IsOptional()
   @IsString()
-  message: string;
+  message?: string;
 
   @ApiProperty({ enum: messageType, example: messageType.Text })
   @IsNotEmpty()

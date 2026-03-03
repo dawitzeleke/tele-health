@@ -370,53 +370,53 @@ return this.findOne(consultancyRequestId);
 }
 
 async submitConsultancyRequest(id: string, user: any) {
-const request = await this.prisma.consultancyRequests.findUnique({
-  where: { id },
-});
+  const request = await this.prisma.consultancyRequests.findUnique({
+    where: { id },
+  });
 
-if (!request) {
-  throw new NotFoundException('Consultancy request not found');
-}
+  if (!request) {
+    throw new NotFoundException('Consultancy request not found');
+  }
 
-if (request.createdById !== user.id) {
-  throw new BadRequestException('You are not authorized to submit this request');
-}
+  if (request.createdById !== user.id) {
+    throw new BadRequestException('You are not authorized to submit this request');
+  }
 
-if (request.requestStatus !== 'Created') {
-  throw new BadRequestException('Request cannot be submitted');
-}
+  if (request.requestStatus !== 'Created') {
+    throw new BadRequestException('Request cannot be submitted');
+  }
 
-return this.prisma.consultancyRequests.update({
-  where: { id },
-  data: { requestStatus: 'Submitted' },
-  include: {
-    patient: true,
-    branch: {
-      select: {
-        id: true,
-        name: true
-      }
-    },
-    consultancyService: {
-      select: {
-        id: true,
-        name: true
-      }
-    },
-    specialistAssignedTo: {
-      select: {
-        id: true,
-        fullName: true
-      }
-    },
-    createdBy: {
-      select: {
-        id: true,
-        fullName: true
+  return this.prisma.consultancyRequests.update({
+    where: { id },
+    data: { requestStatus: 'Submitted' },
+    include: {
+      patient: true,
+      branch: {
+        select: {
+          id: true,
+          name: true
+        }
+      },
+      consultancyService: {
+        select: {
+          id: true,
+          name: true
+        }
+      },
+      specialistAssignedTo: {
+        select: {
+          id: true,
+          fullName: true
+        }
+      },
+      createdBy: {
+        select: {
+          id: true,
+          fullName: true
+        }
       }
     }
-  }
-});
+  });
 }
 
 async acceptConsultancyRequest(id: string, user: any) {
