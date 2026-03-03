@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class PatientsService {
@@ -272,5 +273,155 @@ export class PatientsService {
     return this.prisma.patients.delete({
       where: { id }
     });
+  }
+
+  async switchToVip(patientId: string, user: any) {
+    // Find the patient
+    const patient = await this.prisma.patients.findUnique({
+      where: { id: patientId },
+      include: {
+        user: true
+      }
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    // Check if patient already has a user account
+    if (patient.userId) {
+      // Check if the user is already active
+      const existingUser = await this.prisma.user.findUnique({
+        where: { id: patient.userId }
+      });
+
+      if (existingUser) {
+        if (!existingUser.isActive) {
+          // Reactivate the user account
+          await this.prisma.user.update({
+            where: { id: existingUser.id },
+            data: { isActive: true }
+          });
+          return {
+            message: 'VIP user account reactivated successfully',
+            userId: existingUser.id,
+            patientId: patient.id
+          };
+        }
+        // User is already active, return existing user info
+        return {
+          message: 'VIP user account already exists and is active',
+          userId: existingUser.id,
+          patientId: patient.id
+        };
+      }
+    }
+
+    // Check for duplicate phone number in User table
+    const duplicatedPhone = await this.prisma.user.findFirst({
+      where: {
+        phoneNumber: patient.phoneNumber
+      }
+    });
+
+    if (duplicatedPhone) {
+      throw new BadRequestException('This phone number is already taken by another user');
+    }
+
+    // Create full name from patient first, middle, last name
+    const fullName = [patient.firstName, patient.middleName, patient.lastName]
+      .filter(Boolean)
+      .join(' ');
+
+    // Create email from phone number
+    const email = patient.phoneNumber;
+
+    // Generate random password
+    const firstPassword = Array.from({ length: 6 }, () =>
+      String.fromCharCode(
+        Math.random() < 0.5
+          ? 65 + Math.floor(Math.random() * 26)
+          : 97 + Math.floor(Math.random() * 26)
+      )
+    ).join('');
+    const hashedPassword = await bcrypt.hash(firstPassword, 10);
+
+
+
+    // Create user account
+    const vipUser = await this.prisma.user.create({
+      data: {
+        fullName,
+        email,
+        phoneNumber: patient.phoneNumber,
+        gender: patient.gender,
+        password: hashedPassword,
+        firstPassword: firstPassword,
+        isPatient:true,
+        createdById: user.id
+      }
+    });
+
+    // Link user to patient
+    await this.prisma.patients.update({
+      where: { id: patientId },
+      data: { userId: vipUser.id }
+    });
+
+    return {
+      message: 'VIP user account created successfully',
+      userId: vipUser.id,
+      patientId: patient.id,
+      firstPassword
+    };
+  }
+
+  async disableVip(patientId: string) {
+    // Find the patient
+    const patient = await this.prisma.patients.findUnique({
+      where: { id: patientId },
+      include: {
+        user: true
+      }
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    // Check if patient has a user account
+    if (!patient.userId) {
+      throw new BadRequestException('This patient does not have a VIP account');
+    }
+
+    // Check if the user exists
+    const existingUser = await this.prisma.user.findUnique({
+      where: { id: patient.userId }
+    });
+
+    if (!existingUser) {
+      throw new NotFoundException('User account not found');
+    }
+
+    // Check if the user is already inactive
+    if (!existingUser.isActive) {
+      return {
+        message: 'VIP user account is already disabled',
+        userId: existingUser.id,
+        patientId: patient.id
+      };
+    }
+
+    // Disable the user account
+    await this.prisma.user.update({
+      where: { id: existingUser.id },
+      data: { isActive: false }
+    });
+
+    return {
+      message: 'VIP user account disabled successfully',
+      userId: existingUser.id,
+      patientId: patient.id
+    };
   }
 }

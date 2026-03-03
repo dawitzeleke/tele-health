@@ -4,11 +4,20 @@ import * as bcrypt from 'bcrypt';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { SearchUserDto } from './dto/searchUser.dto';
+import { Days } from '@prisma/client';
+
+interface CreateSpecialistAvailableTimeDto {
+  specialistId: string;
+  startTime: Date;
+  endTime: Date;
+  day: Days;
+}
+
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async createUser(data: CreateUserDto,userId:string) {
+  async createUser(data: CreateUserDto, userId: string) {
 
     const hasRoleId =
       data.roleId && data.roleId !== 'null' && data.roleId !== null;
@@ -23,52 +32,55 @@ export class UsersService {
       }
     }
 
-    if(data.branchId !== null && data.branchId !== undefined && data.branchId !== '')
-    {
-      const Branch=await this.prisma.healthCareBranchs.findFirst({where:{
-        id:data.branchId
-      }});
+    if (data.branchId !== null && data.branchId !== undefined && data.branchId !== '') {
+      const Branch = await this.prisma.healthCareBranchs.findFirst({
+        where: {
+          id: data.branchId
+        }
+      });
 
-      if(!Branch)
-      {
+      if (!Branch) {
         throw new NotFoundException(`Branch with ID ${data.branchId} not found!`);
       }
-       
+
     }
 
 
-    if(data.consultancyServiceId !== null && data.consultancyServiceId !== undefined && data.consultancyServiceId !== '')
-    {
-      const consultancyService=await this.prisma.consultancyServices.findFirst({where:{
-        id:data.consultancyServiceId
-      }});
+    if (data.consultancyServiceId !== null && data.consultancyServiceId !== undefined && data.consultancyServiceId !== '') {
+      const consultancyService = await this.prisma.consultancyServices.findFirst({
+        where: {
+          id: data.consultancyServiceId
+        }
+      });
 
-      if(!consultancyService)
-      {
+      if (!consultancyService) {
         throw new NotFoundException(`Consultancy service with ID ${data.consultancyServiceId} not found!`);
       }
-       
+
     }
 
-  
 
-    const duplicatedPhone=await this.prisma.user.findFirst({where:{
-        phoneNumber:data.phoneNumber
-    }});
 
-    if(duplicatedPhone)
-    {
+
+    const duplicatedPhone = await this.prisma.user.findFirst({
+      where: {
+        phoneNumber: data.phoneNumber
+      }
+    });
+
+    if (duplicatedPhone) {
       throw new BadRequestException(`This phone number is already taken`);
     }
 
 
 
-    const duplicatedEmail=await this.prisma.user.findFirst({where:{
-        email:data.email
-    }});
+    const duplicatedEmail = await this.prisma.user.findFirst({
+      where: {
+        email: data.email
+      }
+    });
 
-    if(duplicatedEmail)
-    {
+    if (duplicatedEmail) {
       throw new BadRequestException(`Email is already taken`);
     }
 
@@ -83,10 +95,23 @@ export class UsersService {
     ).join('');
     const hashedPassword = await bcrypt.hash(firstPassword, 10);
 
+    // Prepare user data, excluding patientId (handled separately)
+    const { patientId, ...userData } = data;
 
-    return this.prisma.user.create({
-      data: { ...data, password: hashedPassword,firstPassword:firstPassword,createdById:userId },
+    // Create the user
+    const user = await this.prisma.user.create({
+      data: { ...userData, password: hashedPassword, firstPassword: firstPassword, createdById: userId },
     });
+
+    // If patientId is provided, link the user to the patient
+    if (data.patientId) {
+      await this.prisma.patients.update({
+        where: { id: data.patientId },
+        data: { userId: user.id },
+      });
+    }
+
+    return user;
   }
 
   async getUsers(query: SearchUserDto) {
@@ -175,11 +200,27 @@ export class UsersService {
 
 
 
-  async getUser(id:string) {
-    return this.prisma.user.findFirst({ where:{id:id},include: { role: true } });
+  async getUser(id: string) {
+    return this.prisma.user.findFirst({ where: { id: id }, include: { role: true } });
   }
 
   async updateUser(id: string, data: UpdateUserDto) {
+
+    const user=await this.prisma.user.findFirst({
+      where:{
+        id:id
+      }
+    });
+
+    if(!user)
+    {
+        throw new NotFoundException(`Invalid user to update!`);
+    }
+
+    if(user.isPatient)
+    {
+        throw new NotFoundException(`You can not update patient as user!`);
+    }
 
     const hasRoleId =
       data.roleId && data.roleId !== 'null' && data.roleId !== null;
@@ -194,82 +235,81 @@ export class UsersService {
       }
     }
 
-    if(data.branchId !== null && data.branchId !== undefined && data.branchId !== '')
-    {
-      const Branch=await this.prisma.healthCareBranchs.findFirst({where:{
-        id:data.branchId
-      }});
+    if (data.branchId !== null && data.branchId !== undefined && data.branchId !== '') {
+      const Branch = await this.prisma.healthCareBranchs.findFirst({
+        where: {
+          id: data.branchId
+        }
+      });
 
-      if(!Branch)
-      {
+      if (!Branch) {
         throw new NotFoundException(`Branch with ID ${data.branchId} not found!`);
       }
-       
+
     }
 
 
-    if(data.consultancyServiceId !== null && data.consultancyServiceId !== undefined && data.consultancyServiceId !== '')
-    {
-      const consultancyService=await this.prisma.consultancyServices.findFirst({where:{
-        id:data.consultancyServiceId
-      }});
+    if (data.consultancyServiceId !== null && data.consultancyServiceId !== undefined && data.consultancyServiceId !== '') {
+      const consultancyService = await this.prisma.consultancyServices.findFirst({
+        where: {
+          id: data.consultancyServiceId
+        }
+      });
 
-      if(!consultancyService)
-      {
+      if (!consultancyService) {
         throw new NotFoundException(`Consultancy service with ID ${data.consultancyServiceId} not found!`);
       }
-       
+
     }
 
-  
 
-    const duplicatedPhone=await this.prisma.user.findFirst({where:{
-        phoneNumber:data.phoneNumber,
-        NOT:{
-          id:id
+    const duplicatedPhone = await this.prisma.user.findFirst({
+      where: {
+        phoneNumber: data.phoneNumber,
+        NOT: {
+          id: id
         }
-    }});
+      }
+    });
 
-    if(duplicatedPhone)
-    {
+    if (duplicatedPhone) {
       throw new BadRequestException(`This phone number is already taken`);
     }
 
 
 
-    const duplicatedEmail=await this.prisma.user.findFirst({where:{
-        email:data.email,
-        NOT:{
-          id:id
+    const duplicatedEmail = await this.prisma.user.findFirst({
+      where: {
+        email: data.email,
+        NOT: {
+          id: id
         }
-    }});
+      }
+    });
 
-    if(duplicatedEmail)
-    {
+    if (duplicatedEmail) {
       throw new BadRequestException(`Email is already taken`);
     }
 
 
-    return this.prisma.user.update({ where: { id },  data: { ...data } });
+    return this.prisma.user.update({ where: { id }, data: { ...data } });
   }
 
-  async disableEnable(id: string) 
-  {
+  async disableEnable(id: string) {
     const user = await this.prisma.user.findUnique({
-      where:{
-        id:id
+      where: {
+        id: id
       }
     });
 
-    if(!user)
-    {
-       throw new NotFoundException(`User with ID ${id} not found!`);
+    if (!user) {
+      throw new NotFoundException(`User with ID ${id} not found!`);
     }
 
     return this.prisma.user.update({ where: { id }, data: { isActive: !user.isActive } });
   }
 
- async deleteUser(id: string) {
+  async deleteUser(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
     });
@@ -278,37 +318,104 @@ export class UsersService {
       throw new NotFoundException(`User with ID ${id} not found!`);
     }
 
-    // List all relations of User to check
-    const userRelations = [
-      'requestFormOptions'
-     
-    ];
-
-    // Count related records dynamically
-    for (const relation of userRelations) {
-      const count = await this.prisma.user
-        .findUnique({ where: { id }, select: { [relation]: true } })
-        .then((u) => (u && (u as any)[relation]?.length ? (u as any)[relation].length : 0));
-
-      if (count > 0) {
-        throw new BadRequestException(
-          `Cannot delete user: related records exist in '${relation}'`
-        );
-      }
+   
+    if(user.isPatient)
+    {
+        throw new NotFoundException(`You can not delete patient as user!`);
     }
+    
 
     // Safe hard delete
     return this.prisma.user.delete({ where: { id } });
   }
 
   async assignRole(userId: string, roleId: string) {
-    const checkRole=await this.prisma.role.findUnique({where:{id:roleId}});
-    
-    if(!checkRole)
-    {
+    const checkRole = await this.prisma.role.findUnique({ where: { id: roleId } });
+
+    if (!checkRole) {
       throw new NotFoundException(`Role with ID ${roleId} not found!`);
     }
     return this.prisma.user.update({ where: { id: userId }, data: { roleId } });
   }
-  
+
+  // ========== Specialist Available Times ==========
+
+  async getSpecialistAvailableTimes(specialistId: string) {
+    const specialist = await this.prisma.user.findUnique({
+      where: { id: specialistId },
+    });
+
+    if (!specialist) {
+      throw new NotFoundException(`Specialist with ID ${specialistId} not found!`);
+    }
+
+    return this.prisma.specialistAvailableTime.findMany({
+      where: { specialistId },
+      orderBy: { day: 'asc' },
+    });
+  }
+
+  async addSpecialistAvailableTime(data: CreateSpecialistAvailableTimeDto, createdById: string) {
+    const specialist = await this.prisma.user.findUnique({
+      where: { id: data.specialistId },
+    });
+
+    if (!specialist) {
+      throw new NotFoundException(`Specialist with ID ${data.specialistId} not found!`);
+    }
+
+    const createdBy = await this.prisma.user.findUnique({
+      where: { id: createdById },
+    });
+
+    if (!createdBy) {
+      throw new NotFoundException(`User with ID ${createdById} not found!`);
+    }
+
+    // Check for overlapping time slots on the same day
+    const existingSlots = await this.prisma.specialistAvailableTime.findMany({
+      where: {
+        specialistId: data.specialistId,
+        day: data.day,
+      },
+    });
+
+    for (const slot of existingSlots) {
+      const existingStart = slot.startTime.getTime();
+      const existingEnd = slot.endTime.getTime();
+      const newStart = data.startTime.getTime();
+      const newEnd = data.endTime.getTime();
+
+      if (newStart < existingEnd && newEnd > existingStart) {
+        throw new BadRequestException(
+          `Time slot overlaps with an existing availability on ${data.day}`
+        );
+      }
+    }
+
+    return this.prisma.specialistAvailableTime.create({
+      data: {
+        specialistId: data.specialistId,
+        startTime: data.startTime,
+        endTime: data.endTime,
+        day: data.day,
+        createdById: createdById,
+      },
+    });
+  }
+
+  async deleteSpecialistAvailableTime(id: string) {
+    const availableTime = await this.prisma.specialistAvailableTime.findUnique({
+      where: { id },
+    });
+
+    if (!availableTime) {
+      throw new NotFoundException(`Available time with ID ${id} not found!`);
+    }
+
+    return this.prisma.specialistAvailableTime.delete({
+      where: { id },
+    });
+  }
+
 }

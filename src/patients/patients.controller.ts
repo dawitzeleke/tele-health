@@ -86,4 +86,18 @@ findAll(
   delete(@Param('id') id: string, @Req() req) {
     return this.service.delete(id, req.user);
   }
+
+  @Put(':id/switch-to-vip')
+  @ApiOperation({ summary: 'Switch patient to VIP by creating a user account' })
+  @Permissions('switch-to-vip')
+  switchToVip(@Param('id') id: string, @Req() req) {
+    return this.service.switchToVip(id, req.user);
+  }
+
+  @Put(':id/disable-vip')
+  @ApiOperation({ summary: 'Disable VIP account for a patient' })
+  @Permissions('disable-vip')
+  disableVip(@Param('id') id: string) {
+    return this.service.disableVip(id);
+  }
 }

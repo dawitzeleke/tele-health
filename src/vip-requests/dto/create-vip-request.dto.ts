@@ -3,10 +3,11 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { vipRequestType, Gender } from '@prisma/client';
 
 export class CreateVipRequestDto {
-  @ApiProperty({ example: 'user-uuid' })
-  @IsNotEmpty()
+
+  @ApiProperty({ example: '123e4567-e89b-12d3-a456-426614174000' })
   @IsUUID('4')
-  patientId: string;
+  @IsNotEmpty()
+  branchId: string;
 
   @ApiProperty({ enum: vipRequestType })
   @IsEnum(vipRequestType)

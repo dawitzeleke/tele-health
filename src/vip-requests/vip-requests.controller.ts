@@ -13,9 +13,13 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { VipRequestsService } from './vip-requests.service';
 import { CreateVipRequestDto } from './dto/create-vip-request.dto';
-import { ForwardVipRequestDto } from './dto/forward-vip-request.dto';
+// import { ForwardVipRequestDto } from './dto/forward-vip-request.dto';
 import { ToggleChatDto } from './dto/toggle-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
+import { AppointVipRequestDto } from './dto/appoint-vip-request.dto';
+import { GetAvailableSlotsDto } from './dto/get-available-slots.dto';
+import { RejectVipRequestDto } from './dto/reject-vip-request.dto';
+import { HoldVipRequestDto } from './dto/hold-vip-request.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiParam, ApiConsumes } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from '../prisma/prisma-user.interceptor';
 import { Permissions } from '../auth/permissions.decorator';
@@ -33,7 +37,7 @@ export class VipRequestsController {
   @Post()
   @ApiOperation({ summary: 'Create a new VIP Request' })
   create(@Body() dto: CreateVipRequestDto, @Req() req) {
-    return this.service.create(dto, req.user.id);
+    return this.service.create(dto, req.user);
   }
 
   @Get('own')
@@ -49,28 +53,59 @@ export class VipRequestsController {
     return this.service.findPending();
   }
 
-  @Post(':id/accept')
-  @ApiOperation({ summary: 'Accept a VIP Request as GP' })
-  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
-  @Permissions('Accept_VIP_Request')
-  accept(@Param('id') id: string, @Req() req) {
-    return this.service.accept(id, req.user.id);
+  @Get('available-slots')
+  @ApiOperation({ summary: 'Get available slots for a specialist on a given date' })
+  @ApiParam({ name: 'date', example: '2025-01-15' })
+  @ApiParam({ name: 'specialistId', example: 'specialist-uuid', required: false })
+  getAvailableSlots(@Body() dto: GetAvailableSlotsDto, @Req() req) {
+    const specialistId = dto.specialistId || req.user.id;
+    return this.service.getAvailableSlots(dto.date, specialistId);
   }
 
-  @Post(':id/forward')
-  @ApiOperation({ summary: 'Forward VIP Request to specialist' })
-  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  @Post('accept-random')
+  @ApiOperation({ summary: 'Randomly accept a pending VIP Request based on request time' })
   @Permissions('Accept_VIP_Request')
-  forward(@Param('id') id: string, @Body() dto: ForwardVipRequestDto, @Req() req) {
-    return this.service.forward(id, dto, req.user.id);
+  acceptRandom(@Req() req) {
+    return this.service.acceptRandom(req.user.id, req.user.branchId);
   }
+
+  // Forward endpoint removed - GP now directly appoints with specialist, consultancy service, date and time
 
   @Post(':id/appoint')
-  @ApiOperation({ summary: 'Appoint/Accept forwarded VIP Request as specialist' })
+  @ApiOperation({ summary: 'Appoint/Accept VIP Request as GP with specialist, consultancy service, date and time' })
   @ApiParam({ name: 'id', example: 'vip-request-uuid' })
-  appoint(@Param('id') id: string, @Req() req) {
-    return this.service.appoint(id, req.user.id);
+  @Permissions('Accept_VIP_Request')
+  appoint(@Param('id') id: string, @Body() dto: AppointVipRequestDto, @Req() req) {
+    return this.service.appoint(id, dto, req.user.id);
   }
+
+  @Post(':id/reject')
+  @ApiOperation({ summary: 'Reject a started VIP Request and return to Accepted status' })
+  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  reject(@Param('id') id: string, @Body() dto: RejectVipRequestDto, @Req() req) {
+    return this.service.reject(id, dto, req.user.id);
+  }
+
+  @Post(':id/hold')
+  @ApiOperation({ summary: 'Hold an appointed VIP Request' })
+  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  hold(@Param('id') id: string, @Body() dto: HoldVipRequestDto, @Req() req) {
+    return this.service.hold(id, dto, req.user.id);
+  }
+
+  @Post(':id/unhold')
+  @ApiOperation({ summary: 'Unhold a holded VIP Request and return to Appointed status' })
+  @ApiParam({ name: 'id', example: 'vip-request-uuid' })
+  unhold(@Param('id') id: string, @Req() req) {
+    return this.service.unhold(id, req.user.id);
+  }
+
+  @Post('start-random')
+  @ApiOperation({ summary: 'Randomly start an appointed VIP Request based on appointment time' })
+  startRandom(@Req() req) {
+    return this.service.startRandom(req.user.id);
+  }
+
 
   @Post(':id/close')
   @ApiOperation({ summary: 'Close VIP Request' })

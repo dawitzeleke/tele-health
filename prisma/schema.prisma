@@ -101,10 +101,16 @@ enum vipRequestType {
 enum vipRequestStatus {
   Submitted
   Accepted
-  Forwarded
   Appointed
+  Rejected
+  Started
+  Holded
   Closed
 }
+
+
+
+
 
 
 
@@ -146,6 +152,7 @@ model HealthCareBranchs {
   @@index([updateById])
   @@index([createdAt])
   users User[] @relation("userHealthCareBranchs")
+  viprequests VIPRequest[] @relation("patient")
 }
 
 
@@ -155,6 +162,7 @@ model User {
   fullName                   String
   phoneNumber                String
   email                      String                        @unique
+
   gender                     Gender   
   password                   String
   firstPassword              String?
@@ -165,6 +173,7 @@ model User {
   role                       Role?                         @relation("userRole",fields: [roleId], references: [id])
   createdAt                  DateTime                      @default(now())
   updatedAt                  DateTime                      @updatedAt
+  isPatient                  Boolean                       @default(false)
   isActive                   Boolean                       @default(true)
   createdById                String?
   createdBy                  User?                         @relation("userCreatedBy",fields: [createdById], references: [id])
@@ -532,7 +541,9 @@ model ConsultancyRequestInvestigationAttachments {
 model VIPRequest {
     id                       String                  @id @default(uuid())
     patientId                String
-    patient                  Patients                    @relation("patient",fields: [patientId], references: [id])
+    patient                  Patients                @relation("patient",fields: [patientId], references: [id])
+    branchId                 String
+    branch                   HealthCareBranchs        @relation("patient",fields: [branchId], references: [id])
     vipRequestType           vipRequestType
     firstName                String?
     middleName               String?
@@ -551,6 +562,13 @@ model VIPRequest {
 
     specialistId             String?
     specialist               User?                    @relation("specialist",fields: [specialistId], references: [id])
+
+    startTime                DateTime? @db.Time
+    endTime                  DateTime? @db.Time
+    date                     DateTime?
+
+    rejectReason             String?
+    holdingReason             String?
 
     consultancyServiceId     String?
     consultancyService       ConsultancyServices?     @relation("requestConsultancyType",fields: [consultancyServiceId], references: [id])

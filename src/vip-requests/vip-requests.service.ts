@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateVipRequestDto } from './dto/create-vip-request.dto';
-import { ForwardVipRequestDto } from './dto/forward-vip-request.dto';
+// import { ForwardVipRequestDto } from './dto/forward-vip-request.dto';
 import { ToggleChatDto } from './dto/toggle-chat.dto';
 import { SendChatMessageDto } from './dto/send-chat-message.dto';
-import { vipRequestStatus, vipRequestType, VIPRequest, chatMessages } from '@prisma/client';
+import { AppointVipRequestDto } from './dto/appoint-vip-request.dto';
+import { RejectVipRequestDto } from './dto/reject-vip-request.dto';
+import { HoldVipRequestDto } from './dto/hold-vip-request.dto';
+import { GetAvailableSlotsDto } from './dto/get-available-slots.dto';
+import { vipRequestStatus, vipRequestType, VIPRequest, chatMessages, Days, User } from '@prisma/client';
 import { ObsService } from '../obs/obs.service';
 
 @Injectable()
@@ -14,9 +18,9 @@ export class VipRequestsService {
     private obsService: ObsService
   ) {}
 
-  async create(dto: CreateVipRequestDto, userId: string): Promise<VIPRequest> {
-    const patient = await this.prisma.user.findUnique({
-      where: { id: dto.patientId }
+  async create(dto: CreateVipRequestDto, user: User): Promise<VIPRequest> {
+    const patient = await this.prisma.patients.findFirst({
+      where: { userId: user.id }
     });
 
     if (!patient) {
@@ -25,8 +29,7 @@ export class VipRequestsService {
 
     const duplicate = await this.prisma.vIPRequest.findFirst({
       where: {
-        patientId: dto.patientId,
-        vipRequestType: dto.vipRequestType,
+        patientId: patient.id,
         status: {
           not: vipRequestStatus.Closed
         }
@@ -38,7 +41,7 @@ export class VipRequestsService {
     }
 
     const vipRequest = await this.prisma.vIPRequest.create({
-      data: dto,
+      data: {...dto,patientId: patient.id,},
       include: {
         patient: {
           select: {
@@ -113,25 +116,155 @@ export class VipRequestsService {
     });
   }
 
-  async accept(id: string, userId: string): Promise<VIPRequest> {
-    const vipRequest = await this.prisma.vIPRequest.findUnique({
-      where: { id }
+  // Get available slots for a specialist on a given date
+  async getAvailableSlots(date: string, specialistId: string): Promise<{ startTime: string; endTime: string }[]> {
+    // Parse the date and detect the day of the week
+    const requestedDate = new Date(date);
+    
+    if (isNaN(requestedDate.getTime())) {
+      throw new BadRequestException('Invalid date format');
+    }
+
+    // Get the day of the week in English
+    const dayOfWeek = requestedDate.toLocaleDateString('en-US', { weekday: 'long' });
+    
+    // Map the day name to the Days enum (handling potential case differences)
+    const dayMap: Record<string, Days> = {
+      'Monday': Days.Monday,
+      'Tuesday': Days.Teusday, // Note: Schema has typo 'Teusday'
+      'Wednesday': Days.Wednesday,
+      'Thursday': Days.Thrusday, // Note: Schema has typo 'Thrusday'
+      'Friday': Days.Friday,
+      'Saturday': Days.Saturday,
+      'Sunday': Days.Sunday
+    };
+    
+    const dayEnum = dayMap[dayOfWeek];
+    
+    if (!dayEnum) {
+      throw new BadRequestException('Invalid day of week');
+    }
+
+    // Get specialist's available times for that day
+    const specialistAvailability = await this.prisma.specialistAvailableTime.findMany({
+      where: {
+        specialistId: specialistId,
+        day: dayEnum
+      }
     });
 
-    if (!vipRequest) {
-      throw new NotFoundException('VIP Request not found');
+    if (!specialistAvailability || specialistAvailability.length === 0) {
+      return []; // No availability on this day
     }
 
-    if (vipRequest.status !== vipRequestStatus.Submitted) {
-      throw new BadRequestException('Can only accept Submitted requests');
+    // Get existing appointments for this specialist on the given date
+    const dateStart = new Date(date);
+    dateStart.setHours(0, 0, 0, 0);
+    const dateEnd = new Date(date);
+    dateEnd.setHours(23, 59, 59, 999);
+
+    const existingAppointments = await this.prisma.vIPRequest.findMany({
+      where: {
+        specialistId: specialistId,
+        status: {
+          in: [vipRequestStatus.Appointed, vipRequestStatus.Started]
+        },
+        startTime: {
+          gte: dateStart,
+          lte: dateEnd
+        },
+        endTime: {
+          not: null
+        }
+      },
+      select: {
+        startTime: true,
+        endTime: true
+      }
+    });
+
+    // Filter out any null values and calculate available slots
+    const validAppointments = existingAppointments.filter(
+      apt => apt.startTime !== null && apt.endTime !== null
+    );
+
+    // Calculate available slots based on specialist availability minus existing appointments
+    const availableSlots: { startTime: string; endTime: string }[] = [];
+
+    for (const avail of specialistAvailability) {
+      // Convert available times to Date objects with the requested date
+      const availStart = new Date(date);
+      const availStartTime = new Date(avail.startTime);
+      availStart.setHours(availStartTime.getHours(), availStartTime.getMinutes(), 0, 0);
+
+      const availEnd = new Date(date);
+      const availEndTime = new Date(avail.endTime);
+      availEnd.setHours(availEndTime.getHours(), availEndTime.getMinutes(), 0, 0);
+
+      // Find gaps between existing appointments within this availability window
+      let currentSlotStart = availStart;
+
+      // Sort existing appointments by start time
+      const sortedAppointments = validAppointments
+        .filter(apt => {
+          const aptStart = new Date(apt.startTime!);
+          return aptStart >= availStart && aptStart < availEnd;
+        })
+        .sort((a, b) => new Date(a.startTime!).getTime() - new Date(b.startTime!).getTime());
+
+      for (const apt of sortedAppointments) {
+        const aptStart = new Date(apt.startTime!);
+        const aptEnd = new Date(apt.endTime!);
+
+        // If there's a gap before this appointment, add it as available
+        if (currentSlotStart < aptStart) {
+          availableSlots.push({
+            startTime: currentSlotStart.toISOString(),
+            endTime: aptStart.toISOString()
+          });
+        }
+
+        // Move current slot start to after this appointment
+        if (currentSlotStart < aptEnd) {
+          currentSlotStart = aptEnd;
+        }
+      }
+
+      // If there's remaining time after last appointment, add it
+      if (currentSlotStart < availEnd) {
+        availableSlots.push({
+          startTime: currentSlotStart.toISOString(),
+          endTime: availEnd.toISOString()
+        });
+      }
     }
 
-    if (vipRequest.assignedGpId) {
-      throw new BadRequestException('Already assigned to a GP');
+    return availableSlots;
+  }
+
+  // Randomly accept a pending request based on request time (earlier requests have higher chance)
+  async acceptRandom(userId: string, branchId: string): Promise<VIPRequest | null> {
+    // Get all pending requests ordered by creation time, filtered by user's branch
+    const pendingRequests = await this.prisma.vIPRequest.findMany({
+      where: {
+        status: vipRequestStatus.Submitted,
+        branchId: branchId
+      },
+      orderBy: {
+        createdAt: 'asc'
+      }
+    });
+
+    if (pendingRequests.length === 0) {
+      return null;
     }
 
+    // Simply select the first/earliest request (no random)
+    const selectedRequest = pendingRequests[0];
+
+    // Accept the selected request
     return this.prisma.vIPRequest.update({
-      where: { id },
+      where: { id: selectedRequest.id },
       data: {
         assignedGpId: userId,
         status: vipRequestStatus.Accepted
@@ -143,7 +276,10 @@ export class VipRequestsService {
     });
   }
 
-  async forward(id: string, dto: ForwardVipRequestDto, userId: string): Promise<VIPRequest> {
+
+  // Forward method removed - GP now directly appoints with specialist, consultancy service, date and time
+
+  async appoint(id: string, dto: AppointVipRequestDto, userId: string): Promise<VIPRequest> {
     const vipRequest = await this.prisma.vIPRequest.findUnique({
       where: { id }
     });
@@ -152,14 +288,17 @@ export class VipRequestsService {
       throw new NotFoundException('VIP Request not found');
     }
 
+    // Check if request is in Accepted status
     if (vipRequest.status !== vipRequestStatus.Accepted) {
-      throw new BadRequestException('Can only forward Accepted requests');
+      throw new BadRequestException('Can only appoint Accepted requests');
     }
 
+    // Only the assigned GP can appoint
     if (vipRequest.assignedGpId !== userId) {
-      throw new ForbiddenException('Not authorized to forward this request');
+      throw new ForbiddenException('Not authorized to appoint this request');
     }
 
+    // Verify specialist exists
     const specialist = await this.prisma.user.findUnique({
       where: { id: dto.specialistId }
     });
@@ -168,6 +307,7 @@ export class VipRequestsService {
       throw new NotFoundException('Specialist not found');
     }
 
+    // Verify consultancy service exists
     const consultancyService = await this.prisma.consultancyServices.findUnique({
       where: { id: dto.consultancyServiceId }
     });
@@ -176,41 +316,129 @@ export class VipRequestsService {
       throw new NotFoundException('Consultancy service not found');
     }
 
+
+    if(specialist.consultancyServiceId != dto.consultancyServiceId  )
+    {
+      throw new NotFoundException('Both selected specialist and consultancy services are not related!');
+    }
+
+    // Parse the appointment date and times
+    const appointmentDate = new Date(dto.date);
+    const appointmentStart = new Date(dto.startTime);
+    const appointmentEnd = new Date(dto.endTime);
+
+    // Check if the specialist has availability at this time
+    // Get the day of the week for the appointment
+    const dayOfWeek = appointmentDate.toLocaleDateString('en-US', { weekday: 'long' }) as any;
+    
+    // Map the day name to the Days enum (handling potential case differences)
+    const dayMap: Record<string, Days> = {
+      'Monday': Days.Monday,
+      'Tuesday': Days.Teusday,
+      'Wednesday': Days.Wednesday,
+      'Thursday': Days.Thrusday,
+      'Friday': Days.Friday,
+      'Saturday': Days.Saturday,
+      'Sunday': Days.Sunday
+    };
+    
+    const dayEnum = dayMap[dayOfWeek];
+    
+    if (!dayEnum) {
+      throw new BadRequestException('Invalid day of week');
+    }
+
+    // Get specialist's available times for that day
+    const specialistAvailability = await this.prisma.specialistAvailableTime.findMany({
+      where: {
+        specialistId: dto.specialistId,
+        day: dayEnum
+      }
+    });
+
+    if (!specialistAvailability || specialistAvailability.length === 0) {
+      throw new BadRequestException('Specialist is not available on this day');
+    }
+
+    // Check if the appointment time falls within any available slot
+    const startTimeOnly = new Date(appointmentStart).toISOString().split('T')[1].slice(0, 8);
+    const endTimeOnly = new Date(appointmentEnd).toISOString().split('T')[1].slice(0, 8);
+
+    const isWithinAvailability = specialistAvailability.some(avail => {
+      const availStart = new Date(avail.startTime).toISOString().split('T')[1].slice(0, 8);
+      const availEnd = new Date(avail.endTime).toISOString().split('T')[1].slice(0, 8);
+      return startTimeOnly >= availStart && endTimeOnly <= availEnd;
+    });
+
+    if (!isWithinAvailability) {
+      throw new BadRequestException('Appointment time is not within specialist available hours');
+    }
+
+    // Check for conflicting appointments
+    const dateStart = new Date(dto.date);
+    dateStart.setHours(0, 0, 0, 0);
+    const dateEnd = new Date(dto.date);
+    dateEnd.setHours(23, 59, 59, 999);
+
+    const conflictingAppointments = await this.prisma.vIPRequest.findMany({
+      where: {
+        specialistId: dto.specialistId,
+        status: {
+          in: [vipRequestStatus.Appointed, vipRequestStatus.Started]
+        },
+        startTime: {
+          gte: dateStart,
+          lte: dateEnd
+        },
+        endTime: {
+          not: null
+        }
+      }
+    });
+
+    // Check for time conflicts
+    const hasConflict = conflictingAppointments.some(apt => {
+      const aptStart = new Date(apt.startTime!);
+      const aptEnd = new Date(apt.endTime!);
+      return appointmentStart < aptEnd && appointmentEnd > aptStart;
+    });
+
+    if (hasConflict) {
+      throw new BadRequestException('Specialist has a conflicting appointment at this time');
+    }
+
     return this.prisma.vIPRequest.update({
       where: { id },
       data: {
         specialistId: dto.specialistId,
         consultancyServiceId: dto.consultancyServiceId,
-        status: vipRequestStatus.Forwarded
+        date: appointmentDate,
+        startTime: appointmentStart,
+        endTime: appointmentEnd,
+        status: vipRequestStatus.Appointed
       },
       include: {
-        specialist: true,
-        consultancyService: true
-      }
-    });
-  }
-
-  async appoint(id: string, userId: string): Promise<VIPRequest> {
-    const vipRequest = await this.prisma.vIPRequest.findUnique({
-      where: { id }
-    });
-
-    if (!vipRequest) {
-      throw new NotFoundException('VIP Request not found');
-    }
-
-    if (vipRequest.status !== vipRequestStatus.Forwarded) {
-      throw new BadRequestException('Can only appoint Forwarded requests');
-    }
-
-    if (vipRequest.specialistId !== userId) {
-      throw new ForbiddenException('Not authorized to appoint this request');
-    }
-
-    return this.prisma.vIPRequest.update({
-      where: { id },
-      data: {
-        status: vipRequestStatus.Appointed
+        specialist: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        assignedGp: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        consultancyService: true,
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true
+          }
+        }
       }
     });
   }
@@ -223,18 +451,19 @@ export class VipRequestsService {
     if (!vipRequest) {
       throw new NotFoundException('VIP Request not found');
     }
-const activeStatuses: vipRequestStatus[] = [
-  vipRequestStatus.Accepted,
-  vipRequestStatus.Forwarded,
-  vipRequestStatus.Appointed
-];
 
-if (!activeStatuses.includes(vipRequest.status)) {
-  throw new BadRequestException('Can only close active requests');
-}
+    const activeStatuses: vipRequestStatus[] = [
+      vipRequestStatus.Accepted,
+      vipRequestStatus.Rejected,
+      vipRequestStatus.Appointed
+    ];
+
+    if (!activeStatuses.includes(vipRequest.status)) {
+      throw new BadRequestException('Can only close active requests');
+    }
 
 
-    if (vipRequest.assignedGpId !== userId && vipRequest.specialistId !== userId) {
+    if ( vipRequest.assignedGpId !== userId || vipRequest.specialistId !== userId) {
       throw new ForbiddenException('Not authorized to close this request');
     }
 
@@ -245,6 +474,254 @@ if (!activeStatuses.includes(vipRequest.status)) {
       }
     });
   }
+
+  // Reject a started request and return to Accepted status
+  async reject(id: string, dto: RejectVipRequestDto, userId: string): Promise<VIPRequest> {
+    const vipRequest = await this.prisma.vIPRequest.findUnique({
+      where: { id }
+    });
+
+    if (!vipRequest) {
+      throw new NotFoundException('VIP Request not found');
+    }
+
+    // Can only reject Started requests
+    if (vipRequest.status !== vipRequestStatus.Started) {
+      throw new BadRequestException('Can only reject Started requests');
+    }
+
+    // Only the assigned GP or specialist can reject
+    if ( vipRequest.specialistId !== userId) {
+      throw new ForbiddenException('Not authorized to reject this request');
+    }
+
+    return this.prisma.vIPRequest.update({
+      where: { id },
+      data: {
+        rejectReason: dto.rejectReason,
+        status: vipRequestStatus.Accepted,
+        startTime: null,
+        endTime: null
+      },
+      include: {
+        specialist: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        assignedGp: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true
+          }
+        }
+      }
+    });
+  }
+
+  // Hold an appointed request
+  async hold(id: string, dto: HoldVipRequestDto, userId: string): Promise<VIPRequest> {
+    const vipRequest = await this.prisma.vIPRequest.findUnique({
+      where: { id }
+    });
+
+    if (!vipRequest) {
+      throw new NotFoundException('VIP Request not found');
+    }
+
+    // Can only hold Appointed requests
+    if (vipRequest.status !== vipRequestStatus.Started) {
+      throw new BadRequestException('Can only hold started requests');
+    }
+
+    // Only the assigned GP or specialist can hold
+    if ( vipRequest.specialistId !== userId) {
+      throw new ForbiddenException('Not authorized to hold this request');
+    }
+
+    return this.prisma.vIPRequest.update({
+      where: { id },
+      data: {
+        holdingReason: dto.holdingReason,
+        status: vipRequestStatus.Holded
+      },
+      include: {
+        specialist: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        assignedGp: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true
+          }
+        }
+      }
+    });
+  }
+
+  // Unhold a holded request - return to Appointed status
+  async unhold(id: string, userId: string): Promise<VIPRequest> {
+    const vipRequest = await this.prisma.vIPRequest.findUnique({
+      where: { id }
+    });
+
+    if (!vipRequest) {
+      throw new NotFoundException('VIP Request not found');
+    }
+
+    // Can only unhold Holded requests
+    if (vipRequest.status !== vipRequestStatus.Holded) {
+      throw new BadRequestException('Can only unhold Holded requests');
+    }
+
+    // Only the assigned GP or specialist can unhold
+    if (vipRequest.specialistId !== userId) {
+      throw new ForbiddenException('Not authorized to unhold this request');
+    }
+
+    return this.prisma.vIPRequest.update({
+      where: { id },
+      data: {
+        holdingReason: null,
+        status: vipRequestStatus.Appointed
+      },
+      include: {
+        specialist: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        assignedGp: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true
+          }
+        }
+      }
+    });
+  }
+
+  // Randomly start an appointed request based on appointment date/time
+  // Only starts requests where the appointment date and time have been reached
+  // Selects the earliest eligible request (first row in ordered results)
+  async startRandom(userId: string): Promise<VIPRequest | null> {
+    // Get the current time
+    const now = new Date();
+    
+    // Get all appointed requests for this specialist
+    const allAppointedRequests = await this.prisma.vIPRequest.findMany({
+      where: {
+        specialistId: userId,
+        status: vipRequestStatus.Appointed
+      },
+      orderBy: [
+        { date: 'asc' },
+        { startTime: 'asc' }
+      ]
+    });
+
+    // Filter to only include requests where the appointment date and time have been reached
+    const appointedRequests = allAppointedRequests.filter(request => {
+      if (!request.date || !request.startTime) {
+        return false;
+      }
+      
+      // Combine date and startTime into a full datetime
+      const appointmentDate = new Date(request.date);
+      const appointmentTime = new Date(request.startTime);
+      
+      const appointmentDateTime = new Date(appointmentDate);
+      appointmentDateTime.setHours(
+        appointmentTime.getHours(),
+        appointmentTime.getMinutes(),
+        0,
+        0
+      );
+      
+      // Return true if the appointment time has been reached
+      return now >= appointmentDateTime;
+    });
+
+    if (appointedRequests.length === 0) {
+      return null;
+    }
+
+    // Check if there are already started requests
+    const startedRequests = await this.prisma.vIPRequest.findMany({
+      where: {
+        specialistId: userId,
+        status: vipRequestStatus.Started
+      }
+    });
+
+    if (startedRequests.length > 0) {
+      throw new BadRequestException('Cannot start a new request while another is in progress');
+    }
+
+    // Simply select the first/earliest eligible request (no random)
+    const selectedRequest = appointedRequests[0];
+
+    // Start the selected request
+    return this.prisma.vIPRequest.update({
+      where: { id: selectedRequest.id },
+      data: {
+        status: vipRequestStatus.Started
+      },
+      include: {
+        specialist: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        assignedGp: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        patient: {
+          select: {
+            id: true,
+            firstName: true,
+            middleName: true,
+            lastName: true
+          }
+        }
+      }
+    });
+  }
+
+
 
   async toggleChat(id: string, dto: ToggleChatDto, userId: string): Promise<VIPRequest> {
     const vipRequest = await this.prisma.vIPRequest.findUnique({

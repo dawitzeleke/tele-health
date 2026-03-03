@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEmail, MinLength, IsUUID, Matches, IsEnum } from 'class-validator';
+import { IsString, IsOptional, IsEmail, MinLength, IsUUID, Matches, IsEnum, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 
@@ -9,7 +9,7 @@ export enum Gender {
 
 
 export class CreateUserDto {
- 
+  
   @ApiProperty({ example: 'John Doe' })
   @IsString()
   @Matches(/^[A-Za-z/]+( [A-Za-z/]+)+$/, {
@@ -51,4 +51,9 @@ export class CreateUserDto {
   @IsOptional()
   @IsUUID('4', { message: 'Role Id must be a valid UUID' })
   roleId?: string;
+
+  @ApiPropertyOptional({ example: 'patient-id-UUID : a54b-8eba-a45c-a54d' })
+  @IsOptional()
+  @IsUUID('4', { message: 'Patient ID must be a valid UUID' })
+  patientId?: string;
 }
