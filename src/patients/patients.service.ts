@@ -81,7 +81,8 @@ export class PatientsService {
             select:{
               id:true,
               fullName:true,
-              isActive:true
+              isActive:true,
+              firstPassword:true
             }
           },
           branch: true,
@@ -114,7 +115,8 @@ export class PatientsService {
           select:{
             id:true,
             fullName:true,
-            isActive:true
+            isActive:true,
+            firstPassword:true
           }
         },
         branch: true,
@@ -162,7 +164,8 @@ export class PatientsService {
             select:{
               id:true,
               fullName:true,
-              isActive:true
+              isActive:true,
+              firstPassword:true
             }
           },
           branch: true,
