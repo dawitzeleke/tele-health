@@ -16,6 +16,8 @@ import { InvestigationsModule } from './investigations/investigations.module';
 import { PatientsModule } from './patients/patients.module';
 import { ConsultancyRequestsModule } from './consultancy-requests/consultancy-requests.module';
 import { VipRequestsModule } from './vip-requests/vip-requests.module';
+import { PCPSpecialistChatModule } from './pcp-specialist-chat/pcp-specialist-chat.module';
+import { NotificationModule } from './notification/notification.module';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaUserInterceptor } from './prisma/prisma-user.interceptor';
 import { PrismaService } from './prisma/prisma.service';
@@ -48,6 +50,8 @@ import { AuditInterceptor } from './src/common/middleware/src/common/interceptor
     PatientsModule,
     ConsultancyRequestsModule,
     VipRequestsModule,
+    PCPSpecialistChatModule,
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [AppService,

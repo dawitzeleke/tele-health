@@ -21,6 +21,7 @@ import { Permissions } from '../auth/permissions.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { CompleteConsultancyRequestDto } from './dto/complete-consultancy-request.dto';
 import { CreateConsultancyRequestInvestigationDto } from './dto/create-consultancy-request-investigation.dto';
+import { BulkCreateInvestigationsDto } from './dto/bulk-create-investigations.dto';
 import { UpdateConsultancyRequestInvestigationDto } from './dto/update-consultancy-request-investigation.dto';
 import { SubmitConsultancyRequestInvestigationResultDto } from './dto/submit-consultancy-request-investigation-result.dto';
 import { AuthGuard } from '@nestjs/passport';
@@ -130,6 +131,17 @@ export class ConsultancyRequestsController {
     @Req() req,
   ) {
     return this.service.createInvestigation(id, dto, req.user);
+  }
+
+  @Post(':id/investigations/bulk')
+  @ApiOperation({ summary: 'Create multiple investigations for consultancy request' })
+  @Permissions('consult_patient')
+  bulkCreateInvestigations(
+    @Param('id') id: string,
+    @Body() dto: BulkCreateInvestigationsDto,
+    @Req() req,
+  ) {
+    return this.service.bulkCreateInvestigations(id, dto, req.user);
   }
 
   @Patch(':id/investigations/:investigationId')

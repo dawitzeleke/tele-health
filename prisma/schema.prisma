@@ -284,8 +284,8 @@ model SpecialistAvailableTime {
     id                    String                @id @default(uuid())
     specialistId          String
     specialist            User                  @relation("scheduleSpecialist",fields: [specialistId], references: [id])
-    startTime             DateTime @db.Time
-    endTime               DateTime @db.Time
+    startTime             String
+    endTime               String
     day                   Days
     createdById           String
     createdBy             User                  @relation("createdBy",fields: [createdById], references: [id])

@@ -4,6 +4,7 @@ import { CreateConsultancyRequestDto } from './dto/create-consultancy-request.dt
 import { CreateConsultancyRequestSectionFormDataDto } from './dto/create-consultancy-request-section-form-data.dto';
 import { CompleteConsultancyRequestDto } from './dto/complete-consultancy-request.dto';
 import { CreateConsultancyRequestInvestigationDto } from './dto/create-consultancy-request-investigation.dto';
+import { BulkCreateInvestigationsDto } from './dto/bulk-create-investigations.dto';
 import { UpdateConsultancyRequestInvestigationDto } from './dto/update-consultancy-request-investigation.dto';
 import { SubmitConsultancyRequestInvestigationResultDto } from './dto/submit-consultancy-request-investigation-result.dto';
 
@@ -595,6 +596,62 @@ async createInvestigation(
       },
     },
   });
+}
+
+async bulkCreateInvestigations(
+  consultancyRequestId: string,
+  dto: BulkCreateInvestigationsDto,
+  user: any,
+  ) {
+  const request = await this.prisma.consultancyRequests.findUnique({
+    where: { id: consultancyRequestId },
+    include: { specialistAssignedTo: true },
+  });
+
+  if (!request || request.specialistAssignedToId !== user.id) {
+    throw new BadRequestException('Not authorized to manage investigations for this request');
+  }
+
+  if (!['Submitted', 'LabResultSubmitted'].includes(request.requestStatus)) {
+    throw new BadRequestException('Invalid request status for creating investigations');
+  }
+
+  // Validate all investigations exist
+  const investigationIds = dto.investigations.map(inv => inv.investigationId);
+  const existingInvestigations = await this.prisma.investigations.findMany({
+    where: { id: { in: investigationIds } },
+  });
+
+  if (existingInvestigations.length !== investigationIds.length) {
+    const foundIds = existingInvestigations.map(inv => inv.id);
+    const missingIds = investigationIds.filter(id => !foundIds.includes(id));
+    throw new NotFoundException(`Investigations not found: ${missingIds.join(', ')}`);
+  }
+
+  // Create all investigations in a transaction
+  const createdInvestigations = await this.prisma.$transaction(
+    dto.investigations.map(inv =>
+      this.prisma.consultancyRequestInvestigations.create({
+        data: {
+          consultancyRequestId,
+          investigationId: inv.investigationId,
+          requestDescription: inv.requestDescription,
+          createdById: user.id,
+        },
+        include: {
+          investigation: true,
+          createdBy: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+        },
+      })
+    )
+  );
+
+  return createdInvestigations;
 }
 
 async updateInvestigation(

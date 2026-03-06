@@ -201,7 +201,7 @@ export class UsersService {
 
 
   async getUser(id: string) {
-    return this.prisma.user.findFirst({ where: { id: id }, include: { role: true } });
+    return this.prisma.user.findFirst({ where: { id: id }, include: { role: true,specialistAvailableTimes:true } });
   }
 
   async updateUser(id: string, data: UpdateUserDto) {
@@ -355,67 +355,6 @@ export class UsersService {
     });
   }
 
-  async addSpecialistAvailableTime(data: CreateSpecialistAvailableTimeDto, createdById: string) {
-    const specialist = await this.prisma.user.findUnique({
-      where: { id: data.specialistId },
-    });
-
-    if (!specialist) {
-      throw new NotFoundException(`Specialist with ID ${data.specialistId} not found!`);
-    }
-
-    const createdBy = await this.prisma.user.findUnique({
-      where: { id: createdById },
-    });
-
-    if (!createdBy) {
-      throw new NotFoundException(`User with ID ${createdById} not found!`);
-    }
-
-    // Check for overlapping time slots on the same day
-    const existingSlots = await this.prisma.specialistAvailableTime.findMany({
-      where: {
-        specialistId: data.specialistId,
-        day: data.day,
-      },
-    });
-
-    for (const slot of existingSlots) {
-      const existingStart = slot.startTime.getTime();
-      const existingEnd = slot.endTime.getTime();
-      const newStart = data.startTime.getTime();
-      const newEnd = data.endTime.getTime();
-
-      if (newStart < existingEnd && newEnd > existingStart) {
-        throw new BadRequestException(
-          `Time slot overlaps with an existing availability on ${data.day}`
-        );
-      }
-    }
-
-    return this.prisma.specialistAvailableTime.create({
-      data: {
-        specialistId: data.specialistId,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        day: data.day,
-        createdById: createdById,
-      },
-    });
-  }
-
-  async deleteSpecialistAvailableTime(id: string) {
-    const availableTime = await this.prisma.specialistAvailableTime.findUnique({
-      where: { id },
-    });
-
-    if (!availableTime) {
-      throw new NotFoundException(`Available time with ID ${id} not found!`);
-    }
-
-    return this.prisma.specialistAvailableTime.delete({
-      where: { id },
-    });
-  }
+  
 
 }
