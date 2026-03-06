@@ -1,19 +1,14 @@
-import { IsNotEmpty, IsUUID, IsOptional, IsString, IsEnum, IsDateString } from 'class-validator';
+import { IsNotEmpty, IsUUID, IsOptional, IsString, IsEnum, IsDateString, IsNumber } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { vipRequestType, Gender } from '@prisma/client';
 
 export class CreateVipRequestDto {
 
-  @ApiProperty({ example: '123e4567-e89b-12d3-a456-426614174000' })
-  @IsUUID('4')
-  @IsNotEmpty()
-  branchId: string;
-
   @ApiProperty({ enum: vipRequestType })
   @IsEnum(vipRequestType)
   vipRequestType: vipRequestType;
 
-  @ApiPropertyOptional({ example: 'John' })
+  @ApiPropertyOptional({ example: 'John' }) 
   @IsOptional()
   @IsString()
   firstName?: string;
@@ -38,18 +33,34 @@ export class CreateVipRequestDto {
   @IsEnum(Gender)
   gender?: Gender;
 
-  @ApiProperty({ example: 'I need VIP service for personal consultation' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({ example: 'I need VIP service for personal consultation' })
+  @IsOptional()
   @IsString()
   whatDoYouWant: string;
 
-  @ApiProperty({ example: 'No known allergies' })
-  @IsNotEmpty()
-  @IsString()
-  drugAllergy: string;
 
-  @ApiProperty({ example: 'Hypertension, taking meds' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({ example: ['Chat', 'Video Call'] })
+  @IsOptional()
+  @IsString({ each: true })
+  appointmentType: string[];
+
+  @ApiPropertyOptional({ example: 170 })
+  @IsOptional()
+  @IsNumber()
+  height?: number;
+
+  @ApiPropertyOptional({ example: 70 })
+  @IsOptional()
+  @IsNumber()
+  weight?: number;
+
+  @ApiPropertyOptional({ example: 'No known allergies' })
+  @IsOptional()
   @IsString()
-  ongoingTreatment: string;
+  drugAllergy?: string;
+
+  @ApiPropertyOptional({ example: 'Hypertension, taking meds' })
+  @IsOptional()
+  @IsString()
+  ongoingTreatment?: string;
 }

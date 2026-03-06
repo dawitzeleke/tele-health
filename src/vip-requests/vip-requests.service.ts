@@ -247,8 +247,7 @@ export class VipRequestsService {
     // Get all pending requests ordered by creation time, filtered by user's branch
     const pendingRequests = await this.prisma.vIPRequest.findMany({
       where: {
-        status: vipRequestStatus.Submitted,
-        branchId: branchId
+        status: vipRequestStatus.Submitted
       },
       orderBy: {
         createdAt: 'asc'
@@ -500,8 +499,7 @@ export class VipRequestsService {
       data: {
         rejectReason: dto.rejectReason,
         status: vipRequestStatus.Accepted,
-        startTime: null,
-        endTime: null
+        startTime: null
       },
       include: {
         specialist: {

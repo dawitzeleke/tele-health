@@ -64,7 +64,7 @@ export class UsersController {
   }
 
   @ApiOperation({ summary: 'Assign a role to user' })
-  @Permissions('assign-user-role')
+  @Permissions('assign-role-user')
   @Put(':id/role')
   assignRole(@Param('id') id: string, @Body() assignRoleDto: AssignRoleDto) {
     return this.usersService.assignRole(id, assignRoleDto.roleId);

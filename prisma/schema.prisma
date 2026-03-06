@@ -110,6 +110,14 @@ enum vipRequestStatus {
 
 
 
+enum rescheduleStatus {
+  Created
+  Approved
+  Rejected
+}
+
+
+
 
 
 
@@ -152,7 +160,6 @@ model HealthCareBranchs {
   @@index([updateById])
   @@index([createdAt])
   users User[] @relation("userHealthCareBranchs")
-  viprequests VIPRequest[] @relation("patient")
 }
 
 
@@ -211,6 +218,10 @@ model User {
   vipRequestAssignedGPUs                        VIPRequest[]                          @relation("assignedGPU")
   viprequestSpecialists                         VIPRequest[]                          @relation("specialist")
   chatMessages                                  chatMessages[]                        @relation("sentBy")
+
+  vipRequestReschedules vipRequestReschedule[] @relation("doneBy")
+
+  pcpspecialistChats PCPSpecialistChat[] @relation("sentBy")
 }
 
 
@@ -466,8 +477,30 @@ model ConsultancyRequests {
     @@index([createdAt])
     
     consultancyRequestFormQuestionConfirmations ConsultancyRequestFormQuestionConfirmation[] @relation("formDataConsultancyRequest")
+    pcpspecialistChats PCPSpecialistChat[] @relation("formDataConsultancyRequest")
 }
 
+
+
+model PCPSpecialistChat {
+    id                       String                  @id @default(uuid())
+    consultancyRequestId     String
+    ConsultancyRequest       ConsultancyRequests     @relation("formDataConsultancyRequest",fields: [consultancyRequestId], references: [id])
+    sentById                 String
+    sentBy                   User                    @relation("sentBy",fields: [sentById], references: [id])
+    replyToId                String?
+    replyTo                  PCPSpecialistChat?      @relation("replyTo",fields: [replyToId], references: [id])
+    messageType              messageType
+    message                  String?
+    fileType                 fileType? 
+    storageKey               String?
+    isSeen                   Boolean                 @default(false)   
+    isDeleted                Boolean                 @default(false)     
+    createdAt                DateTime                @default(now())
+    updatedAt                DateTime                @updatedAt
+    chatMessages             PCPSpecialistChat[]     @relation("replyTo")
+    @@index([createdAt])
+}
 
 model ConsultancyRequestFormData {
     id                       String                             @id @default(uuid())
@@ -542,34 +575,28 @@ model VIPRequest {
     id                       String                  @id @default(uuid())
     patientId                String
     patient                  Patients                @relation("patient",fields: [patientId], references: [id])
-    branchId                 String
-    branch                   HealthCareBranchs        @relation("patient",fields: [branchId], references: [id])
     vipRequestType           vipRequestType
     firstName                String?
     middleName               String?
     lastName                 String?
     dob                      DateTime?
     gender                   Gender?
+    height                   Int?
+    weight                   Int?
     whatDoYouWant            String
-
-    drugAllergy              String
-    ongoingTreatment         String 
-
-    
+    appointmentType          String[] // direct Chat, video chat or phone call
+    drugAllergy              String?
+    ongoingTreatment         String? 
     assignedGpId             String?
     assignedGp               User?                    @relation("assignedGPU",fields: [assignedGpId], references: [id])
-    
-
     specialistId             String?
     specialist               User?                    @relation("specialist",fields: [specialistId], references: [id])
-
     startTime                DateTime? @db.Time
     endTime                  DateTime? @db.Time
     date                     DateTime?
 
     rejectReason             String?
-    holdingReason             String?
-
+    holdingReason            String?
     consultancyServiceId     String?
     consultancyService       ConsultancyServices?     @relation("requestConsultancyType",fields: [consultancyServiceId], references: [id])
 
@@ -582,7 +609,32 @@ model VIPRequest {
     @@index([createdAt])
     
     
+    vipRequestAttachments vipRequestAttachments[] @relation("chat")
+    vipRequestReschedules vipRequestReschedule[] @relation("chat")
 }
+
+
+model vipRequestAttachments{
+  id                       String                  @id @default(uuid())
+  VIPRequestid             String
+  VIPRequest               VIPRequest              @relation("chat",fields: [VIPRequestid], references: [id])
+  fileUrl                  String
+  fileType                 fileType
+  description              String?
+}
+
+
+model vipRequestReschedule{
+  id                       String                  @id @default(uuid())
+  VIPRequestid             String
+  VIPRequest               VIPRequest              @relation("chat",fields: [VIPRequestid], references: [id])
+  rescheduleStartTime      DateTime @db.Time
+  rescheduleDate           DateTime
+  rescheduleReason         String
+  doneById                 String?
+  doneBy                   User?                    @relation("doneBy",fields: [doneById], references: [id])
+}
+
 
 
 model chatMessages {

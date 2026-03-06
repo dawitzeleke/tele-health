@@ -38,7 +38,7 @@ export class RolePermissionController {
  
 
   @Post('assign-role-permissions')
-  @Permissions('assign-role-permission')
+  @Permissions('assign-permission-role')
   @ApiOperation({ summary: 'Assign permissions to a role' })
   async assignPermissions(@Body() dto: AssignPermissionsDto) {
     return this.service.assignPermissions(dto);

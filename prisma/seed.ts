@@ -588,13 +588,13 @@ async function main() {
       {name:'update-user',group:'User Management',type:'admin'}, 
       {name:'enable-disable-user',group:'User Management',type:'admin'}, 
       {name:'delete-user',group:'User Management',type:'admin'}, 
-      {name:'assign-user-role',group:'User Management',type:'admin'}, 
+      {name:'assign-role-user',group:'User Management',type:'admin'}, 
 
       {name:'view-role',group:'Role Management',type:'admin'}, 
       {name:'create-role',group:'Role Management',type:'admin'}, 
       {name:'update-role',group:'Role Management',type:'admin'}, 
       {name:'delete-role',group:'Role Management',type:'admin'}, 
-      {name:'assign-role-permission',group:'Role Management',type:'admin'}, 
+      {name:'assign-permission-role',group:'Role Management',type:'admin'}, 
       
       {name:'view-region',group:'Region Management',type:'admin'}, 
       {name:'create-region',group:'Region Management',type:'admin'}, 
@@ -649,7 +649,7 @@ async function main() {
       {name:'view-consultancy-request',group:'Consultancy Request Management',type:'admin'}, 
       {name:'create-consultancy-request',group:'Consultancy Request Management',type:'admin'}, 
       {name:'delete-consultancy-request',group:'Consultancy Request Management',type:'admin'},
-      {name:'create-consultancy-request-section-form-data',group:'Consultancy Request Management',type:'staff'},
+      {name:'create-section-form-data-consultancy-request',group:'Consultancy Request Management',type:'staff'},
       {name:'consult_patient',group:'Consultancy Request Management',type:'specialist'},
 
       {name:'create-consultancy-request-section',group:'Consultancy Request Section Management',type:'admin'},
@@ -772,6 +772,9 @@ async function main() {
       });
       console.log(`Assigned STAFF role to ${updated.count} users`);
     }
+
+
+
   
     console.log('✅ Data seeding completed!');
 }

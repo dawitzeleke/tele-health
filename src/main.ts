@@ -22,7 +22,7 @@ async function bootstrap() {
 
 
   const config = new DocumentBuilder()
-    .setTitle('Land Dams API')
+    .setTitle('Tele Health API')
     .setDescription('API Documentation')
     .setVersion('1.0')
     .addBearerAuth(

@@ -87,7 +87,7 @@ export class ConsultancyRequestsController {
 
   @Post(':id/section-form-data/:sectionId')
   @ApiOperation({ summary: 'Create section form data for consultancy request' })
-  @Permissions('create-consultancy-request-section-form-data')
+  @Permissions('create-section-form-data-consultancy-request')
   createSectionFormData(
     @Param('id') id: string,
     @Param('sectionId') sectionId: string,
