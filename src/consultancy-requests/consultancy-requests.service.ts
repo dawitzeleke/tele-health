@@ -183,10 +183,20 @@ export class ConsultancyRequestsService {
 
     
 
-    const flattenedFormData = request.consultancyRequestFormDatas.map((fd) => ({
-      label: fd.sectionForm.form.label,
-      value: fd.formData ? JSON.parse(fd.formData) : null,
-    }));
+    const flattenedFormData = request.consultancyRequestFormDatas.map((fd) => {
+      let value = fd.formData || null;
+      try {
+        value = fd.formData ? JSON.parse(fd.formData) : null;
+      } catch (err) {
+        // Not JSON, keep as string
+      }
+      return {
+        label: fd.sectionForm.form.label,
+        order:fd.sectionForm.order,
+        sectionId:fd.sectionForm.sectionId,
+        value,
+      };
+    });
 
     const { consultancyRequestFormDatas, ...rest } = request;
     return {
