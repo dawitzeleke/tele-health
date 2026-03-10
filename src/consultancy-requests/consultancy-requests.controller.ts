@@ -178,5 +178,109 @@ export class ConsultancyRequestsController {
   ) {
     return this.service.submitInvestigationResult(id, investigationId, dto, req.user);
   }
+
+  @Patch(':id/generate-lab-barcode')
+  @ApiOperation({ summary: 'Generate lab barcode for consultancy request' })
+  @Permissions('create-consultancy-request')
+  generateLabBarCode(@Param('id') id: string, @Req() req) {
+    return this.service.generateLabBarCode(id, req.user);
+  }
+
+  @Patch(':id/generate-prescription-barcode')
+  @ApiOperation({ summary: 'Generate prescription barcode for completed consultancy request' })
+  @Permissions('create-consultancy-request')
+  generatePrescriptionBarCode(@Param('id') id: string, @Req() req) {
+    return this.service.generatePrescriptionBarCode(id, req.user);
+  }
+
+  @Get('investigations/list')
+  @ApiOperation({ summary: 'List consultancy requests with investigations for current user' })
+  @ApiQuery({
+    name: 'page',
+    type: Number,
+    required: false,
+    description: 'Page number',
+    example: 1,
+  })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: 'Number of items per page',
+    example: 10,
+  })
+  @ApiQuery({
+    name: 'search',
+    type: String,
+    required: false,
+    description: 'Search term',
+    example: '',
+  })
+  @ApiQuery({
+    name: 'status',
+    type: String,
+    required: false,
+    description: 'Filter by investigation status: NEW, ONPROGRESS, DRAFT, RESULT-SUBMITTED',
+    example: 'NEW',
+  })
+  @Permissions('view-consultancy-request')
+  findAllWithInvestigations(
+    @Query() query: { page?: string; limit?: string; search?: string; status?: string },
+    @Req() req,
+  ) {
+    const page = query.page ? parseInt(query.page, 10) : undefined;
+    const limit = query.limit ? parseInt(query.limit, 10) : undefined;
+    return this.service.findAllWithInvestigationsForSpecificUser(
+      { page, limit, search: query.search, status: query.status },
+      req.user,
+    );
+  }
+
+
+
+  @Get('investigations/list/general')
+  @ApiOperation({ summary: 'List all consultancy requests with investigations' })
+  @ApiQuery({
+    name: 'page',
+    type: Number,
+    required: false,
+    description: 'Page number',
+    example: 1,
+  })
+  @ApiQuery({
+    name: 'limit',
+    type: Number,
+    required: false,
+    description: 'Number of items per page',
+    example: 10,
+  })
+  @ApiQuery({
+    name: 'search',
+    type: String,
+    required: false,
+    description: 'Search term',
+    example: '',
+  })
+  @ApiQuery({
+    name: 'status',
+    type: String,
+    required: false,
+    description: 'Filter by investigation status: NEW, ONPROGRESS, DRAFT, RESULT-SUBMITTED',
+    example: 'NEW',
+  })
+  @Permissions('view-consultancy-request')
+  findAllWithInvestigationsGeneral(
+    @Query() query: { page?: string; limit?: string; search?: string; status?: string },
+    @Req() req,
+  ) {
+    const page = query.page ? parseInt(query.page, 10) : undefined;
+    const limit = query.limit ? parseInt(query.limit, 10) : undefined;
+    return this.service.findAllWithInvestigationsGeneral(
+      { page, limit, search: query.search, status: query.status },
+      req.user,
+    );
+  }
+
+
   
 }

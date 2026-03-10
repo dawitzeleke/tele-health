@@ -469,10 +469,12 @@ model ConsultancyRequests {
     prescriptionDiagnosis         String?
     prescriptionRecommendation    String?
     prescriptionRefrerral         String?
+    labBarCode                    String?
+    prescriptionBarCode           String?
     prescriptionDrug              String[]
     createdAt                     DateTime                 @default(now())
     updatedAt                     DateTime                 @updatedAt
-    consultancyRequestFormDatas ConsultancyRequestFormData[] @relation("formDataConsultancyRequest")
+    consultancyRequestFormDatas      ConsultancyRequestFormData[] @relation("formDataConsultancyRequest")
     consultancyRequestInvestigations ConsultancyRequestInvestigations[] @relation("formDataConsultancyRequest")
     @@index([createdAt])
     

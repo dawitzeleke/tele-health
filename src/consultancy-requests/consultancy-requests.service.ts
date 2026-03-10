@@ -22,7 +22,7 @@ export class ConsultancyRequestsService {
     });
 
     if (!patient) {
-      throw new NotFoundException('Patient not found');
+      throw new NotFoundException('Patient not found!');
     }
 
     const consultancyService = await this.prisma.consultancyServices.findUnique({
@@ -818,5 +818,627 @@ return this.prisma.$transaction(async (tx) => {
 });
 }
 
- 
+/**
+ * Generate lab barcode for a consultancy request
+ * Only generates if:
+ * 1. The request has investigation requests
+ * 2. The request was created by the currently logged in user
+ */
+async generateLabBarCode(consultancyRequestId: string, user: any) {
+  // Find the request
+  const request = await this.prisma.consultancyRequests.findUnique({
+    where: { id: consultancyRequestId },
+    include: {
+      consultancyRequestInvestigations: {
+        include: {
+          investigation: true,
+        },
+      },
+    },
+  });
+
+  if (!request) {
+    throw new NotFoundException('Consultancy request not found');
+  }
+
+  // Check if request was created by the currently logged in user
+  if (request.createdById !== user.id) {
+    throw new BadRequestException('You can only generate lab barcode for your own requests');
+  }
+
+  // Check if request has investigations
+  if (!request.consultancyRequestInvestigations || request.consultancyRequestInvestigations.length === 0) {
+    throw new BadRequestException('No investigations found for this request');
+  }
+
+  // Generate lab barcode if not already present
+  if (request.labBarCode) {
+    return {
+      labBarCode: request.labBarCode,
+      message: 'Lab barcode already exists',
+    };
+  }
+
+  // Generate unique lab barcode (format: LAB-{timestamp}-{random})
+  const labBarCode = `LAB-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+
+  // Update the request with the generated lab barcode
+  const updatedRequest = await this.prisma.consultancyRequests.update({
+    where: { id: consultancyRequestId },
+    data: { labBarCode },
+    include: {
+      patient: true,
+      consultancyService: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      consultancyRequestInvestigations: {
+        include: {
+          investigation: true,
+        },
+      },
+    },
+  });
+
+  return {
+    labBarCode: updatedRequest.labBarCode,
+    requestId: updatedRequest.id,
+    patientName: `${updatedRequest.patient.firstName} ${updatedRequest.patient.middleName} ${updatedRequest.patient.lastName}`,
+    investigations: updatedRequest.consultancyRequestInvestigations.map((inv) => ({
+      id: inv.id,
+      name: inv.investigation.name,
+      description: inv.requestDescription,
+    })),
+  };
+}
+
+/**
+ * Generate prescription barcode for a consultancy request
+ * Only generates if:
+ * 1. The request status is 'Completed'
+ * 2. The request was created by the currently logged in user
+ */
+async generatePrescriptionBarCode(consultancyRequestId: string, user: any) {
+  // Find the request
+  const request = await this.prisma.consultancyRequests.findUnique({
+    where: { id: consultancyRequestId },
+    include: {
+      patient: true,
+      consultancyService: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      specialistAssignedTo: {
+        select: {
+          id: true,
+          fullName: true,
+        },
+      },
+    },
+  });
+
+  if (!request) {
+    throw new NotFoundException('Consultancy request not found');
+  }
+
+  // Check if request was created by the currently logged in user
+  if (request.createdById !== user.id) {
+    throw new BadRequestException('You can only generate prescription barcode for your own requests');
+  }
+
+  // Check if request is completed
+  if (request.requestStatus !== 'Completed') {
+    throw new BadRequestException('Prescription barcode can only be generated for completed requests');
+  }
+
+  // Generate prescription barcode if not already present
+  if (request.prescriptionBarCode) {
+    return {
+      prescriptionBarCode: request.prescriptionBarCode,
+      message: 'Prescription barcode already exists',
+    };
+  }
+
+  // Generate unique prescription barcode (format: RX-{timestamp}-{random})
+  const prescriptionBarCode = `RX-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+
+  // Update the request with the generated prescription barcode
+  const updatedRequest = await this.prisma.consultancyRequests.update({
+    where: { id: consultancyRequestId },
+    data: { prescriptionBarCode },
+    include: {
+      patient: true,
+      consultancyService: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+  });
+
+  return {
+    prescriptionBarCode: updatedRequest.prescriptionBarCode,
+    requestId: updatedRequest.id,
+    patientName: `${updatedRequest.patient.firstName} ${updatedRequest.patient.middleName} ${updatedRequest.patient.lastName}`,
+    consultancyService: updatedRequest.consultancyService.name,
+  };
+}
+
+  /**
+   * Calculate the investigation status for a consultancy request
+   * - New: if there is no submitted result AND labBarCode not generated
+   * - Onprogress: if labBarCode is generated AND there is no submitted result
+   * - Draft: if there is some submitted result
+   * - Lab Result Submitted: if all investigations are submitted
+   */
+  private calculateInvestigationStatus(
+    investigations: { resultSubmittedById: string | null }[],
+    labBarCode: string | null,
+  ): string {
+    // If there are no investigations, consider it as New
+    if (!investigations || investigations.length === 0) {
+      return 'NEW';
+    }
+
+    const totalInvestigations = investigations.length;
+    const submittedResults = investigations.filter(inv => inv.resultSubmittedById !== null).length;
+
+    // If all results are submitted
+    if (submittedResults === totalInvestigations) {
+      return 'RESULT-SUBMITTED';
+    }
+
+    // If there are some submitted results
+    if (submittedResults > 0) {
+      return 'DRAFT';
+    }
+
+    // If no results submitted
+    if (!labBarCode) {
+      return 'NEW';
+    }
+
+    // labBarCode is generated but no results submitted yet
+    return 'ONPROGRESS';
+  }
+
+  /**
+   * Get list of consultancy requests with investigations for the current user
+   * Only returns requests where createdById is the current user OR specialistAssignedToId is the current user
+   */
+  async findAllWithInvestigationsForSpecificUser(
+    params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      status?: string;
+    },
+    user: any,
+  ) {
+    const page = params.page || 1;
+    const limit = params.limit || 10;
+    const search = params.search || '';
+    const statusFilter = params.status;
+    const skip = (page - 1) * limit;
+
+    // Build the where clause to filter by user ownership
+    const where: any = {
+      OR: [
+        { createdById: user.id },
+        { specialistAssignedToId: user.id },
+      ],
+      consultancyRequestInvestigations: {
+        some: {},
+      },
+    };
+
+    // Add search condition
+    if (search) {
+      where.OR = [
+        ...where.OR,
+        { patient: { firstName: { contains: search, mode: 'insensitive' } } },
+        { patient: { middleName: { contains: search, mode: 'insensitive' } } },
+        { patient: { lastName: { contains: search, mode: 'insensitive' } } },
+        { patient: { phoneNumber: { contains: search, mode: 'insensitive' } } },
+        { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
+        { branch: { name: { contains: search, mode: 'insensitive' } } },
+        { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
+        { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
+        { labBarCode: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    // Add status filter at database level (before pagination)
+    if (statusFilter) {
+      const statusLower = statusFilter.toLowerCase();
+
+      if (statusLower === 'new') {
+        // New: labBarCode is null AND no investigations have submitted results
+        where.labBarCode = null;
+        where.consultancyRequestInvestigations = {
+          some: {
+            resultSubmittedById: null,
+          },
+        };
+      } else if (statusLower === 'onprogress') {
+        // Onprogress: labBarCode is NOT null AND no investigations have submitted results
+        where.labBarCode = { not: null };
+        where.consultancyRequestInvestigations = {
+          some: {
+            resultSubmittedById: null,
+          },
+        };
+      } else if (statusLower === 'draft') {
+        // Draft: some investigations have submitted results (but not all)
+        // This means at least one has resultSubmittedById AND at least one doesn't
+        where.consultancyRequestInvestigations = {
+          some: {
+            resultSubmittedById: { not: null },
+          },
+        };
+        // Also ensure not all are submitted - we need to exclude those where ALL have resultSubmittedById
+        // For now, we'll handle this by also fetching those with ALL submitted and filtering out
+      } else if (statusLower === 'result-submitted') {
+        // Lab Result Submitted: all investigations have submitted results AND labBarCode exists
+        where.labBarCode = { not: null };
+        where.consultancyRequestInvestigations = {
+          every: {
+            resultSubmittedById: { not: null },
+          },
+        };
+      }
+    }
+
+    // Fetch requests with investigations
+    let [data, total] = await Promise.all([
+      this.prisma.consultancyRequests.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          patient: true,
+          branch: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          consultancyService: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          specialistAssignedTo: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+          createdBy: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+          consultancyRequestInvestigations: {
+            select: {
+              id: true,
+              investigationId: true,
+              requestDescription: true,
+              resultSubmittedById: true,
+              createdAt: true,
+              investigation: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.consultancyRequests.count({ where }),
+    ]);
+
+    // For Draft status: filter out requests where ALL investigations are submitted
+    // (since we can't do this easily in Prisma, we filter in memory)
+    if (statusFilter && statusFilter.toLowerCase() === 'draft') {
+      data = data.filter(request => {
+        const investigations = request.consultancyRequestInvestigations;
+        const submittedCount = investigations.filter(inv => inv.resultSubmittedById !== null).length;
+        return submittedCount > 0 && submittedCount < investigations.length;
+      });
+    }
+
+    // Get all matching requests (without pagination) to calculate counts by investigationStatus
+    const allRequests = await this.prisma.consultancyRequests.findMany({
+      where,
+      select: {
+        id: true,
+        labBarCode: true,
+        consultancyRequestInvestigations: {
+          select: {
+            resultSubmittedById: true,
+          },
+        },
+      },
+    });
+
+    // Calculate counts by investigationStatus
+    const statusCounts: Record<string, number> = {
+      NEW: 0,
+      ONPROGRESS: 0,
+      DRAFT: 0,
+      'RESULT-SUBMITTED': 0,
+    };
+
+    for (const request of allRequests) {
+      const investigationStatus = this.calculateInvestigationStatus(
+        request.consultancyRequestInvestigations,
+        request.labBarCode,
+      );
+      statusCounts[investigationStatus]++;
+    }
+
+    // Calculate investigation status for each request (for response)
+    const dataWithStatus = data.map(request => {
+      const investigationStatus = this.calculateInvestigationStatus(
+        request.consultancyRequestInvestigations,
+        request.labBarCode,
+      );
+
+      return {
+        id: request.id,
+        investigationStatus,
+        labRequestCount: request.consultancyRequestInvestigations.length,
+        // Flattened patient fields with custom names
+        firstName: request.patient.firstName,
+        middleName: request.patient.middleName,
+        lastName: request.patient.lastName,
+        phoneNumber: request.patient.phoneNumber,
+        // Flattened branch
+        branchName: request.branch.name,
+        // Flattened consultancyService
+        consultancyServiceName: request.consultancyService.name,
+        // Flattened specialistAssignedTo
+        specialistId: request.specialistAssignedTo?.id || null,
+        specialistFullName: request.specialistAssignedTo?.fullName || null,
+        // Flattened createdBy
+        createdByFullName: request.createdBy.fullName,
+        createdAt: request.createdAt,
+        updatedAt: request.updatedAt,
+        // Include investigations array
+      };
+    });
+
+    return {
+      data: dataWithStatus,
+      total,
+      page,
+      limit,
+      statusCounts,
+    };
+  }
+
+
+  async findAllWithInvestigationsGeneral(
+    params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      status?: string;
+    },
+    user: any,
+  ) {
+    const page = params.page || 1;
+    const limit = params.limit || 10;
+    const search = params.search || '';
+    const statusFilter = params.status;
+    const skip = (page - 1) * limit;
+
+    // Build the where clause to filter by user ownership
+    const where: any = {
+      
+      consultancyRequestInvestigations: {
+        some: {},
+      },
+    };
+
+    // Add search condition
+    if (search) {
+      where.OR = [
+        ...where.OR,
+        { patient: { firstName: { contains: search, mode: 'insensitive' } } },
+        { patient: { middleName: { contains: search, mode: 'insensitive' } } },
+        { patient: { lastName: { contains: search, mode: 'insensitive' } } },
+        { patient: { phoneNumber: { contains: search, mode: 'insensitive' } } },
+        { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
+        { branch: { name: { contains: search, mode: 'insensitive' } } },
+        { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
+        { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
+        { labBarCode: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    // Add status filter at database level (before pagination)
+    if (statusFilter) {
+      const statusLower = statusFilter.toLowerCase();
+
+      if (statusLower === 'new') {
+        // New: labBarCode is null AND no investigations have submitted results
+        where.labBarCode = null;
+        where.consultancyRequestInvestigations = {
+          some: {
+            resultSubmittedById: null,
+          },
+        };
+      } else if (statusLower === 'onprogress') {
+        // Onprogress: labBarCode is NOT null AND no investigations have submitted results
+        where.labBarCode = { not: null };
+        where.consultancyRequestInvestigations = {
+          some: {
+            resultSubmittedById: null,
+          },
+        };
+      } else if (statusLower === 'draft') {
+        // Draft: some investigations have submitted results (but not all)
+        // This means at least one has resultSubmittedById AND at least one doesn't
+        where.consultancyRequestInvestigations = {
+          some: {
+            resultSubmittedById: { not: null },
+          },
+        };
+        // Also ensure not all are submitted - we need to exclude those where ALL have resultSubmittedById
+        // For now, we'll handle this by also fetching those with ALL submitted and filtering out
+      } else if (statusLower === 'result-submitted') {
+        // Lab Result Submitted: all investigations have submitted results AND labBarCode exists
+        where.labBarCode = { not: null };
+        where.consultancyRequestInvestigations = {
+          every: {
+            resultSubmittedById: { not: null },
+          },
+        };
+      }
+    }
+
+    // Fetch requests with investigations
+    let [data, total] = await Promise.all([
+      this.prisma.consultancyRequests.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          patient: true,
+          branch: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          consultancyService: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          specialistAssignedTo: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+          createdBy: {
+            select: {
+              id: true,
+              fullName: true,
+            },
+          },
+          consultancyRequestInvestigations: {
+            select: {
+              id: true,
+              investigationId: true,
+              requestDescription: true,
+              resultSubmittedById: true,
+              createdAt: true,
+              investigation: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.consultancyRequests.count({ where }),
+    ]);
+
+    // For Draft status: filter out requests where ALL investigations are submitted
+    // (since we can't do this easily in Prisma, we filter in memory)
+    if (statusFilter && statusFilter.toLowerCase() === 'draft') {
+      data = data.filter(request => {
+        const investigations = request.consultancyRequestInvestigations;
+        const submittedCount = investigations.filter(inv => inv.resultSubmittedById !== null).length;
+        return submittedCount > 0 && submittedCount < investigations.length;
+      });
+    }
+
+    // Get all matching requests (without pagination) to calculate counts by investigationStatus
+    const allRequests = await this.prisma.consultancyRequests.findMany({
+      where,
+      select: {
+        id: true,
+        labBarCode: true,
+        consultancyRequestInvestigations: {
+          select: {
+            resultSubmittedById: true,
+          },
+        },
+      },
+    });
+
+    // Calculate counts by investigationStatus
+    const statusCounts: Record<string, number> = {
+      NEW: 0,
+      ONPROGRESS: 0,
+      DRAFT: 0,
+      'RESULT-SUBMITTED': 0,
+    };
+
+    for (const request of allRequests) {
+      const investigationStatus = this.calculateInvestigationStatus(
+        request.consultancyRequestInvestigations,
+        request.labBarCode,
+      );
+      statusCounts[investigationStatus]++;
+    }
+
+    // Calculate investigation status for each request (for response)
+    const dataWithStatus = data.map(request => {
+      const investigationStatus = this.calculateInvestigationStatus(
+        request.consultancyRequestInvestigations,
+        request.labBarCode,
+      );
+
+      return {
+        id: request.id,
+        investigationStatus,
+        labRequestCount: request.consultancyRequestInvestigations.length,
+        // Flattened patient fields with custom names
+        firstName: request.patient.firstName,
+        middleName: request.patient.middleName,
+        lastName: request.patient.lastName,
+        phoneNumber: request.patient.phoneNumber,
+        // Flattened branch
+        branchName: request.branch.name,
+        // Flattened consultancyService
+        consultancyServiceName: request.consultancyService.name,
+        // Flattened specialistAssignedTo
+        specialistId: request.specialistAssignedTo?.id || null,
+        specialistFullName: request.specialistAssignedTo?.fullName || null,
+        // Flattened createdBy
+        createdByFullName: request.createdBy.fullName,
+        createdAt: request.createdAt,
+        updatedAt: request.updatedAt,
+        // Include investigations array
+      };
+    });
+
+    return {
+      data: dataWithStatus,
+      total,
+      page,
+      limit,
+      statusCounts,
+    };
+  }
+
 }
