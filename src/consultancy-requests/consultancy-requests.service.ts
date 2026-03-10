@@ -1039,7 +1039,7 @@ async generatePrescriptionBarCode(consultancyRequestId: string, user: any) {
 
     // Add search condition
     if (search) {
-      where.OR = [
+      where.AND = [
         ...where.OR,
         { patient: { firstName: { contains: search, mode: 'insensitive' } } },
         { patient: { middleName: { contains: search, mode: 'insensitive' } } },
@@ -1244,26 +1244,34 @@ async generatePrescriptionBarCode(consultancyRequestId: string, user: any) {
     const skip = (page - 1) * limit;
 
     // Build the where clause to filter by user ownership
+ 
     const where: any = {
-      
       consultancyRequestInvestigations: {
         some: {},
       },
     };
 
-    // Add search condition
+    // Branch filter
+    if (user.branchId) {
+      where.branchId = user.branchId;
+    }
+
+    // Search filter
     if (search) {
-      where.OR = [
-        ...where.OR,
-        { patient: { firstName: { contains: search, mode: 'insensitive' } } },
-        { patient: { middleName: { contains: search, mode: 'insensitive' } } },
-        { patient: { lastName: { contains: search, mode: 'insensitive' } } },
-        { patient: { phoneNumber: { contains: search, mode: 'insensitive' } } },
-        { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
-        { branch: { name: { contains: search, mode: 'insensitive' } } },
-        { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
-        { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
-        { labBarCode: { contains: search, mode: 'insensitive' } },
+      where.AND = [
+        {
+          OR: [
+            { patient: { firstName: { contains: search, mode: 'insensitive' } } },
+            { patient: { middleName: { contains: search, mode: 'insensitive' } } },
+            { patient: { lastName: { contains: search, mode: 'insensitive' } } },
+            { patient: { phoneNumber: { contains: search, mode: 'insensitive' } } },
+            { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
+            { branch: { name: { contains: search, mode: 'insensitive' } } },
+            { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
+            { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
+            { labBarCode: { contains: search, mode: 'insensitive' } },
+          ],
+        },
       ];
     }
 
