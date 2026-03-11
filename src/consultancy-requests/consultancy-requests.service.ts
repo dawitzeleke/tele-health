@@ -432,11 +432,14 @@ export class ConsultancyRequestsService {
 
 
 
-
+    const sectionFormIds = sectionForms.map(s => s.id);
 
     await this.prisma.consultancyRequestFormData.deleteMany({
       where:{
-        consultancyRequestId:consultancyRequestId
+        consultancyRequestId:consultancyRequestId,
+        sectionFormId:{
+          in:sectionFormIds
+        }
       }
     })
 
