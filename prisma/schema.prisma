@@ -222,6 +222,8 @@ model User {
   vipRequestReschedules vipRequestReschedule[] @relation("doneBy")
 
   pcpspecialistChats PCPSpecialistChat[] @relation("sentBy")
+
+  patientVIPswitchings PatientVIPswitchingHistory[] @relation("madeVIPBy")
 }
 
 
@@ -444,11 +446,26 @@ model Patients {
     city                   String 
     createdById            String
     createdBy              User                    @relation("createdBy",fields: [createdById], references: [id])
+   
     createdAt              DateTime                @default(now())
     updatedAt              DateTime                @updatedAt
     consultancyRequests   ConsultancyRequests[]    @relation("requestPatient")
     @@index([createdAt])
     viprequests VIPRequest[] @relation("patient")
+    patientVIPswitchings PatientVIPswitchingHistory[] @relation("patient")
+}
+
+
+model PatientVIPswitchingHistory{
+    id                     String                  @id @default(uuid())
+    patientId              String
+    patient                Patients                  @relation("patient",fields: [patientId], references: [id])
+    madeVIPById            String
+    madeVIPBy              User                  @relation("madeVIPBy",fields: [madeVIPById], references: [id])
+    madeVIPRemark               String
+    madeVIPRemarkAttachment     String
+    createdAt              DateTime                @default(now())
+    updatedAt              DateTime                @updatedAt
 }
 
 

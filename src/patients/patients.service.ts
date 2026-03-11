@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ObsService } from '../obs/obs.service';
 import { Prisma } from '@prisma/client';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
@@ -7,7 +8,10 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class PatientsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private obsService: ObsService
+  ) {}
 
   async create(dto: CreatePatientDto, user: any) { // user from interceptor
     if (!user.branchId) {
@@ -281,7 +285,23 @@ export class PatientsService {
     });
   }
 
-  async switchToVip(patientId: string, user: any) {
+  async switchToVip(patientId: string, user: any, remark?: string, file?: Express.Multer.File) {
+    // Handle file upload to OBS
+    let storageKey: string | undefined;
+    if (file) {
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(2, 8);
+      const extension = file.originalname.split('.').pop() || 'pdf';
+      storageKey = `vip-switching/${patientId}/${timestamp}-${randomStr}.${extension}`;
+      
+      // Upload to OBS
+      await this.obsService.uploadObject(
+        file.buffer,
+        storageKey,
+        file.mimetype
+      );
+    }
+
     // Find the patient
     const patient = await this.prisma.patients.findUnique({
       where: { id: patientId },
@@ -308,6 +328,17 @@ export class PatientsService {
             where: { id: existingUser.id },
             data: { isActive: true }
           });
+
+          // Save to VIP switching history
+          await this.prisma.patientVIPswitchingHistory.create({
+            data: {
+              patientId: patient.id,
+              madeVIPById: user.id,
+              madeVIPRemark: remark || '',
+              madeVIPRemarkAttachment: storageKey || ''
+            }
+          });
+
           return {
             message: 'VIP user account reactivated successfully',
             userId: existingUser.id,
@@ -374,6 +405,16 @@ export class PatientsService {
       data: { userId: vipUser.id }
     });
 
+    // Save to VIP switching history
+    await this.prisma.patientVIPswitchingHistory.create({
+      data: {
+        patientId: patient.id,
+        madeVIPById: user.id,
+        madeVIPRemark: remark || '',
+        madeVIPRemarkAttachment: storageKey || ''
+      }
+    });
+
     return {
       message: 'VIP user account created successfully',
       userId: vipUser.id,
@@ -382,7 +423,23 @@ export class PatientsService {
     };
   }
 
-  async disableVip(patientId: string) {
+  async disableVip(patientId: string, remark?: string, file?: Express.Multer.File, userId?: string) {
+    // Handle file upload to OBS
+    let storageKey: string | undefined;
+    if (file) {
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(2, 8);
+      const extension = file.originalname.split('.').pop() || 'pdf';
+      storageKey = `vip-switching/${patientId}/${timestamp}-${randomStr}.${extension}`;
+      
+      // Upload to OBS
+      await this.obsService.uploadObject(
+        file.buffer,
+        storageKey,
+        file.mimetype
+      );
+    }
+
     // Find the patient
     const patient = await this.prisma.patients.findUnique({
       where: { id: patientId },
@@ -423,6 +480,18 @@ export class PatientsService {
       where: { id: existingUser.id },
       data: { isActive: false }
     });
+
+    // Save to VIP switching history
+    if (userId) {
+      await this.prisma.patientVIPswitchingHistory.create({
+        data: {
+          patientId: patient.id,
+          madeVIPById: userId,
+          madeVIPRemark: remark || '',
+          madeVIPRemarkAttachment: storageKey || ''
+        }
+      });
+    }
 
     return {
       message: 'VIP user account disabled successfully',

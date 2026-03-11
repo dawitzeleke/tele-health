@@ -1116,6 +1116,7 @@ async submitInvestigationResult(
  * 1. The request has investigation requests
  * 2. The request was created by the currently logged in user
  */
+
 async generateLabBarCode(consultancyRequestId: string, user: any) {
   // Find the request
   const request = await this.prisma.consultancyRequests.findUnique({

@@ -12,11 +12,13 @@ import {
   UseInterceptors,
   DefaultValuePipe,
   ParseIntPipe,
+  UploadedFile,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { PatientsService } from './patients.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery, ApiConsumes } from '@nestjs/swagger';
 import { PrismaUserInterceptor } from '../prisma/prisma-user.interceptor';
 import { Permissions } from '../auth/permissions.decorator';
 import { AuthGuard } from '@nestjs/passport';
@@ -89,15 +91,29 @@ findAll(
 
   @Put(':id/switch-to-vip')
   @ApiOperation({ summary: 'Switch patient to VIP by creating a user account' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
   @Permissions('switch-to-vip')
-  switchToVip(@Param('id') id: string, @Req() req) {
-    return this.service.switchToVip(id, req.user);
+  switchToVip(
+    @Param('id') id: string,
+    @Body() body: { remark?: string },
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req
+  ) {
+    return this.service.switchToVip(id, req.user, body.remark, file);
   }
 
   @Put(':id/disable-vip')
   @ApiOperation({ summary: 'Disable VIP account for a patient' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
   @Permissions('disable-vip')
-  disableVip(@Param('id') id: string) {
-    return this.service.disableVip(id);
+  disableVip(
+    @Param('id') id: string,
+    @Body() body: { remark?: string },
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req
+  ) {
+    return this.service.disableVip(id, body.remark, file, req.user?.id);
   }
 }
