@@ -254,7 +254,8 @@ export class ConsultancyRequestSectionsService {
     const serviceForms = await this.prisma.consultancyServiceSectionForms.findMany({
       where: {
         sectionId,
-        consultancyServiceId
+        consultancyServiceId,
+        status:true
       },
       orderBy: { order: 'asc' },
       include: {
@@ -275,6 +276,7 @@ export class ConsultancyRequestSectionsService {
         groups.set(key, []);
       }
       groups.get(key)!.push({
+        id:sf.id,
         label: sf.form.label,
         fieldType: sf.form.fieldType,
         options: sf.form.requestFormOptions.map((o: any) => o.optionName),

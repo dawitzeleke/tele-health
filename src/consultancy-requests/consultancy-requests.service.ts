@@ -1,16 +1,23 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ObsService } from '../obs/obs.service';
 import { CreateConsultancyRequestDto } from './dto/create-consultancy-request.dto';
-import { CreateConsultancyRequestSectionFormDataDto } from './dto/create-consultancy-request-section-form-data.dto';
+import { CreateConsultancyRequestSectionFormDataDto, FieldType } from './dto/create-consultancy-request-section-form-data.dto';
 import { CompleteConsultancyRequestDto } from './dto/complete-consultancy-request.dto';
 import { CreateConsultancyRequestInvestigationDto } from './dto/create-consultancy-request-investigation.dto';
 import { BulkCreateInvestigationsDto } from './dto/bulk-create-investigations.dto';
 import { UpdateConsultancyRequestInvestigationDto } from './dto/update-consultancy-request-investigation.dto';
 import { SubmitConsultancyRequestInvestigationResultDto } from './dto/submit-consultancy-request-investigation-result.dto';
+import { ConsultancyRequestStatus } from '@prisma/client';
+import { NotificationService } from 'src/notification/notification.service';
 
 @Injectable()
 export class ConsultancyRequestsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private obsService: ObsService,
+    private notification: NotificationService,
+  ) {}
 
   async create(dto: CreateConsultancyRequestDto, user: any) {
     if (!user.branchId) {
@@ -87,22 +94,43 @@ export class ConsultancyRequestsService {
     });
   }
 
-  async findAll(params: { page: number; limit: number; search?: string }) {
-    const { page, limit, search } = params;
+  async findAll(params: { page: number; limit: number; search?: string; status?: string },user: any) {
+    const { page, limit, search, status } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = {
+      OR: [
+        { createdById: user.id },
+        { specialistAssignedToId: user.id },
+        { 
+          AND:{
+            consultancyServiceId: user.consultancyServiceId ,
+            requestStatus:ConsultancyRequestStatus.Submitted,
+            specialistAssignedToId:null
+          }
+        }
+      ],
+    };
+
     if (search) {
-      where.OR = [
-        { patient: { firstName: { contains: search, mode: 'insensitive' },
-                      middleName: { contains: search, mode: 'insensitive' },
-                      lastName: { contains: search, mode: 'insensitive' },
-                   phoneNumber: { contains: search, mode: 'insensitive' } } },
-        { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
-        { branch: { name: { contains: search, mode: 'insensitive' } } },
-        { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
-        { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
+      where.AND = [
+        {
+          OR: [
+            { patient: { firstName: { contains: search, mode: 'insensitive' } } },
+            { patient: { middleName: { contains: search, mode: 'insensitive' } } },
+            { patient: { lastName: { contains: search, mode: 'insensitive' } } },
+            { patient: { phoneNumber: { contains: search, mode: 'insensitive' } } },
+            { consultancyService: { name: { contains: search, mode: 'insensitive' } } },
+            { branch: { name: { contains: search, mode: 'insensitive' } } },
+            { specialistAssignedTo: { fullName: { contains: search, mode: 'insensitive' } } },
+            { createdBy: { fullName: { contains: search, mode: 'insensitive' } } },
+          ],
+        },
       ];
+    }
+
+    if (status) {
+      where.requestStatus = status;
     }
 
     const [data, total] = await Promise.all([
@@ -174,7 +202,11 @@ export class ConsultancyRequestsService {
             }
           }
         },
-        consultancyRequestInvestigations: true
+        consultancyRequestInvestigations: {
+          include:{
+            attachments:true
+          }
+        }
       }
     });
 
@@ -184,26 +216,36 @@ export class ConsultancyRequestsService {
 
     
 
-    const flattenedFormData = request.consultancyRequestFormDatas.map((fd) => {
-      let value = fd.formData || null;
-      try {
-        value = fd.formData ? JSON.parse(fd.formData) : null;
-      } catch (err) {
-        // Not JSON, keep as string
-      }
-      return {
-        label: fd.sectionForm.form.label,
-        order:fd.sectionForm.order,
-        sectionId:fd.sectionForm.sectionId,
-        value,
-      };
-    });
+    const flattenedFormData = await Promise.all(
+      request.consultancyRequestFormDatas.map(async (fd) => {
+        let value = fd.formData || null;
+
+        try {
+          value = fd.formData ? JSON.parse(fd.formData) : null;
+        } catch (err) {}
+
+        let fileSignedUrl: string | null = null;
+
+        if (fd.sectionForm.form.fieldType == FieldType.FILE && value) {
+          fileSignedUrl = await this.obsService.getObjectUrl(value);
+        }
+
+        return {
+          label: fd.sectionForm.form.label,
+          order: fd.sectionForm.order,
+          sectionId: fd.sectionForm.sectionId,
+          value,
+          dataType: fd.sectionForm.form.fieldType
+        };
+      })
+    );
 
     const { consultancyRequestFormDatas, ...rest } = request;
     return {
       ...rest,
       flattenedFormData,
     };
+
   }
 
  
@@ -247,6 +289,7 @@ export class ConsultancyRequestsService {
     consultancyRequestId: string,
     sectionId: string,
     dto: CreateConsultancyRequestSectionFormDataDto,
+    files: Record<string, Express.Multer.File[]>,
     user: any,
   ) {
     const consultancyRequest = await this.prisma.consultancyRequests.findUnique({
@@ -285,14 +328,11 @@ export class ConsultancyRequestsService {
       where: {
         sectionId,
         consultancyServiceId: consultancyRequest.consultancyServiceId,
+        status:true
       },
       include: {
         form: {
-          select: {
-            id: true,
-            label: true,
-            fieldType: true,
-          },
+          
           include: {
             requestFormOptions: {
               select: {
@@ -305,10 +345,17 @@ export class ConsultancyRequestsService {
       },
     });
 
-    const formDataMap = new Map(Object.entries(dto.formData));
+  const formDataObject =
+  typeof dto.formData === 'string'
+    ? JSON.parse(dto.formData)
+    : dto.formData;
 
+   const formDataMap = new Map(Object.entries(formDataObject));
+
+
+   
     for (const sectionForm of sectionForms) {
-      const formId = sectionForm.form.id;
+      const formId = sectionForm.id;
       const value = formDataMap.get(formId.toString());
 
       if (sectionForm.confirmationQuestionId) {
@@ -336,15 +383,56 @@ export class ConsultancyRequestsService {
           } else if (!options.includes(value)) {
             throw new BadRequestException(`Invalid option '${value}' for field ${sectionForm.form.label}`);
           }
+
+        }
+
+        // Handle File field type - upload directly to OBS
+        if (fieldType === 'File') {
+          if (!value || typeof value !== 'string' || value.trim() === '') {
+            throw new BadRequestException(`Invalid value for file field ${sectionForm.form.label}. Expected a non-empty base64 encoded string`);
+          }
+          
+          // Decode base64 and extract mimetype
+          let buffer: Buffer;
+          let mimetype = 'application/octet-stream';
+          
+          // Check if it's a data URL (e.g., data:image/png;base64,...)
+          const dataUrlMatch = value.match(/^data:([^;]+);base64,(.+)$/);
+          if (dataUrlMatch) {
+            mimetype = dataUrlMatch[1];
+            buffer = Buffer.from(dataUrlMatch[2], 'base64');
+          } else {
+            // Try to decode as plain base64
+            try {
+              buffer = Buffer.from(value, 'base64');
+            } catch (e) {
+              throw new BadRequestException(`Invalid base64 content for file field ${sectionForm.form.label}`);
+            }
+          }
+          
+          // Generate unique key for OBS
+          const fileKey = `consultancy-requests/${consultancyRequestId}/${sectionForm.form.id}-${Date.now()}`;
+          
+          // Upload to OBS
+          const storageKey = await this.obsService.uploadObject(buffer, fileKey, mimetype);
+          
+          // Replace the base64 content with the storage key
+          formDataMap.set(formId.toString(), storageKey);
         }
       }
     }
 
+    
+
     const formDatasData = sectionForms.map((sectionForm) => ({
       consultancyRequestId,
       sectionFormId: sectionForm.id,
-      formData: JSON.stringify(formDataMap.get(sectionForm.form.id.toString()) || null),
+      formData: JSON.stringify(formDataMap.get(sectionForm.id.toString()) || null),
     }));
+
+
+
+
 
     await this.prisma.consultancyRequestFormData.deleteMany({
       where:{
@@ -377,60 +465,110 @@ export class ConsultancyRequestsService {
     await this.prisma.consultancyRequestFormQuestionConfirmation.createMany({
       data: confirmedConfirmationsData
     });
-return this.findOne(consultancyRequestId);
-}
-
-async submitConsultancyRequest(id: string, user: any) {
-  const request = await this.prisma.consultancyRequests.findUnique({
-    where: { id },
-  });
-
-  if (!request) {
-    throw new NotFoundException('Consultancy request not found');
+    return this.findOne(consultancyRequestId);
   }
 
-  if (request.createdById !== user.id) {
-    throw new BadRequestException('You are not authorized to submit this request');
-  }
+  async submitConsultancyRequest(id: string, user: any) {
+    const request = await this.prisma.consultancyRequests.findUnique({
+      where: { id },
+    });
 
-  if (request.requestStatus !== 'Created') {
-    throw new BadRequestException('Request cannot be submitted');
-  }
+    if (!request) {
+      throw new NotFoundException('Consultancy request not found');
+    }
 
-  return this.prisma.consultancyRequests.update({
-    where: { id },
-    data: { requestStatus: 'Submitted' },
-    include: {
-      patient: true,
-      branch: {
-        select: {
-          id: true,
-          name: true
-        }
+    if (request.createdById !== user.id) {
+      throw new BadRequestException('You are not authorized to submit this request');
+    }
+
+    if (request.requestStatus !== 'Created') {
+      throw new BadRequestException('Request cannot be submitted');
+    }
+
+
+    const sectionForms = await this.prisma.consultancyServiceSectionForms.findMany({
+      where: {
+        consultancyServiceId: request.consultancyServiceId,
+        status:true
       },
-      consultancyService: {
-        select: {
-          id: true,
-          name: true
-        }
+      include: {
+        form: {
+          
+          include: {
+            requestFormOptions: {
+              select: {
+                optionName: true,
+              },
+            },
+          },
+        },
+        confirmationForm: true,
       },
-      specialistAssignedTo: {
-        select: {
-          id: true,
-          fullName: true
-        }
-      },
-      createdBy: {
-        select: {
-          id: true,
-          fullName: true
-        }
+    });
+
+    for (const sectionForm of sectionForms) {
+      if(sectionForm.isRequired)
+      {
+          const formData=await this.prisma.consultancyRequestFormData.findFirst({
+            where:{
+              consultancyRequestId:request.id,
+              sectionFormId:sectionForm.id
+            }
+          });
+
+          if(!formData)
+          {
+               throw new BadRequestException('First complete all section forms!');
+          }
       }
     }
-  });
-}
 
-async acceptConsultancyRequest(id: string, user: any) {
+
+    return this.prisma.consultancyRequests.update({
+      where: { id },
+      data: { requestStatus: 'Submitted' },
+      include: {
+        patient: true,
+        branch: {
+          select: {
+            id: true,
+            name: true
+          }
+        },
+        consultancyService: {
+          select: {
+            id: true,
+            name: true
+          }
+        },
+        specialistAssignedTo: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        },
+        createdBy: {
+          select: {
+            id: true,
+            fullName: true
+          }
+        }
+      }
+    });
+  }
+
+  async acceptConsultancyRequest(id: string, loggedInUser: any) {
+
+  const user = await this.prisma.user.findFirst({
+    where:{
+      id:loggedInUser.id
+    }
+  });
+
+  if (!user) {
+    throw new BadRequestException('Invalid user!');
+  }
+
   if (!user.consultancyServiceId) {
     throw new BadRequestException('You are not assigned to any consultancy service');
   }
@@ -560,14 +698,14 @@ async createInvestigation(
   ) {
   const request = await this.prisma.consultancyRequests.findUnique({
     where: { id: consultancyRequestId },
-    include: { specialistAssignedTo: true },
+    include: { specialistAssignedTo: true,patient:true },
   });
 
   if (!request || request.specialistAssignedToId !== user.id) {
     throw new BadRequestException('Not authorized to manage investigations for this request');
   }
 
-  if (!['Submitted', 'LabResultSubmitted'].includes(request.requestStatus)) {
+  if (!['Assigned', 'LabResultSubmitted', 'LabRequested'].includes(request.requestStatus)) {
     throw new BadRequestException('Invalid request status for creating investigation');
   }
 
@@ -579,7 +717,20 @@ async createInvestigation(
     throw new NotFoundException('Investigation not found');
   }
 
-  return this.prisma.consultancyRequestInvestigations.create({
+  const checkDuplicated=await this.prisma.consultancyRequestInvestigations.findFirst({
+    where:{
+       investigationId: dto.investigationId,
+       consultancyRequestId,
+       resultSubmittedById:null
+    }
+  });
+
+  if(checkDuplicated)
+  {
+    throw new NotFoundException('This investigation is already requested!');
+  }
+
+  const newInvestigation= await this.prisma.consultancyRequestInvestigations.create({
     data: {
       consultancyRequestId,
       investigationId: dto.investigationId,
@@ -596,6 +747,26 @@ async createInvestigation(
       },
     },
   });
+
+  await this.prisma.consultancyRequests.update({
+    where:{
+      id:consultancyRequestId
+    },
+    data:{
+      requestStatus:ConsultancyRequestStatus.LabRequested
+    }
+  });
+
+
+  const patient=request.patient;
+  
+  await this.notification.create({
+    message: `One lab request is created by specialist for patient with name of ${patient.firstName} ${patient.middleName} ${patient.lastName}`,
+    url: `/ConsultancyDRequestDetail/`+consultancyRequestId,
+    sentForId: request.createdById??""
+  });
+
+  return newInvestigation;
 }
 
 async bulkCreateInvestigations(
@@ -605,7 +776,7 @@ async bulkCreateInvestigations(
   ) {
   const request = await this.prisma.consultancyRequests.findUnique({
     where: { id: consultancyRequestId },
-    include: { specialistAssignedTo: true },
+    include: { specialistAssignedTo: true , patient:true},
   });
 
   if (!request || request.specialistAssignedToId !== user.id) {
@@ -622,11 +793,31 @@ async bulkCreateInvestigations(
     where: { id: { in: investigationIds } },
   });
 
+
+
+
   if (existingInvestigations.length !== investigationIds.length) {
     const foundIds = existingInvestigations.map(inv => inv.id);
     const missingIds = investigationIds.filter(id => !foundIds.includes(id));
     throw new NotFoundException(`Investigations not found: ${missingIds.join(', ')}`);
   }
+
+
+    for(const selectedInvestigation of existingInvestigations  )
+    {
+        const checkDuplicated=await this.prisma.consultancyRequestInvestigations.findFirst({
+          where:{
+            investigationId: selectedInvestigation.id,
+            consultancyRequestId,
+            resultSubmittedById:null
+          }
+        });
+
+        if(checkDuplicated)
+        {
+          throw new NotFoundException('There  is already requested investigations in this selected investigations!');
+        }
+    }
 
   // Create all investigations in a transaction
   const createdInvestigations = await this.prisma.$transaction(
@@ -651,6 +842,25 @@ async bulkCreateInvestigations(
     )
   );
 
+  await this.prisma.consultancyRequests.update({
+    where:{
+      id:consultancyRequestId
+    },
+    data:{
+      requestStatus:ConsultancyRequestStatus.LabRequested
+    }
+  });
+
+
+  const patient=request.patient;
+  
+  await this.notification.create({
+    message: `Some lab request is created by specialist for patient with name of ${patient.firstName} ${patient.middleName} ${patient.lastName}`,
+    url: `/ConsultancyDRequestDetail/`+consultancyRequestId,
+    sentForId: request.createdById??""
+  });
+
+
   return createdInvestigations;
 }
 
@@ -669,7 +879,7 @@ if (!request || request.specialistAssignedToId !== user.id) {
   throw new BadRequestException('Not authorized to manage investigations for this request');
 }
 
-if (!['Submitted', 'LabResultSubmitted'].includes(request.requestStatus)) {
+if (['Completed'].includes(request.requestStatus)) {
   throw new BadRequestException('Invalid request status for updating investigation');
 }
 
@@ -719,12 +929,14 @@ const request = await this.prisma.consultancyRequests.findUnique({
   include: { specialistAssignedTo: true },
 });
 
+
+
 if (!request || request.specialistAssignedToId !== user.id) {
   throw new BadRequestException('Not authorized to manage investigations for this request');
 }
 
-if (!['Submitted', 'LabResultSubmitted'].includes(request.requestStatus)) {
-  throw new BadRequestException('Invalid request status for deleting investigation');
+if (['Completed'].includes(request.requestStatus)) {
+  throw new BadRequestException('This consultancy request is already completed!');
 }
 
 const investigation = await this.prisma.consultancyRequestInvestigations.findUnique({
@@ -744,75 +956,155 @@ await this.prisma.consultancyRequestInvestigations.delete({
   where: { id: investigationId },
 });
 
+
+const checkUnsubmittedLab=await this.prisma.consultancyRequestInvestigations.findFirst({
+  where:{
+    consultancyRequestId,
+    resultSubmittedById:null
+  }
+});
+
+
+const checkSubmittedLab=await this.prisma.consultancyRequestInvestigations.findFirst({
+  where:{
+    consultancyRequestId,
+    NOT:{
+      resultSubmittedById:null
+    }
+  }
+});
+
+if(!checkUnsubmittedLab)
+{
+   await this.prisma.consultancyRequests.update({
+    where:{
+      id:consultancyRequestId
+    },
+    data:{
+      requestStatus:checkSubmittedLab?ConsultancyRequestStatus.LabResultSubmitted:ConsultancyRequestStatus.Assigned
+    }
+  });
+}
+
 return { message: 'Investigation deleted successfully' };
 }
 
 async submitInvestigationResult(
-consultancyRequestId: string,
-investigationId: string,
-dto: SubmitConsultancyRequestInvestigationResultDto,
-user: any,
+  consultancyRequestId: string,
+  investigationId: string,
+  dto: SubmitConsultancyRequestInvestigationResultDto,
+  attachments: Array<Express.Multer.File>,
+  user: any,
 ) {
-const investigation = await this.prisma.consultancyRequestInvestigations.findUnique({
-  where: { id: investigationId },
-  include: {
-    ConsultancyRequest: {
-      include: {
-        createdBy: true,
-      },
-    },
-  },
-});
-
-if (!investigation || investigation.consultancyRequestId !== consultancyRequestId) {
-  throw new NotFoundException('Investigation not found');
-}
-
-const request = investigation.ConsultancyRequest;
-
-if (request.createdById !== user.id) {
-  throw new BadRequestException('Only the creator of the consultancy request can submit the result');
-}
-
-if (investigation.resultSubmittedById) {
-  throw new BadRequestException('Result already submitted');
-}
-
-return this.prisma.$transaction(async (tx) => {
-  const updatedInvestigation = await tx.consultancyRequestInvestigations.update({
+  const investigation = await this.prisma.consultancyRequestInvestigations.findUnique({
     where: { id: investigationId },
-    data: {
-      resultDescription: dto.resultDescription,
-      comment: dto.comment,
-      resultSubmittedById: user.id,
-    },
     include: {
-      investigation: true,
-      createdBy: {
-        select: {
-          id: true,
-          fullName: true,
-        },
-      },
-      resultSubmittedBy: {
-        select: {
-          id: true,
-          fullName: true,
+      ConsultancyRequest: {
+        include: {
+          createdBy: true,
+          patient:true
         },
       },
     },
   });
 
-  if (dto.attachments && dto.attachments.length > 0) {
-    await tx.consultancyRequestInvestigationAttachments.createMany({
-      data: dto.attachments.map((att: any) => ({
-        consultancyRequestInvestigationId: investigationId,
-        fileType: att.fileType,
-        file: att.file,
-        comment: att.comment,
-      })),
-    });
+  if (!investigation || investigation.consultancyRequestId !== consultancyRequestId) {
+    throw new NotFoundException('Investigation not found');
   }
+
+  const request = investigation.ConsultancyRequest;
+
+  if (request.createdById !== user.id) {
+    throw new BadRequestException('Only the creator of the consultancy request can submit the result');
+  }
+
+  if (investigation.resultSubmittedById) {
+    throw new BadRequestException('Result already submitted');
+  }
+
+  return this.prisma.$transaction(async (tx) => {
+    const updatedInvestigation = await tx.consultancyRequestInvestigations.update({
+      where: { id: investigationId },
+      data: {
+        resultDescription: dto.resultDescription,
+        comment: dto.comment,
+        resultSubmittedById: user.id,
+      },
+      include: {
+        investigation: true,
+        createdBy: {
+          select: {
+            id: true,
+            fullName: true,
+          },
+        },
+        resultSubmittedBy: {
+          select: {
+            id: true,
+            fullName: true,
+          },
+        },
+      },
+    });
+
+    // Handle file uploads to OBS
+    if (attachments && attachments.length > 0) {
+      const attachmentData = await Promise.all(
+        attachments.map(async (file) => {
+          const timestamp = Date.now();
+          const randomStr = Math.random().toString(36).substring(2, 8);
+          const extension = file.originalname.split('.').pop() || '';
+          const storageKey = `consultancy-investigations/${investigationId}/${timestamp}-${randomStr}.${extension}`;
+
+          // Upload to OBS
+          await this.obsService.uploadObject(
+            file.buffer,
+            storageKey,
+            file.mimetype
+          );
+
+          return {
+            consultancyRequestInvestigationId: investigationId,
+            fileType: file.mimetype,
+            file: storageKey,
+          };
+        })
+      );
+
+      await tx.consultancyRequestInvestigationAttachments.createMany({
+        data: attachmentData,
+      });
+
+    }
+
+
+  const checkUnsubmittedLab=await this.prisma.consultancyRequestInvestigations.findFirst({
+    where:{
+      consultancyRequestId,
+      resultSubmittedById:null
+    }
+  });
+
+
+  if(!checkUnsubmittedLab)
+  {
+      await this.prisma.consultancyRequests.update({
+        where:{
+          id:consultancyRequestId
+        },
+        data:{
+          requestStatus:ConsultancyRequestStatus.LabResultSubmitted
+        }
+      });
+  }
+
+  const patient=investigation.ConsultancyRequest.patient;
+  
+  await this.notification.create({
+    message: `One lab result is submitted for patient with name of ${patient.firstName} ${patient.middleName} ${patient.lastName}`,
+    url: `/ConsultancyDRequestDetail/`+investigation.consultancyRequestId,
+    sentForId: investigation.ConsultancyRequest.specialistAssignedToId??""
+  });
 
   return updatedInvestigation;
 });

@@ -355,6 +355,45 @@ export class UsersService {
     });
   }
 
-  
+  async getUsersByConsultancyService(consultancyServiceId: string) {
+    // Verify the consultancy service exists
+    const consultancyService = await this.prisma.consultancyServices.findUnique({
+      where: { id: consultancyServiceId },
+    });
+
+    if (!consultancyService) {
+      throw new NotFoundException(`Consultancy service with ID ${consultancyServiceId} not found!`);
+    }
+
+    // Get users assigned to this consultancy service with their available times
+    const users = await this.prisma.user.findMany({
+      where: {
+        consultancyServiceId: consultancyServiceId,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phoneNumber: true,
+        gender: true,
+        consultancyService: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        specialistAvailableTimes: {
+          orderBy: [
+            { day: 'asc' },
+            { startTime: 'asc' },
+          ],
+        },
+      },
+    });
+
+    return users;
+  }
+
 
 }

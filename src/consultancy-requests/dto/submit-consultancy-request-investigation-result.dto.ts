@@ -1,5 +1,4 @@
-import { IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class SubmitConsultancyRequestInvestigationResultDto {
@@ -12,15 +11,4 @@ export class SubmitConsultancyRequestInvestigationResultDto {
   @IsString()
   @IsOptional()
   comment?: string;
-
-  @ApiProperty({ description: 'Attachments', type: [Object], required: false })
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => Object)
-  attachments?: Array<{
-    fileType: string;
-    file: string;
-    comment?: string;
-  }>;
 }

@@ -1,4 +1,4 @@
-import {  PrismaClient } from '@prisma/client';
+import {  PrismaClient, FormFieldTypes } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 import { faker } from '@faker-js/faker';
@@ -581,7 +581,276 @@ async function seedConsultancyRequests(prisma: PrismaClient, adminId: string) {
   }
 }
 
+/**
+ * Seeds consultancy request form data for a specific ConsultancyRequest ID.
+ * Generates random data based on form field configurations:
+ * - Text/TextArea: Random text
+ * - Number: Random numbers
+ * - Select/Radio: Random single option from related options
+ * - CheckBox/MultiSelect: Random multiple options from related options
+ * - File: Uses provided storage key path
+ */
+async function seedConsultancyRequestFormData(prisma: PrismaClient, consultancyRequestId: string): Promise<void> {
+  // Constants
+  const DEFAULT_FILE_STORAGE_KEY = 'consultancy-requests/c038da3f-fbe7-4d13-a863-df315ed57ae7/2079534f-ad7e-4bd0-b608-72db5285488c-1773169326852';
+  
+  // Get the consultancy request
+  const consultancyRequest = await prisma.consultancyRequests.findUnique({
+    where: { id: consultancyRequestId },
+    include: {
+      consultancyService: true
+    }
+  });
+
+  if (!consultancyRequest) {
+    throw new Error(`ConsultancyRequest with ID ${consultancyRequestId} not found`);
+  }
+
+  console.log(`Seeding form data for consultancy request ${consultancyRequestId.slice(-8)} (${consultancyRequest.consultancyService.name})`);
+
+  // Get all section forms for this service
+  const serviceSectionForms = await prisma.consultancyServiceSectionForms.findMany({
+    where: {
+      consultancyServiceId: consultancyRequest.consultancyServiceId,
+      status: true
+    },
+    include: {
+      form: {
+        include: {
+          requestFormOptions: true
+        }
+      }
+    },
+    orderBy: {
+      order: 'asc'
+    }
+  });
+
+  console.log(`Found ${serviceSectionForms.length} section forms to populate`);
+
+  // Process each section form
+  for (const sectionForm of serviceSectionForms) {
+    const form = sectionForm.form;
+    const fieldType = form.fieldType as FormFieldTypes;
+    const options = form.requestFormOptions || [];
+
+    let formData: string | null = null;
+    let fileType: string | null = null;
+
+    switch (fieldType) {
+      case 'Text':
+        formData = generateRandomText(form.label);
+        break;
+
+      case 'TextArea':
+        formData = generateRandomTextArea();
+        break;
+
+      case 'Number':
+        formData = generateRandomNumber(form.label);
+        break;
+
+      case 'Select':
+        formData = generateRandomSelectOption(options);
+        break;
+
+      case 'Radio':
+        formData = generateRandomRadioOption(options);
+        break;
+
+      case 'CheckBox':
+        formData = generateRandomCheckBoxOptions(options);
+        break;
+
+      case 'MultiSelect':
+        formData = generateRandomMultiSelectOptions(options);
+        break;
+
+      case 'File':
+        // For File type, use the provided storage key
+        formData = DEFAULT_FILE_STORAGE_KEY;
+        fileType = 'pdf';
+        break;
+
+      default:
+        formData = faker.lorem.words(3);
+    }
+
+    // Create or update the form data
+    // First check if there's already existing data
+    const existingData = await prisma.consultancyRequestFormData.findFirst({
+      where: {
+        consultancyRequestId,
+        sectionFormId: sectionForm.id
+      }
+    });
+
+    if (existingData) {
+      // Update existing data
+      await prisma.consultancyRequestFormData.update({
+        where: { id: existingData.id },
+        data: {
+          formData,
+          fileType
+        }
+      });
+      console.log(`  Updated ${form.label}: ${formData ? formData.substring(0, 50) : 'null'}`);
+    } else {
+      // Create new data
+      await prisma.consultancyRequestFormData.create({
+        data: {
+          consultancyRequestId,
+          sectionFormId: sectionForm.id,
+          formData,
+          fileType
+        }
+      });
+      console.log(`  Created ${form.label}: ${formData ? formData.substring(0, 50) : 'null'}`);
+    }
+  }
+
+  // Also seed confirmation questions if they exist
+  const sectionFormsWithConfirmations = serviceSectionForms.filter(ssf => ssf.confirmationQuestionId);
+  
+  for (const sectionForm of sectionFormsWithConfirmations) {
+    const existingConfirmation = await prisma.consultancyRequestFormQuestionConfirmation.findFirst({
+      where: {
+        consultancyRequestId,
+        confirmationQuestionId: sectionForm.confirmationQuestionId!
+      }
+    });
+
+    if (!existingConfirmation) {
+      await prisma.consultancyRequestFormQuestionConfirmation.create({
+        data: {
+          consultancyRequestId,
+          confirmationQuestionId: sectionForm.confirmationQuestionId!,
+          fileType: 'pdf'
+        }
+      });
+      console.log(`  Created confirmation question data`);
+    }
+  }
+
+  console.log(`✅ Completed seeding form data for consultancy request ${consultancyRequestId.slice(-8)}`);
+}
+
+// Helper functions for generating random form data based on field types
+
+function generateRandomText(label: string): string {
+  // Generate context-aware random text based on label
+  const labelLower = label.toLowerCase();
+  
+  if (labelLower.includes('name')) {
+    return faker.person.fullName();
+  }
+  if (labelLower.includes('phone') || labelLower.includes('number')) {
+    return faker.phone.number();
+  }
+  if (labelLower.includes('email')) {
+    return faker.internet.email();
+  }
+  if (labelLower.includes('address') || labelLower.includes('street')) {
+    return faker.location.streetAddress();
+  }
+  if (labelLower.includes('occupation')) {
+    return faker.person.jobTitle();
+  }
+  if (labelLower.includes('city')) {
+    return faker.location.city();
+  }
+  if (labelLower.includes('duration')) {
+    return faker.number.int({ min: 1, max: 30 }) + ' days';
+  }
+  if (labelLower.includes('date') || labelLower.includes('onset')) {
+    return faker.date.recent({ days: 30 }).toISOString().split('T')[0];
+  }
+  
+  return faker.lorem.words({ min: 1, max: 5 });
+}
+
+function generateRandomTextArea(): string {
+  return faker.lorem.sentences({ min: 2, max: 5 });
+}
+
+function generateRandomNumber(label: string): string {
+  const labelLower = label.toLowerCase();
+  
+  if (labelLower.includes('age')) {
+    return faker.number.int({ min: 18, max: 80 }).toString();
+  }
+  if (labelLower.includes('temperature')) {
+    return faker.number.float({ min: 36.0, max: 38.5, fractionDigits: 1 }).toString();
+  }
+  if (labelLower.includes('pulse') || labelLower.includes('rate')) {
+    return faker.number.int({ min: 60, max: 100 }).toString();
+  }
+  if (labelLower.includes('blood pressure') || labelLower.includes('bp') || labelLower.includes('systolic')) {
+    return faker.number.int({ min: 100, max: 160 }).toString();
+  }
+  if (labelLower.includes('diastolic')) {
+    return faker.number.int({ min: 60, max: 100 }).toString();
+  }
+  if (labelLower.includes('weight')) {
+    return faker.number.int({ min: 45, max: 120 }).toString();
+  }
+  if (labelLower.includes('height')) {
+    return faker.number.int({ min: 150, max: 200 }).toString();
+  }
+  if (labelLower.includes('pain') && labelLower.includes('score')) {
+    return faker.number.int({ min: 1, max: 10 }).toString();
+  }
+  if (labelLower.includes('fever') && labelLower.includes('day')) {
+    return faker.number.int({ min: 1, max: 14 }).toString();
+  }
+  if (labelLower.includes('respiratory')) {
+    return faker.number.int({ min: 12, max: 24 }).toString();
+  }
+  
+  return faker.number.int({ min: 1, max: 100 }).toString();
+}
+
+function generateRandomSelectOption(options: any[]): string | null {
+  if (!options || options.length === 0) {
+    return faker.lorem.word();
+  }
+  return faker.helpers.arrayElement(options).optionName;
+}
+
+function generateRandomRadioOption(options: any[]): string | null {
+  if (!options || options.length === 0) {
+    return faker.datatype.boolean() ? 'Yes' : 'No';
+  }
+  return faker.helpers.arrayElement(options).optionName;
+}
+
+function generateRandomCheckBoxOptions(options: any[]): string | null {
+  if (!options || options.length === 0) {
+    return null;
+  }
+  // Select 1-3 random options
+  const numSelections = faker.number.int({ min: 1, max: Math.min(3, options.length) });
+  const selectedOptions = faker.helpers.arrayElements(options, numSelections);
+  return JSON.stringify(selectedOptions.map((o: any) => o.optionName));
+}
+
+function generateRandomMultiSelectOptions(options: any[]): string | null {
+  if (!options || options.length === 0) {
+    return null;
+  }
+  // Select 1-4 random options
+  const numSelections = faker.number.int({ min: 1, max: Math.min(4, options.length) });
+  const selectedOptions = faker.helpers.arrayElements(options, numSelections);
+  return JSON.stringify(selectedOptions.map((o: any) => o.optionName));
+}
+
 async function main() {
+
+    /*seedConsultancyRequestFormData(prisma,"c038da3f-fbe7-4d13-a863-df315ed57ae7");
+    if(2>1)
+      {
+        return;
+      } */
     const permissions = [
       {name:'view-user',group:'User Management',type:'admin'}, 
       {name:'create-user',group:'User Management',type:'admin'}, 

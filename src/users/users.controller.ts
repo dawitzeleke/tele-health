@@ -70,6 +70,13 @@ export class UsersController {
     return this.usersService.assignRole(id, assignRoleDto.roleId);
   }
 
-  
+  @ApiOperation({ summary: 'Get users by consultancy service ID with available times' })
+  @ApiResponse({ status: 200, description: 'Return users assigned to the given consultancy service with their available times' })
+  @Permissions('view-user')
+  @Get('consultancy-service/:consultancyServiceId')
+  getUsersByConsultancyService(@Param('consultancyServiceId') consultancyServiceId: string) {
+    return this.usersService.getUsersByConsultancyService(consultancyServiceId);
+  }
+
 
 }
