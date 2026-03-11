@@ -648,11 +648,11 @@ async completeConsultancyRequest(id: string, dto: CompleteConsultancyRequestDto,
     throw new BadRequestException('You are not the assigned specialist');
   }
 
-  if (request.requestStatus !== 'Assigned') {
+  if (request.requestStatus !== 'Assigned' && request.requestStatus !== 'LabResultSubmitted') {
     throw new BadRequestException('Request cannot be completed at this stage');
   }
 
-  return this.prisma.consultancyRequests.update({
+  return await this.prisma.consultancyRequests.update({
     where: { id },
     data: {
       prescriptionDiagnosis: dto.prescriptionDiagnosis,
@@ -1078,7 +1078,7 @@ async submitInvestigationResult(
     }
 
 
-  const checkUnsubmittedLab=await this.prisma.consultancyRequestInvestigations.findFirst({
+  const checkUnsubmittedLab=await tx.consultancyRequestInvestigations.findFirst({
     where:{
       consultancyRequestId,
       resultSubmittedById:null
@@ -1088,7 +1088,7 @@ async submitInvestigationResult(
 
   if(!checkUnsubmittedLab)
   {
-      await this.prisma.consultancyRequests.update({
+      await tx.consultancyRequests.update({
         where:{
           id:consultancyRequestId
         },
